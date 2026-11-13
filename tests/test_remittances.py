@@ -1,12 +1,14 @@
 """
 Tests of the remittance calibration in the packaged single-industry JSON.
 
-Remittances are calibrated as a constant share of GDP. Holding that share
-takes two things: ``alpha_RM_1 == alpha_RM_T`` for the level, and a ``g_RM``
-path that tracks ``g_n`` so ``aggregates.get_RM`` neither inflates nor
-deflates remittances along the transition. These tests pin the level against
-its source and assert the share actually stays flat -- the second is the one
-that catches a stale ``g_RM`` after a demographics regeneration.
+Remittances are calibrated as a constant share of the baseline's GDP at
+market prices. Holding that share takes two things: ``alpha_RM_1 ==
+alpha_RM_T`` for the level, and a ``g_RM`` path that grows remittances with
+the baseline's GDP (``gdp_share_g_RM``: its population growth ``g_n`` and
+its detrended GDP growth, stored in ``ogphl/data/baseline_gdp_growth.csv``)
+so ``aggregates.get_RM`` neither inflates nor deflates the share along the
+transition. These tests pin the level against its source and assert the
+share actually stays flat when GDP moves.
 
 No model solve is involved.
 """
@@ -22,7 +24,11 @@ from ogcore import aggregates as aggr
 from ogcore.parameters import Specifications
 
 from ogphl.targets import MODEL_PER_MARKET_GDP as K_MKT
-from ogphl.update_baseline_demographics import flat_share_g_RM
+from ogphl.update_baseline_demographics import (
+    flat_share_g_RM,
+    gdp_share_g_RM,
+    load_baseline_gdp_growth,
+)
 
 # BSP full-year 2025: cash remittances US$35.63bn, which BSP reports as 7.3%
 # of GDP, and personal remittances US$39.62bn. The model's RM is a household
@@ -75,23 +81,48 @@ def test_no_remittance_transition_path(packaged):
     assert packaged["alpha_RM_1"] == packaged["alpha_RM_T"]
 
 
-def test_g_rm_holds_remittances_at_a_constant_share_of_gdp(params):
-    """The property the whole calibration rests on.
+def test_g_rm_holds_remittances_at_a_constant_share_of_changing_gdp(params):
+    """The property the whole calibration rests on, with GDP that moves.
 
-    ``get_RM`` compounds ``(1 + g_RM[t]) / (exp(g_y) * (1 + g_n[t-1]))``, so a
-    ``g_RM`` that does not track ``g_n`` makes RM/Y drift for the first tG2
-    periods. With the shipped 3% scalar the ratio fell 35% below target
-    before recovering.
+    ``get_RM`` compounds ``(1 + g_RM[t]) / (exp(g_y) * (1 + g_n[t-1]))`` for
+    the first tG1 periods, so remittances keep their share of GDP only if
+    g_RM carries GDP's own growth. A constant-GDP test cannot see this: an
+    earlier rule that tracked g_n alone passed it while the solved baseline's
+    share drifted between 8.08% and 8.48% of GDP.
     """
-    Y = np.ones(params.T + params.S)
-    ratio = aggr.get_RM(Y, params, "TPI")[: params.T] / Y[: params.T]
-    assert np.allclose(ratio, params.alpha_RM_T, atol=1e-12)
+    T = params.T
+    t = np.arange(T + params.S)
+    Y = 1.0 + 0.3 * np.sin(t / 15.0) + 0.002 * t
+    g_RM = gdp_share_g_RM(Y[1:T] / Y[: T - 1], params.g_y, params.g_n)
+    params_moving = Specifications()
+    params_moving.__dict__.update(params.__dict__)
+    params_moving.g_RM = g_RM
+    ratio = (
+        aggr.get_RM(Y, params_moving, "TPI")[: params.tG1] / Y[: params.tG1]
+    )
+    assert np.allclose(ratio, params.alpha_RM_1, rtol=1e-10)
 
 
-def test_packaged_g_rm_is_consistent_with_packaged_g_n(params, packaged):
-    """g_RM is derived from g_n, so a demographics regeneration that forgets
-    to rewrite it leaves the two inconsistent."""
-    expected = flat_share_g_RM(params.g_y, params.g_n)
+def test_g_rm_without_gdp_growth_drifts_when_gdp_moves(params):
+    """The old rule (population growth only) loses the share once GDP per
+    effective worker changes."""
+    T = params.T
+    t = np.arange(T + params.S)
+    Y = 1.0 + 0.3 * np.sin(t / 15.0)
+    params_old = Specifications()
+    params_old.__dict__.update(params.__dict__)
+    params_old.g_RM = flat_share_g_RM(params.g_y, params.g_n)
+    ratio = aggr.get_RM(Y, params_old, "TPI")[: params.tG1] / Y[: params.tG1]
+    assert ratio.max() - ratio.min() > 0.01
+
+
+def test_packaged_g_rm_is_consistent_with_the_baseline_path(params, packaged):
+    """g_RM is derived from g_n and the stored baseline GDP growth, so a
+    demographics regeneration or a re-solved baseline that forgets to
+    rewrite it leaves them inconsistent."""
+    expected = gdp_share_g_RM(
+        load_baseline_gdp_growth(), params.g_y, params.g_n
+    )
     assert np.allclose(np.array(packaged["g_RM"]), expected, atol=1e-12)
 
 

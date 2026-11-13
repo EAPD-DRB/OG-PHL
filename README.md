@@ -13,6 +13,8 @@ OG-PHL is an overlapping-generations (OG) model that allows for dynamic general 
 
 Install and run OG-PHL by cloning this GitHub repository and installing the `ogphl` package with its dependencies using [`uv`](https://docs.astral.sh/uv/), as detailed below. (Installing the `ogphl` package from [PyPI](https://pypi.org/project/ogphl/) with `pip` is no longer the recommended path: on older Python versions `pip` silently resolves a years-old release of the model, and the PyPI route does not pin the `ogcore` version the repository is tested against. The `uv` workflow installs the exact tested versions of every dependency, including a compatible Python interpreter.)
 
+**This calibration needs an OG-Core build that is not released yet.** It uses government debt contracted abroad ([PSLmodels/OG-Core#1279](https://github.com/PSLmodels/OG-Core/pull/1279)), which no OG-Core release has. The `uv` workflow below installs the right build automatically (the commit pinned under `[tool.uv.sources]` in `pyproject.toml`). Released OG-Core, including 0.24.4, and a plain `pip install` cannot load the packaged parameters: they stop with `Unknown field: alpha_D_ext`. The requirement will move to the first OG-Core release that includes these changes.
+
 ### Installation
 
 There are two ways to install OG-PHL: the easy way, using the OG model family's universal installer, and a manual install that runs the same steps one command at a time. Both start from a terminal, put the model in a new OG-PHL folder inside your current directory (a freshly opened terminal starts in your home folder), and need git.

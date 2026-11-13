@@ -33,7 +33,8 @@ from ogphl.demographic_gradients import demographic_gradients
 from ogphl.calibrate import UN_COUNTRY_CODE
 
 # Demographic keys returned by get_pop_objs, plus the derived earnings profile
-# and the remittance growth path (derived from g_n -- see flat_share_g_RM).
+# and the remittance growth path (derived from g_n and the baseline GDP path
+# -- see gdp_share_g_RM).
 # Only these are rewritten; anything else is a clobber and blocks the write.
 _DERIVED = "e"
 _DERIVED_RM = "g_RM"
@@ -98,6 +99,49 @@ def flat_share_g_RM(g_y, g_n):
     g_n = np.asarray(g_n, dtype=float)
     g_RM = np.exp(g_y) * (1.0 + np.roll(g_n, 1)) - 1.0
     g_RM[0] = np.exp(g_y) * (1.0 + g_n[0]) - 1.0  # unused by get_RM; kept sane
+    return g_RM
+
+
+# Growth of the baseline's market-price GDP per effective worker, period by
+# period (Y + consumption tax, detrended, t over t-1), from the solved
+# baseline transition; written by examples/save_remittance_path.py.
+BASELINE_GDP_GROWTH = files("ogphl").joinpath(
+    "data", "baseline_gdp_growth.csv"
+)
+
+
+def load_baseline_gdp_growth():
+    """Detrended market-GDP growth factors of the solved baseline, one per
+    transition period from the second (t over t-1)."""
+    rows = BASELINE_GDP_GROWTH.read_text().strip().splitlines()[1:]
+    return np.array([float(r.split(",")[1]) for r in rows])
+
+
+def gdp_share_g_RM(gdp_growth, g_y, g_n):
+    """Remittance growth path holding remittances at a constant share of the
+    baseline's GDP at market prices.
+
+    ``aggregates.get_RM`` sets RM at ``alpha_RM_1`` times output in the first
+    period and then advances detrended remittances by ``(1 + g_RM[t]) /
+    (exp(g_y) * (1 + g_n[t-1]))``. Remittances keep their share of GDP when
+    that factor equals GDP's own detrended growth, so ``g_RM[t] =
+    gdp_growth[t] * exp(g_y) * (1 + g_n[t-1]) - 1``. Beyond the stored path
+    GDP per effective worker is constant (factor 1), which is
+    ``flat_share_g_RM``. In a reform remittances keep the baseline's level
+    path: they are income from abroad, not a response to Philippine policy.
+
+    Args:
+        gdp_growth (array_like): detrended GDP growth factors, t = 1, 2, ...
+        g_y (scalar): productivity growth per model period
+        g_n (array_like): population growth path
+
+    Returns:
+        g_RM (Numpy array): same length as g_n
+    """
+    g_RM = flat_share_g_RM(g_y, g_n)
+    factor = np.asarray(gdp_growth, dtype=float)
+    n = min(len(factor), len(g_RM) - 1)
+    g_RM[1 : n + 1] = (1.0 + g_RM[1 : n + 1]) * factor[:n] - 1.0
     return g_RM
 
 
@@ -171,10 +215,14 @@ def regenerate():
 
     overlay = {k: _jsonable(v) for k, v in pop.items()}
     overlay[_DERIVED] = _jsonable(e)
-    # Remittances are calibrated as a constant share of GDP, and that share is
-    # only held if g_RM tracks the regenerated g_n -- so it is rewritten here
-    # rather than left to go stale against new demographics.
-    overlay[_DERIVED_RM] = _jsonable(flat_share_g_RM(p.g_y, pop["g_n"]))
+    # Remittances are calibrated as a constant share of the baseline's GDP,
+    # and that share is only held if g_RM tracks the regenerated g_n -- so it
+    # is rewritten here rather than left to go stale against new
+    # demographics. New demographics move the baseline's GDP path too:
+    # re-solve the baseline and run examples/save_remittance_path.py.
+    overlay[_DERIVED_RM] = _jsonable(
+        gdp_share_g_RM(load_baseline_gdp_growth(), p.g_y, pop["g_n"])
+    )
     # The remittance allocation matrix is omega-derived (per-capita within
     # lifetime-income groups), so it too is rebuilt with the demographics.
     overlay[_DERIVED_ETA_RM] = _jsonable(
