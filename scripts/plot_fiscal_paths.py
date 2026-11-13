@@ -3,8 +3,9 @@ Plot the baseline transition's fiscal paths against actuals and the program.
 
 The validation panel of the macro chapter: debt, primary balance, revenue and
 public investment, each as a share of GDP at market prices (the model's Y
-plus the consumption tax), against the national government's actuals and
-fiscal program in ogphl/data/fiscal_program_PHL.csv.
+plus the consumption tax), against general-government actuals and the
+program (the national government's plus the IMF's measured surplus of
+social security institutions and LGUs) in ogphl/data/fiscal_program_PHL.csv.
 
     python scripts/plot_fiscal_paths.py examples/OG-PHL-Example/OUTPUT_BASELINE
 
@@ -34,10 +35,6 @@ OUT = os.path.join(
     "images",
     "fiscal_paths_vs_program.png",
 )
-# National-government cash revenue to the model's general-government
-# concept: the 2023 gap between OECD Revenue Statistics (19.4% of GDP) and
-# BTr revenue, mostly social security contributions and local taxes
-REVENUE_BRIDGE = 3.78
 YEARS = 30
 
 
@@ -65,7 +62,6 @@ def main(output_dir):
         "infrastructure": 100 * path("I_g") / gdp,
     }
     data = pd.read_csv(DATA)
-    data["revenue"] = data.ng_revenue + REVENUE_BRIDGE
     act, prog = data[data.kind == "actual"], data[data.kind == "program"]
 
     panels = [

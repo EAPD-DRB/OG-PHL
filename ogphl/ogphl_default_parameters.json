@@ -754,7 +754,7 @@
         1.0
     ],
     "gamma": [
-        0.46494
+        0.46733
     ],
     "gamma_g": [
         0.05
@@ -772,7 +772,7 @@
             1.0
         ]
     ],
-    "delta_annual": 0.026,
+    "delta_annual": 0.0522,
     "delta_g_annual": 0.02,
     "ltilde": 1.0,
     "world_int_rate_annual": [
@@ -788,7 +788,7 @@
     "tG1": 20,
     "tG2": 256,
     "alpha_T": [
-        0.048664
+        0.017925
     ],
     "alpha_G": [
         0.10292,
@@ -798,13 +798,13 @@
         0.0708
     ],
     "alpha_I": [
-        0.057571,
-        0.055399,
-        0.055399,
-        0.056485
+        0.057229,
+        0.05507,
+        0.05507,
+        0.056149
     ],
-    "alpha_RM_1": 0.088203,
-    "alpha_RM_T": 0.088203,
+    "alpha_RM_1": 0.08768,
+    "alpha_RM_T": 0.08768,
     "g_RM": [
         0.051909716099288516,
         0.04357485171891451,
@@ -1208,23 +1208,23 @@
         0.02600797533741095
     ],
     "rho_G": 0.1,
-    "debt_ratio_ss": 0.441415,
-    "initial_debt_ratio": 0.448952,
+    "debt_ratio_ss": 0.438794,
+    "initial_debt_ratio": 0.446285,
     "alpha_D_ext": [
-        0.210333
+        0.209084
     ],
     "r_D_ext_annual": [
         0.0244
     ],
-    "initial_Kg_ratio": 0.412774,
+    "initial_Kg_ratio": 0.497166,
     "r_gov_scale": [
         0.2448476359365782
     ],
     "r_gov_shift": [
         -0.0185
     ],
-    "r_gov_DY": -0.044189,
-    "r_gov_DY2": 0.0339,
+    "r_gov_DY": -0.044453,
+    "r_gov_DY2": 0.034306,
     "cit_rate": [
         [
             0.25
@@ -873322,7 +873322,7 @@
             2.165379877419523e-06
         ]
     ],
-    "initial_wealth_ratio": 3.638931,
+    "initial_wealth_ratio": 2.145703,
     "TPI_outer_method": "anderson",
     "replacement_rate_adjust": [
         [

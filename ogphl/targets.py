@@ -22,10 +22,13 @@ debt ratios, initial wealth and public capital) are the data share times
 
 import numpy as np
 
-# Consumption-tax revenue as a share of GDP at market prices (the "cons tax"
-# target below) and the ratio of market-price GDP to the model's Y it
-# implies: Y_mkt = Y + tax and tax = share x Y_mkt, so Y_mkt / Y = 1/(1-share)
-CONS_TAX_SHARE = 0.0794
+# Taxes on products (VAT, excises and customs, OECD Revenue Statistics
+# Asia-Pacific 2025, Philippines 2023) as a share of GDP at market prices,
+# the "cons tax" target below, and the ratio of market-price GDP to the
+# model's Y it implies: Y_mkt = Y + tax and tax = share x Y_mkt, so
+# Y_mkt / Y = 1/(1-share). Fees and charges are not taxes on products and
+# are not in it.
+CONS_TAX_SHARE = 0.0739
 MODEL_PER_MARKET_GDP = 1 / (1 - CONS_TAX_SHARE)
 
 # National Government debt contracted abroad (foreign loans and bonds issued
@@ -42,19 +45,21 @@ TARGETS = {
     "PIT/Y": (0.0312, "OECD Revenue Statistics Asia-Pacific 2025, PHL 2023"),
     "payroll/Y": (0.0278, "SSC, OECD Revenue Statistics 2025, PHL 2023"),
     "CIT/Y": (
-        0.0420,
-        "CIT 2.90 + BTr income from government capital ~1.00 + "
-        "unallocable income taxes 0.30 (OECD 2023; BESF)",
+        0.0320,
+        "CIT 2.90 + income taxes not allocable between persons and "
+        "corporations 0.30 (OECD 2023); non-tax revenue (Treasury income "
+        "from government capital, fees) is netted against spending",
     ),
     "cons tax/Y": (
         CONS_TAX_SHARE,
-        "VAT + excises + customs 7.39 (OECD 2023) + fees and charges "
-        "0.55 (BESF non-tax)",
+        "VAT + excises + customs 7.39 (OECD 2023)",
     ),
     "wealth tax/Y": (
         0.0132,
-        "property-type taxes: RPT, DST, LGU levies (OECD 'other taxes' "
-        "less estate)",
+        "OECD property taxes less estate tax (2023): recurrent real "
+        "property tax (LGUs, 0.39) and taxes on financial and capital "
+        "transactions, mainly documentary stamp tax (0.74), with other "
+        "LGU property levies; household wealth is the model's nearest base",
     ),
     "bequest tax/Y": (0.0007, "estate tax collections, BIR"),
     "r_gov": (
@@ -69,7 +74,19 @@ TARGETS = {
         "plus alpha_D_ext (external)",
     ),
     # Spending
-    "TR/Y": (0.0448, "alpha_T: social transfers, DBM/BESF"),
+    "TR/Y": (
+        0.0166,
+        "alpha_T: government cash transfers to households, 2024: social "
+        "assistance 0.89 (DSWD obligations: 4Ps less its ~16% "
+        "administration, social pension, AICS, AKAP, livelihood grants, "
+        "food credits; DOLE TUPAD; DOTr fuel subsidies) + contributory "
+        "benefits other than old-age pensions 0.77 (SSS survivor, "
+        "disability, maternity, sickness, funeral and unemployment 0.41, "
+        "audited; GSIS benefits other than old-age pensions ~0.32; "
+        "veterans' pensions 0.04). Old-age pensions are modelled "
+        "separately; transfers to LGUs and enterprises are not household "
+        "income",
+    ),
     "I_g/Y": (0.052, "alpha_I: public infrastructure program, MTFF/BESF"),
     "pensions/Y": (
         0.0697,
@@ -100,14 +117,21 @@ TRANSITION_TARGETS = {
         "gross fixed capital formation, World Bank WDI 2024; beta",
     ),
     "K_f/K[2025]": (
-        0.20,
-        "BSP International Investment Position, inward share; zeta_K",
+        0.187,
+        "foreign-owned private capital, end-2024: inward direct investment "
+        "plus portfolio equity (BSP IIP via IMF) over private capital at "
+        "current pesos (ogphl/capital.py); zeta_K",
     ),
-    "B/Y[2025]": (3.35, "initial_wealth_ratio construction (anchor)"),
+    "B/Y[2025]": (
+        1.987,
+        "initial_wealth_ratio construction: domestically owned private "
+        "capital plus resident-held market debt (ogphl/capital.py; anchor)",
+    ),
     "K/Y[2025]": (
-        3.59,
-        "PWT 11 capital stock 2023 (3.97) less public capital ~0.38 (IMF "
-        "ICSD); set by the initial wealth anchor and the foreign share",
+        1.957,
+        "PWT 11 capital at current pesos 2023 (2.418) less public capital "
+        "(IMF ICSD share, 0.460); set by the initial wealth anchor and the "
+        "foreign share",
     ),
 }
 
