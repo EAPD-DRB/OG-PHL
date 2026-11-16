@@ -39,13 +39,22 @@ from ogphl.targets import (
 # Cororaton 2002, PIDS DP 2002-01), PSA consolidated and institutional-sector
 # accounts: 44.6%. The ILO's survey-based series gives 44.7% (SDG 10.4.1).
 LABOR_SHARE = 0.45
-# Rents to land and natural resources: farm land 0.8 (PSA palay/corn costs
-# and returns 0.3 to the IFPRI 2018 SAM's land factor 1.4), urban land 2.0
-# (land at half to two-thirds of home values in the BSP Consumer Finance
-# Survey 2021; Makati land and condominium prices give less), minerals and
-# energy 0.43 (PSA mineral and energy accounts, 2023) and forests 0.2 (WDI):
-# about 3.5% of GDP, range 2.7-4.1.
-RENT_SHARE = 0.035
+# Rents to land and natural resources, each a share of GDP. Farm land is the
+# IFPRI 2018 SAM's land factor (1.51% of factor income, 1.4% of GDP), the
+# source the multi-industry calibration uses by industry
+# (ogphl/factor_shares.py); PSA's palay and corn costs and returns give 0.3%
+# as a floor (observed and imputed rents only). Urban land: land is half to
+# two-thirds of home values in the BSP Consumer Finance Survey 2021 and
+# 21-43% of prime Makati values, about 2.0% of GDP across dwellings (2.77%
+# of GDP) and real estate (2.86%). Minerals and energy: PSA mineral and
+# energy accounts, 2023. Total 3.8% of GDP, range 2.5-4.1. WDI's forest
+# rents (0.2% of GDP) are left out: they value wood removals, mostly fuelwood,
+# that measured forestry value added (PHP 0.9 billion, PSA) does not contain,
+# so they are not part of measured capital income.
+FARM_LAND_RENT = 0.014
+URBAN_LAND_RENT = 0.020
+RESOURCE_RENT = 0.0043
+RENT_SHARE = FARM_LAND_RENT + URBAN_LAND_RENT + RESOURCE_RENT
 # Pure profits from market power: Philippine listed-firm markups of 1.50
 # (De Loecker and Eeckhout 2021) to 1.58-1.70 (Lizares and Bautista 2025),
 # scaled from Barkai's (2020) US profit share of corporate value added and

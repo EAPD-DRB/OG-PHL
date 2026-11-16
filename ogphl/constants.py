@@ -368,7 +368,6 @@ PROD_DICT = {
         "atoba",
         "acoff",
         "afrui",
-        "acoff",
         "aocrp",
         "acatt",
         "apoul",
