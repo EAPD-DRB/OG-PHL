@@ -17,7 +17,7 @@ scale) are not here: they are set by the tuning loop against the targets.
 import json
 from importlib.resources import files
 
-from ogphl import capital
+from ogphl import capital, pensions
 from ogphl.targets import (
     EXTERNAL_DEBT_SHARE,
     MODEL_PER_MARKET_GDP,
@@ -43,6 +43,15 @@ REMITTANCES = 0.0812
 PREMIUM_CURVATURE = 0.04
 DEBT_ANCHOR = 0.60
 
+# Peso scale. OG-Core sets its factor so that the model's average income
+# per person (labour plus capital income, everyone aged 20 and over) equals
+# mean_income_data. The data counterpart is GDP per adult times the model's
+# own ratio of that income to GDP at market prices: GDP 2023 PHP 24,313,563
+# million (PSA) over 70.87 million people aged 20 and over (World Bank
+# population by age), and the ratio from the latest solved steady state.
+GDP_PER_ADULT_2023 = 24_313_563e6 / 70.87e6
+MODEL_INCOME_TO_GDP = 0.7286
+
 # End-2024 national government domestic debt over 2024 GDP (BTr)
 DOMESTIC_DEBT_SHARE = capital.DOMESTIC_DEBT_SHARE_2024
 
@@ -64,6 +73,8 @@ def model_parameters():
             round(1 - ILO_LABOR_SHARE * k - PUBLIC_CAPITAL_OUTPUT_SHARE, 5)
         ],
         "gamma_g": [PUBLIC_CAPITAL_OUTPUT_SHARE],
+        "mean_income_data": round(GDP_PER_ADULT_2023 * MODEL_INCOME_TO_GDP),
+        "retirement_age": [pensions.RETIREMENT_AGE_PARAMETER],
     }
     out.update(capital.model_parameters())
     return out

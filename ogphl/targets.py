@@ -89,10 +89,12 @@ TARGETS = {
     ),
     "I_g/Y": (0.052, "alpha_I: public infrastructure program, MTFF/BESF"),
     "pensions/Y": (
-        0.0697,
-        "today's 2.28% (SSS 1.06% 2023, GSIS 0.68% 2024, MUP fund 0.54% 2024 "
-        "GAA) x 3.056, the rise in covered retirees per worker to the steady "
-        "state (a mature system in the long-run population)",
+        0.0445,
+        "old-age pensions paid in 2024, 1.49% of GDP (SSS retirement "
+        "benefits 0.64, audited; GSIS old-age pensions ~0.36; uniformed "
+        "services 0.49, GAA Pension and Gratuity Fund) x 2.98, the rise in "
+        "covered retirees per covered worker to the steady state "
+        "(ogphl/pensions.py)",
     ),
     # External
     "RM/Y": (
@@ -112,6 +114,11 @@ TARGETS = {
 # rather than to steady-state ratios: the data describe the Philippines
 # today, and its population is far younger than the steady state's.
 TRANSITION_TARGETS = {
+    "pensions/Y[2025]": (
+        0.0149,
+        "old-age pensions paid in 2024 (ogphl/pensions.py); the phase-in "
+        "start of the benefit scale",
+    ),
     "(I+I_g)/Y[2025]": (
         0.236,
         "gross fixed capital formation, World Bank WDI 2024; beta",

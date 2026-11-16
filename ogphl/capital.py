@@ -117,4 +117,3 @@ def model_parameters():
             initial_wealth_ratio() * MODEL_PER_MARKET_GDP, 6
         ),
     }
-
