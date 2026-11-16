@@ -60,8 +60,21 @@ RENT_SHARE = FARM_LAND_RENT + URBAN_LAND_RENT + RESOURCE_RENT
 # scaled from Barkai's (2020) US profit share of corporate value added and
 # applied to the corporate part of the economy: about 5% of GDP, range 2-10.
 PROFIT_SHARE = 0.05
-# Public capital's output share (gamma_g), carved out of the capital share
-PUBLIC_CAPITAL_OUTPUT_SHARE = 0.05
+# Public capital's output share (gamma_g), carved out of the reproducible
+# capital share: OG-Core passes public capital's product to the owners of
+# private capital, as measured operating surplus does, so the split moves
+# the private marginal product, not the total paid to capital. No
+# Philippine econometric estimate exists; the IMF's Philippine model sets
+# 0.10 (Komatsuzaki 2019, Asian Development Review, conservative against Bom
+# and Ligthart's 0.12 for all public capital and 0.17 for core
+# infrastructure), and a Philippine CGE model assumes 0.15 (Corong et al.
+# 2012, PEP).
+PUBLIC_CAPITAL_OUTPUT_SHARE = 0.10
+# Share of public investment that does not become capital: 30%, the value
+# the IMF's Philippine model uses (the emerging-market average in IMF 2015);
+# the IMF's 2019 Public Investment Management Assessment of the Philippines
+# measured a 23% efficiency gap.
+INFRA_LEAKAGE = 0.30
 
 # World interest rate: the real return foreign capital requires, measured
 # as what it earns. Direct-investment income paid abroad over the inward
@@ -124,10 +137,16 @@ def model_parameters():
         "gamma": [round(reproducible_capital_share(), 5)],
         "world_int_rate_annual": [WORLD_RATE],
         "gamma_g": [PUBLIC_CAPITAL_OUTPUT_SHARE],
+        "infra_investment_leakage_rate": INFRA_LEAKAGE,
         "mean_income_data": round(GDP_PER_ADULT_2023 * MODEL_INCOME_TO_GDP),
         "retirement_age": [pensions.RETIREMENT_AGE_PARAMETER],
     }
     out.update(capital.model_parameters())
+    # public capital is counted net of what never became capital, matching
+    # how OG-Core accumulates it ((1 - leakage) x public investment)
+    out["initial_Kg_ratio"] = round(
+        out["initial_Kg_ratio"] * (1 - INFRA_LEAKAGE), 6
+    )
     return out
 
 

@@ -9,7 +9,7 @@ from importlib.resources import files
 
 import pytest
 
-from ogphl import capital
+from ogphl import capital, market_basis
 from ogphl.targets import TRANSITION_TARGETS
 
 
@@ -29,8 +29,11 @@ def test_capital_is_measured_in_current_pesos():
 
 
 def test_packaged_values_follow_the_sources(packaged):
-    for key, value in capital.model_parameters().items():
-        assert packaged[key] == pytest.approx(value, abs=1e-6), key
+    """Every capital-block parameter is the derivation (initial public
+    capital net of investment leakage, ogphl/market_basis.py)."""
+    derived = market_basis.model_parameters()
+    for key in capital.model_parameters():
+        assert packaged[key] == pytest.approx(derived[key], abs=1e-6), key
 
 
 def test_depreciation_is_on_the_same_basis_as_the_stock():

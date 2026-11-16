@@ -2,11 +2,11 @@
 # ILOSTAT labor share converted to the model's factor-income basis (see the
 # firms chapter of the documentation and ogphl/market_basis.py). The
 # packaged gamma is this total less public capital's share, gamma_g.
-TOTAL_CAPITAL_SHARE = 0.42231  # reproducible capital, private + public
+TOTAL_CAPITAL_SHARE = 0.41875  # reproducible capital, private + public
 
 # Public (infrastructure) capital's output share, gamma_g, the single-industry
 # OG-PHL value. It is carved out of TOTAL_CAPITAL_SHARE, not out of labor.
-PUBLIC_CAPITAL_SHARE = 0.05
+PUBLIC_CAPITAL_SHARE = 0.10
 
 SHOW_RUNTIME = False  # Flag to display RuntimeWarnings when run model
 

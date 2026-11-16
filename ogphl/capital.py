@@ -37,14 +37,22 @@ ICSD_PPP_2019 = 1_663.0
 # Depreciation of public capital, OG-Core's delta_g_annual
 PUBLIC_DEPRECIATION = 0.02
 
-# Foreign-owned share of private capital at the start of 2025: inward direct
-# investment (equity and intercompany debt) plus portfolio equity
-# liabilities, end-2024, BSP International Investment Position as reported
-# to the IMF (IMF.STA/IIP), USD billion, converted at the end-2024 rate
+# Foreign-owned share of private capital at the start of 2025: every foreign
+# claim that finances private firms' capital, end-2024, BSP International
+# Investment Position as reported to the IMF (IMF.STA/IIP), USD billion:
+# inward direct investment (equity 59.80 and intercompany debt 69.48),
+# portfolio equity, and the external loans and debt securities of
+# non-bank private sectors. Banks' foreign borrowing (19.2) is left out: it
+# funds government bonds and household credit as well as firms' capital.
+# Gross, not net of residents' foreign assets: OG-Core's household wealth
+# holds only domestic capital and debt, so the foreign share must be gross to
+# match the initial wealth anchor. Converted at the end-2024 rate
 # (IMF.STA/ER) and taken over private capital at its 2023 share of 2024 GDP
 # (PSA, PHP 26,449,443 million).
 IIP_DIRECT_INVESTMENT_2024 = 129.28
 IIP_PORTFOLIO_EQUITY_2024 = 37.64
+IIP_PRIVATE_LOANS_2024 = 18.21
+IIP_PRIVATE_DEBT_SECURITIES_2024 = 4.79
 PHP_PER_USD_END_2024 = 58.014
 GDP_2024 = 26_449_443.0  # PHP million, PSA OpenStat
 
@@ -89,7 +97,12 @@ def private_depreciation_rate():
 def foreign_capital_share():
     """Foreign-owned share of private capital at the start of 2025."""
     foreign = (
-        (IIP_DIRECT_INVESTMENT_2024 + IIP_PORTFOLIO_EQUITY_2024)
+        (
+            IIP_DIRECT_INVESTMENT_2024
+            + IIP_PORTFOLIO_EQUITY_2024
+            + IIP_PRIVATE_LOANS_2024
+            + IIP_PRIVATE_DEBT_SECURITIES_2024
+        )
         * 1_000
         * PHP_PER_USD_END_2024
     )

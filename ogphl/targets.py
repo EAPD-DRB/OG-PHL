@@ -124,13 +124,14 @@ TRANSITION_TARGETS = {
         "gross fixed capital formation, World Bank WDI 2024; beta",
     ),
     "K_f/K[2025]": (
-        0.187,
-        "foreign-owned private capital, end-2024: inward direct investment "
-        "plus portfolio equity (BSP IIP via IMF) over private capital at "
-        "current pesos (ogphl/capital.py); zeta_K",
+        0.213,
+        "foreign-owned private capital, end-2024: inward direct investment, "
+        "portfolio equity and non-bank private external debt (BSP IIP via "
+        "IMF) over private capital at current pesos (ogphl/capital.py); "
+        "zeta_K",
     ),
     "B/Y[2025]": (
-        1.987,
+        1.937,
         "initial_wealth_ratio construction: domestically owned private "
         "capital plus resident-held market debt (ogphl/capital.py; anchor)",
     ),

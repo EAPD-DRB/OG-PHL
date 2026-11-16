@@ -754,10 +754,10 @@
         1.0
     ],
     "gamma": [
-        0.36875
+        0.31875
     ],
     "gamma_g": [
-        0.05
+        0.1
     ],
     "epsilon": [
         1.0
@@ -1216,7 +1216,7 @@
     "r_D_ext_annual": [
         0.0244
     ],
-    "initial_Kg_ratio": 0.497166,
+    "initial_Kg_ratio": 0.348016,
     "r_gov_scale": [
         0.2448476359365782
     ],
@@ -873328,7 +873328,7 @@
             2.165379877419523e-06
         ]
     ],
-    "initial_wealth_ratio": 2.145703,
+    "initial_wealth_ratio": 2.09123,
     "TPI_outer_method": "anderson",
     "replacement_rate_adjust": [
         [
@@ -874215,5 +874215,6 @@
             2.2648e-06,
             5.728e-07
         ]
-    ]
+    ],
+    "infra_investment_leakage_rate": 0.3
 }
