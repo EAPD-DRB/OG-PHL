@@ -24,12 +24,43 @@ from ogphl.targets import (
     TARGETS,
 )
 
-# ILOSTAT labour income share of GDP at market prices, 2023
-# (LAP_2GDP_NOC_RT): compensation of employees plus the labour income of the
-# self-employed
-ILO_LABOR_SHARE = 0.447
+# The capital share. OG-Core's gamma is the output elasticity of
+# REPRODUCIBLE private capital: the capital stock it multiplies is a
+# perpetual-inventory stock of structures and equipment (ogphl/capital.py),
+# with no land and no market power. Its data counterpart is GDP less labour
+# income, taxes on products, rents to land and natural resources and pure
+# profits (Caselli and Feyrer 2007; Monge-Naranjo, Sanchez and
+# Santaeulalia-Llopis 2019; Barkai 2020), less public capital's share. All
+# shares are of GDP at market prices.
+#
+# Labour, 2023: compensation of employees 35.5% plus the labour part of
+# self-employed mixed income (households' operating surplus less owner-
+# occupied dwellings, 21.1%, split by the employees' share of factor income,
+# Cororaton 2002, PIDS DP 2002-01), PSA consolidated and institutional-sector
+# accounts: 44.6%. The ILO's survey-based series gives 44.7% (SDG 10.4.1).
+LABOR_SHARE = 0.45
+# Rents to land and natural resources: farm land 0.8 (PSA palay/corn costs
+# and returns 0.3 to the IFPRI 2018 SAM's land factor 1.4), urban land 2.0
+# (land at half to two-thirds of home values in the BSP Consumer Finance
+# Survey 2021; Makati land and condominium prices give less), minerals and
+# energy 0.43 (PSA mineral and energy accounts, 2023) and forests 0.2 (WDI):
+# about 3.5% of GDP, range 2.7-4.1.
+RENT_SHARE = 0.035
+# Pure profits from market power: Philippine listed-firm markups of 1.50
+# (De Loecker and Eeckhout 2021) to 1.58-1.70 (Lizares and Bautista 2025),
+# scaled from Barkai's (2020) US profit share of corporate value added and
+# applied to the corporate part of the economy: about 5% of GDP, range 2-10.
+PROFIT_SHARE = 0.05
 # Public capital's output share (gamma_g), carved out of the capital share
 PUBLIC_CAPITAL_OUTPUT_SHARE = 0.05
+
+# World interest rate: the real return foreign capital requires, measured
+# as what it earns. Direct-investment income paid abroad over the inward
+# stock (BSP data via the IMF: 5.4% nominal in 2025, 5.5% average 2015-24;
+# OECD investors' own reports 6.3-6.5% in 2022-24), less 2% foreign
+# inflation: 3.4-4.8% real. Required return on Philippine equity
+# (Damodaran) 7.5-9% real and the sovereign's 3-3.5% bracket it.
+WORLD_RATE = 0.045
 
 # Public investment program, % of GDP 2025-2028 (DBM BESF FY2026 Table A.2,
 # infrastructure program disbursements)
@@ -56,6 +87,18 @@ MODEL_INCOME_TO_GDP = 0.7286
 DOMESTIC_DEBT_SHARE = capital.DOMESTIC_DEBT_SHARE_2024
 
 
+def reproducible_capital_share():
+    """Private reproducible capital's share of the model's output: one less
+    labour, rents and profits (each a share of market-price GDP, converted
+    to the model's output) less public capital's share."""
+    k = MODEL_PER_MARKET_GDP
+    return (
+        1
+        - (LABOR_SHARE + RENT_SHARE + PROFIT_SHARE) * k
+        - PUBLIC_CAPITAL_OUTPUT_SHARE
+    )
+
+
 def model_parameters():
     """Packaged values implied by the data shares, in OG-Core's units."""
     k = MODEL_PER_MARKET_GDP
@@ -69,9 +112,8 @@ def model_parameters():
         "debt_ratio_ss": round((DEBT_ANCHOR - EXTERNAL_DEBT_SHARE) * k, 6),
         "r_gov_DY2": round(PREMIUM_CURVATURE / k**2, 6),
         "r_gov_DY": round(-2 * PREMIUM_CURVATURE * DEBT_ANCHOR / k, 6),
-        "gamma": [
-            round(1 - ILO_LABOR_SHARE * k - PUBLIC_CAPITAL_OUTPUT_SHARE, 5)
-        ],
+        "gamma": [round(reproducible_capital_share(), 5)],
+        "world_int_rate_annual": [WORLD_RATE],
         "gamma_g": [PUBLIC_CAPITAL_OUTPUT_SHARE],
         "mean_income_data": round(GDP_PER_ADULT_2023 * MODEL_INCOME_TO_GDP),
         "retirement_age": [pensions.RETIREMENT_AGE_PARAMETER],

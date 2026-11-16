@@ -16,10 +16,15 @@ import numpy as np
 # (includes the 13th month, the PHP 1,000 allowance and lump sums to members
 # with fewer than 120 contributions)
 SSS_RETIREMENT_2024 = 169.39
-# GSIS: old-age pensions, about PHP 8 billion a month to some 580,000
-# pensioners (GSIS, as reported by GMA News, April 2024); GSIS publishes no
-# breakdown of its PHP 179.9 billion of 2024 benefits
-GSIS_OLD_AGE_2024 = 96.0
+# GSIS: old-age pensions. GSIS publishes no split of its PHP 176.8 billion
+# of 2024 social-insurance benefits (audited FS note 24; COA 2024 audit
+# report). Monthly pensions of all types were about PHP 96 billion (~P8
+# billion a month to 580,000 pensioners, GMA April 2024), of which old-age
+# about 84% by value (72.6% of pensioners, survivors at half); retirement
+# lump sums (the five-year guaranteed advance) add up to PHP 58 billion
+# (72% of pending claims are retirement). Range PHP 96-139 billion (0.36-
+# 0.53% of GDP); the midpoint, 0.45% of GDP.
+GSIS_OLD_AGE_2024 = 119.0
 # Military and uniformed personnel pensions, 2024 GAA Pension and Gratuity
 # Fund, objects of expenditure (survivor pensions are not separable)
 MUP_PENSIONS_2024 = 129.82

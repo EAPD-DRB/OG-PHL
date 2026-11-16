@@ -75,23 +75,23 @@ TARGETS = {
     ),
     # Spending
     "TR/Y": (
-        0.0166,
+        0.0157,
         "alpha_T: government cash transfers to households, 2024: social "
         "assistance 0.89 (DSWD obligations: 4Ps less its ~16% "
         "administration, social pension, AICS, AKAP, livelihood grants, "
         "food credits; DOLE TUPAD; DOTr fuel subsidies) + contributory "
-        "benefits other than old-age pensions 0.77 (SSS survivor, "
+        "benefits other than old-age pensions 0.68 (SSS survivor, "
         "disability, maternity, sickness, funeral and unemployment 0.41, "
-        "audited; GSIS benefits other than old-age pensions ~0.32; "
+        "audited; GSIS benefits other than old-age pensions ~0.23; "
         "veterans' pensions 0.04). Old-age pensions are modelled "
         "separately; transfers to LGUs and enterprises are not household "
         "income",
     ),
     "I_g/Y": (0.052, "alpha_I: public infrastructure program, MTFF/BESF"),
     "pensions/Y": (
-        0.0445,
-        "old-age pensions paid in 2024, 1.49% of GDP (SSS retirement "
-        "benefits 0.64, audited; GSIS old-age pensions ~0.36; uniformed "
+        0.0471,
+        "old-age pensions paid in 2024, 1.58% of GDP (SSS retirement "
+        "benefits 0.64, audited; GSIS old-age pensions ~0.45; uniformed "
         "services 0.49, GAA Pension and Gratuity Fund) x 2.98, the rise in "
         "covered retirees per covered worker to the steady state "
         "(ogphl/pensions.py)",
@@ -115,7 +115,7 @@ TARGETS = {
 # today, and its population is far younger than the steady state's.
 TRANSITION_TARGETS = {
     "pensions/Y[2025]": (
-        0.0149,
+        0.0158,
         "old-age pensions paid in 2024 (ogphl/pensions.py); the phase-in "
         "start of the benefit scale",
     ),

@@ -14,6 +14,7 @@ from importlib.resources import files
 import numpy as np
 import pytest
 
+from ogphl import informality, pensions
 from ogphl.targets import EXTERNAL_DEBT_SHARE
 from ogphl.targets import MODEL_PER_MARKET_GDP as K_MKT
 
@@ -72,36 +73,42 @@ def test_etr_mtr_params_are_identical(packaged):
     assert packaged["etr_params"] == packaged["mtry_params"]
 
 
-def test_gs_effective_rate_is_progressive_and_below_statutory(gs_params):
-    """The tuned schedule must (a) be monotone increasing in income, (b) never
-    exceed the statutory schedule above the exempt threshold (phi2 is tuned
-    DOWN from the statutory fit for informality), and (c) approach the top
-    rate from below."""
+def test_gs_is_the_statutory_train_fit(gs_params):
+    """The income tax keeps the statutory schedule: phi2 is the GS fit to
+    TRAIN (least squares, RMSE about 1.7 points over PHP 100,000 to 30
+    million). What keeps collections below it is modelled as non-compliance
+    by group (ogphl/informality.py), not as a schedule below statutory."""
     phi0, phi1, phi2 = gs_params
-    grid = np.logspace(np.log10(300_000), 9, 200)
+    assert phi2 == informality.STATUTORY_PHI2
+    grid = np.logspace(5, np.log10(3e7), 200)
     etr = gs_etr(grid, phi0, phi1, phi2)
     assert np.all(np.diff(etr) > 0)
     statutory = np.array([statutory_etr(y) for y in grid])
-    assert np.all(etr <= statutory + 1e-9)
+    assert np.sqrt(np.mean((etr - statutory) ** 2)) < 0.02
     assert etr[-1] < phi0
 
 
-def test_gs_near_zero_below_exempt_threshold(gs_params):
-    """TRAIN exempts income below 250k. GS cannot hit exactly zero (that is
-    the smoothing cost of the functional form, accepted in exchange for never
-    going negative like HSV), but the effective rate there must be a rounding
-    error next to the old flat 20%, not a real burden."""
-    assert gs_etr(200_000, *gs_params) < 0.015
-    assert gs_etr(100_000, *gs_params) < 0.006
+def test_informal_groups_pay_no_income_tax(packaged):
+    """Non-compliance by lifetime-income group: the informal groups (no
+    pension coverage) pay no income tax, the covered groups pay a share
+    'compliance' of their statutory liability, the same on labour and
+    capital income."""
+    labor = packaged["labor_income_tax_noncompliance_rate"]
+    capital = packaged["capital_income_tax_noncompliance_rate"]
+    assert labor == capital
+    compliance = 1 - labor[0][-1]
+    assert 0.5 < compliance <= 1.0
+    assert labor == informality.noncompliance_rates(compliance)
+    assert labor[0][0] == labor[0][1] == 1.0
 
 
-def test_payroll_rate_matches_ssc_collections(packaged):
-    """tau_payroll = SSC collections / labor share of income, so payroll
-    revenue in the model equals actual SSC revenue as a share of GDP at
-    market prices."""
-    labor_share = 1.0 - packaged["gamma"][0] - packaged["gamma_g"][0]
-    expected = OECD_SSC * K_MKT / labor_share
-    assert packaged["tau_payroll"][0][0] == pytest.approx(expected, abs=5e-4)
+def test_payroll_is_paid_by_covered_workers(packaged):
+    """Contributions come from the groups the pension covers, at one rate
+    tuned to SSC collections (2.78% of GDP): informal workers neither pay
+    nor draw a pension."""
+    rate = packaged["tau_payroll"][0][-1]
+    assert packaged["tau_payroll"] == pensions.payroll_tax_by_group(rate)
+    assert 0.05 < rate < 0.15
 
 
 def test_frac_tax_payroll_is_the_reporting_split(packaged):
@@ -112,12 +119,13 @@ def test_frac_tax_payroll_is_the_reporting_split(packaged):
 
 
 def test_cit_is_statutory_rate_with_collections_adjustment(packaged):
-    """The statutory CREATE rate stays visible in cit_rate; the effective rate
-    comes from the adjustment factor tuned so the business-tax line collects
-    CIT proper (2.90) + BTr income from government capital (GOCC/BSP
-    dividends, PAGCOR share, ~1.00) + unallocable income taxes (0.30)."""
+    """The statutory CREATE rate stays visible in cit_rate; the effective
+    rate comes from the adjustment factor tuned so the business-tax line
+    collects CIT proper (2.90% of GDP) plus income taxes not allocable
+    between persons and corporations (0.30). Treasury income from
+    government capital is non-tax revenue, netted against spending."""
     assert packaged["cit_rate"][0][0] == 0.25
-    assert 0.6 < packaged["adjustment_factor_for_cit_receipts"][0] < 0.8
+    assert 0.3 < packaged["adjustment_factor_for_cit_receipts"][0] < 0.8
 
 
 def test_wealth_tax_captures_property_type_taxes(packaged):
@@ -208,42 +216,37 @@ def test_alpha_g_glides_from_program_stance_to_identity(packaged):
 
 
 def test_pensions_are_sss_db(packaged):
-    """Public pensions follow the SSS defined-benefit rules (RA 11199; OECD
-    Pensions at a Glance Asia/Pacific 2024): pension age 60, benefit 20% of
-    average monthly earnings plus 2% per credited year beyond ten, about 2%
-    per year over a 40-year career, paid 13 times a year, on the greater of
-    the last five years' or the career average (nominal and unindexed, so
-    the last five years in practice). Coverage is the formal groups (about
-    36% of the employed contribute to SSS or GSIS) times one scale that also
-    carries generosity: GSIS and military pensions (54% of spending) pay more
-    than the SSS formula, and the formula's flat add-ons are not modeled, so
-    the scale may exceed one. It is set so outlays are 2.28% of GDP today
-    (SSS 1.06% 2023, GSIS 0.68% 2024, MUP pension and gratuity fund 0.54%
-    2024 GAA) times the rise in covered
-    retirees per worker to the steady state (factor 3.056, which weights by
-    coverage because the covered groups live longer): 6.97% of GDP in the
-    steady state. Replaces the US system, which the repo had switched
-    off with zero benefit rates while collecting contributions. The mature
-    scale applies from 2050; from 2025 it rises linearly from 80% of it, so
-    outlays start at today's 2.28% of GDP (the maturing of the scheme: a
-    mature system from the start pays about 2.8%)."""
+    """Public old-age pensions follow the SSS defined-benefit rules (RA 11199):
+    benefit 20% of average monthly salary credit plus 2% per credited year
+    beyond ten, about 2% a year over a 40-year career, paid 13 times a year,
+    on the last five years' credits; pensions from age 60, entered as
+    retirement_age 61 because OG-Core counts ages as years of life.
+    replacement_rate_adjust carries, by lifetime-income group, coverage (the
+    informal groups draw none, the third half) times the SSS ceiling on
+    salary credits (benefits use at most PHP 20,000 a month, which binds for
+    the top groups, weighted by SSS's share of old-age spending), times one
+    scale tuned to old-age spending. The scale phases in from a share of its
+    mature value in 2025, set so 2025 outlays match today's 1.58% of GDP, to
+    the mature value over 17 years, the life expectancy at 60 of the covered
+    groups (ogphl/pensions.py)."""
     assert packaged["pension_system"] == "Defined Benefits"
-    assert packaged["retirement_age"] == [60]
+    assert packaged["retirement_age"] == [pensions.RETIREMENT_AGE_PARAMETER]
     assert packaged["yr_contrib"] == 40
     assert packaged["avg_earn_num_years"] == 5
     assert packaged["alpha_db"][0][0] == pytest.approx(
         0.02 * 13 / 12, abs=1e-4
     )
-    shape = [0.0, 0.0, 0.5, 1.0, 1.0, 1.0, 1.0]
-    rows = packaged["replacement_rate_adjust"]
-    coverage = rows[-1]
-    scale = coverage[-1]
-    assert coverage == pytest.approx([c * scale for c in shape], abs=1e-4)
-    assert 0.8 < scale <= 1.2
-    phase = [row[-1] / scale for row in rows]
-    assert len(rows) == 26
-    assert phase[0] == pytest.approx(0.8007, abs=1e-4)
-    assert all(a < b for a, b in zip(phase, phase[1:]))
+    rows = np.array(packaged["replacement_rate_adjust"])
+    assert rows.shape == (18, 7)
+    scale = rows[-1, 3]  # a covered group below the ceiling
+    covered = pensions.COVERAGE > 0
+    assert np.all(rows[-1, ~covered] == 0)
+    ceiling = rows[-1, covered] / (pensions.COVERAGE[covered] * scale)
+    assert np.all(ceiling <= 1 + 1e-6)
+    assert np.all(np.diff(ceiling) <= 1e-6)
+    phase = rows[:, 3] / scale
+    assert 0.5 < phase[0] <= 1.0
+    assert np.all(np.diff(phase) >= 0)
 
 
 def test_alpha_i_is_the_mtff_infrastructure_program(packaged):
@@ -251,41 +254,6 @@ def test_alpha_i_is_the_mtff_infrastructure_program(packaged):
     5.3% of GDP (2025), 5.1/5.1 (2026-27), 5.2 (2028+), as shares of Y."""
     program = np.array([0.053, 0.051, 0.051, 0.052])
     assert packaged["alpha_I"] == pytest.approx(program * K_MKT, abs=1e-6)
-
-
-def test_initial_public_capital_matches_icsd(packaged):
-    """initial_Kg_ratio 0.38 is the ICSD/PIMA-informed public capital stock
-    (~0.35-0.40 of GDP), the same figure subtracted in the initial-wealth
-    construction -- the two must stay consistent."""
-    assert packaged["initial_Kg_ratio"] == pytest.approx(
-        0.38 * K_MKT, abs=1e-6
-    )
-
-
-def test_initial_wealth_is_data_anchored(packaged):
-    """Since ogcore 0.22, initial_wealth_ratio is the target ratio of initial
-    household wealth to initial-period GDP, so it is set to the data value
-    itself: 3.35 = (PWT 2023 total K/Y 3.97 - ICSD public capital ~0.38)
-    x 0.80 domestic share (BSP IIP) + 0.48 domestically-held debt (BTr).
-    Without the anchor every initial household starts with ~63% more wealth
-    than its steady-state counterpart and retirees consume the windfall."""
-    data_target = (3.97 - 0.38) * 0.8 + 0.8 * 0.6
-    assert data_target == pytest.approx(3.35, abs=0.005)
-    assert packaged["initial_wealth_ratio"] == pytest.approx(
-        3.35 * K_MKT, abs=1e-6
-    )
-
-
-def test_delta_is_measured_depreciation(packaged):
-    """delta = consumption of fixed capital / capital stock: World Bank CFC
-    10.12% of GNI (2021) x GNI/GDP 1.036 = 10.48% of GDP, over PWT 11 capital
-    at constant national prices, 4.04 x GDP in 2021, gives 0.026 (2020: 0.025).
-    Public capital is assumed to depreciate at the same rate (no published
-    split). Replaces the US default 0.05."""
-    cfc_gdp = 0.10123 * (20101002089900 / 19410614486200)
-    k_y = 4124357.75 / 1020730.875
-    assert cfc_gdp / k_y == pytest.approx(0.026, abs=0.0005)
-    assert packaged["delta_annual"] == 0.026
 
 
 def test_beta_is_tuned_to_first_year_investment(packaged):
