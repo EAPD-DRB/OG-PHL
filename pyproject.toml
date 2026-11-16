@@ -105,12 +105,11 @@ markers = [
 ]
 
 [tool.uv.sources]
-# OG-Core master plus four open pull requests, merged on the branch
-# integrate/eth-external-debt of marcelolafleur/OG-Core (the same commit
-# OG-ETH pins): PSLmodels/OG-Core#1279 (government debt contracted abroad at
-# its own interest rate, alpha_D_ext and r_D_ext_annual, with the debt
-# premium on all government debt), #1280 (initial household wealth
-# accelerated with the prices under Anderson), and the speed fixes #1276 and
-# #1277 (results unchanged). uv-only; the PyPI requirement above stays
-# ogcore>=0.24.4. Move to a release once they merge.
-ogcore = { git = "https://github.com/marcelolafleur/OG-Core", rev = "5b5c9c7279619112e88c7d165e17da9f178bc40c" }
+# OG-Core master (ogcore 0.24.5, which includes the speed fixes
+# PSLmodels/OG-Core#1276, #1277 and #1280) plus PSLmodels/OG-Core#1279,
+# government debt contracted abroad at its own interest rate (alpha_D_ext and
+# r_D_ext_annual, with the debt premium on all government debt), which is not
+# merged yet: branch concessional-debt of marcelolafleur/OG-Core, the commit
+# OG-ETH pins. uv-only; the PyPI requirement above stays ogcore>=0.24.4.
+# Move to a release once #1279 merges.
+ogcore = { git = "https://github.com/marcelolafleur/OG-Core", rev = "ad22ad92e10ee8f44888b56723e7fcc387a9925e" }

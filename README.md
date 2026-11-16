@@ -95,7 +95,7 @@ uv run python examples/run_og_phl.py
 
 #### What happens
 
-The first `uv run` creates the project environment if it does not exist yet — downloading a compatible Python interpreter if needed and installing the exact locked dependencies — and then runs the example. A full baseline-plus-reform run takes about 9 minutes on a 10-core laptop with 4 performance cores (4.5 for the baseline, 4.3 for the reform). That is with the OG-Core build this repo pins: master plus government debt contracted abroad ([PSLmodels/OG-Core#1279](https://github.com/PSLmodels/OG-Core/pull/1279)) and three open speed fixes ([#1276](https://github.com/PSLmodels/OG-Core/pull/1276), [#1277](https://github.com/PSLmodels/OG-Core/pull/1277) and [#1280](https://github.com/PSLmodels/OG-Core/pull/1280)), which leave results unchanged. When it finishes, its plots and tables are saved under `./examples/OG-PHL-Example/` (see the list of outputs below).
+The first `uv run` creates the project environment if it does not exist yet — downloading a compatible Python interpreter if needed and installing the exact locked dependencies — and then runs the example. A full baseline-plus-reform run takes about 9 minutes on a 10-core laptop with 4 performance cores (4.5 for the baseline, 4.3 for the reform). That is with the OG-Core build this repo pins: master, which includes the speed fixes released in ogcore 0.24.5, plus government debt contracted abroad ([PSLmodels/OG-Core#1279](https://github.com/PSLmodels/OG-Core/pull/1279)), which is not merged yet. When it finishes, its plots and tables are saved under `./examples/OG-PHL-Example/` (see the list of outputs below).
 
 ### Installing for development or contributing
 
