@@ -64,17 +64,21 @@ PROFIT_SHARE = 0.05
 # capital share: OG-Core passes public capital's product to the owners of
 # private capital, as measured operating surplus does, so the split moves
 # the private marginal product, not the total paid to capital. No
-# Philippine econometric estimate exists; the IMF's Philippine model sets
-# 0.10 (Komatsuzaki 2019, Asian Development Review, conservative against Bom
-# and Ligthart's 0.12 for all public capital and 0.17 for core
-# infrastructure), and a Philippine CGE model assumes 0.15 (Corong et al.
-# 2012, PEP).
-PUBLIC_CAPITAL_OUTPUT_SHARE = 0.10
-# Share of public investment that does not become capital: 30%, the value
-# the IMF's Philippine model uses (the emerging-market average in IMF 2015);
-# the IMF's 2019 Public Investment Management Assessment of the Philippines
-# measured a 23% efficiency gap.
-INFRA_LEAKAGE = 0.30
+# Philippine econometric estimate exists. The statistical evidence is Bom
+# and Ligthart's meta-analysis of 578 estimates from 68 studies (2014,
+# Journal of Economic Surveys 28(5)): average 0.106; for central-government
+# capital 0.083 in the short run and 0.122 in the long run (about double for
+# regional core infrastructure). Earlier versions of the same work give
+# 0.08 (publication-bias corrected, CESifo WP 2206, 2008) to 0.146. We take
+# the long-run central-government value, the concept closest to OG-Core's
+# long-run paths; the studies are mostly of OECD economies.
+PUBLIC_CAPITAL_OUTPUT_SHARE = 0.12
+# Share of public investment that does not become capital, measured for the
+# Philippines by the IMF's Public Investment Management Assessment (mission
+# August 2018, published 2019): 66% efficient against the best emerging
+# markets by the IMF's efficiency method (34% lost), and a 23% gap by
+# perceived infrastructure quality. Midpoint 0.28.
+INFRA_LEAKAGE = 0.28
 
 # World interest rate: the real return foreign capital requires, measured
 # as what it earns. Direct-investment income paid abroad over the inward

@@ -754,10 +754,10 @@
         1.0
     ],
     "gamma": [
-        0.31875
+        0.29875
     ],
     "gamma_g": [
-        0.1
+        0.12
     ],
     "epsilon": [
         1.0
@@ -1216,7 +1216,7 @@
     "r_D_ext_annual": [
         0.0244
     ],
-    "initial_Kg_ratio": 0.348016,
+    "initial_Kg_ratio": 0.35796,
     "r_gov_scale": [
         0.2448476359365782
     ],
@@ -874216,5 +874216,5 @@
             5.728e-07
         ]
     ],
-    "infra_investment_leakage_rate": 0.3
+    "infra_investment_leakage_rate": 0.28
 }

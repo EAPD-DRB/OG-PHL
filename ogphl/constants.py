@@ -6,7 +6,7 @@ TOTAL_CAPITAL_SHARE = 0.41875  # reproducible capital, private + public
 
 # Public (infrastructure) capital's output share, gamma_g, the single-industry
 # OG-PHL value. It is carved out of TOTAL_CAPITAL_SHARE, not out of labor.
-PUBLIC_CAPITAL_SHARE = 0.10
+PUBLIC_CAPITAL_SHARE = 0.12
 
 SHOW_RUNTIME = False  # Flag to display RuntimeWarnings when run model
 
