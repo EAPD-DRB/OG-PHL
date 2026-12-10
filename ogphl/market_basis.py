@@ -17,7 +17,7 @@ scale) are not here: they are set by the tuning loop against the targets.
 import json
 from importlib.resources import files
 
-from ogphl import capital, pensions
+from ogphl import capital, pensions, transfers
 from ogphl.targets import (
     EXTERNAL_DEBT_SHARE,
     MODEL_PER_MARKET_GDP,
@@ -125,11 +125,21 @@ def reproducible_capital_share():
     )
 
 
-def model_parameters():
-    """Packaged values implied by the data shares, in OG-Core's units."""
+def model_parameters(packaged=None):
+    """Packaged values implied by the data shares, in OG-Core's units.
+
+    ``packaged`` is the packaged parameter dict (read from the JSON when
+    None): its population path sets the transfer path (ogphl.transfers), so
+    regenerate the demographics first."""
     k = MODEL_PER_MARKET_GDP
+    if packaged is None:
+        path = files("ogphl").joinpath("ogphl_default_parameters.json")
+        packaged = json.loads(path.read_text())
+    alpha_T = transfers.alpha_T_path(
+        packaged["omega"], TARGETS["TR/Y"][0] * k, packaged["T"]
+    )
     out = {
-        "alpha_T": [round(TARGETS["TR/Y"][0] * k, 6)],
+        "alpha_T": [round(float(x), 6) for x in alpha_T],
         "alpha_I": [round(x * k, 6) for x in PUBLIC_INVESTMENT],
         "alpha_RM_1": round(REMITTANCES * k, 6),
         "alpha_RM_T": round(REMITTANCES * k, 6),
@@ -157,7 +167,7 @@ def model_parameters():
 def main():
     path = files("ogphl").joinpath("ogphl_default_parameters.json")
     params = json.loads(path.read_text())
-    new = model_parameters()
+    new = model_parameters(params)
     for key, value in new.items():
         if params.get(key) != value:
             print(f"{key}: {params.get(key)} -> {value}")

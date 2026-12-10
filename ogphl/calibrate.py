@@ -82,41 +82,24 @@ class Calibration:
 
         # Demographics and income are atomic because e depends on demography.
         try:
-            from ogcore import demographics
+            from ogphl.demographic_gradients import pop_objs
 
-            from ogphl.demographic_gradients import demographic_gradients
-
-            gradients = demographic_gradients(
-                p.E, p.S, p.T, p.start_year, p.g_y_annual
-            )
-            self.demographic_params = demographics.get_pop_objs(
+            self.demographic_params = pop_objs(
                 p.E,
                 p.S,
                 p.T,
-                0,
-                99,
-                country_id=UN_COUNTRY_CODE,
-                initial_data_year=p.start_year - 1,
-                final_data_year=p.start_year + 1,
-                income_percentiles=p.lambdas.flatten(),
-                **gradients,
-                GraphDiag=False,
+                p.start_year,
+                p.g_y_annual,
+                p.lambdas,
                 download_path=demographic_data_path,
             )
-
             # demographics for 80 period lives (needed for getting e below)
-            demog80 = demographics.get_pop_objs(
-                20,
-                80,
-                p.T,
-                0,
-                99,
-                country_id=UN_COUNTRY_CODE,
-                initial_data_year=p.start_year - 1,
-                final_data_year=p.start_year + 1,
-                income_percentiles=p.lambdas.flatten(),
-                **gradients,
-                GraphDiag=False,
+            demog80 = (
+                self.demographic_params
+                if (p.E, p.S) == (20, 80)
+                else pop_objs(
+                    20, 80, p.T, p.start_year, p.g_y_annual, p.lambdas
+                )
             )
 
             # earnings profiles

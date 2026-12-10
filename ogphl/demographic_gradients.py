@@ -2,162 +2,268 @@
 Income gradients in fertility and mortality for OG-Core's demographics.
 
 Since ogcore 0.18, fertility, mortality and infant mortality can differ by
-lifetime-income group. The gradients come from the EAPD-DRB
-Demographic-Gradients library:
+lifetime-income group. The gradients follow the EAPD-DRB
+Demographic-Gradients library's calibration guide (commit 6fe52a3):
 
-  * fertility and infant and under-five mortality: the Philippines' own DHS
-    2022 wealth-quintile tilts (ogphl/data/demographic_gradients_PHL.csv);
-  * adult mortality: the library has no Philippine census measurement, so
-    the tilt comes from its cross-country income rule (general_gradient.csv,
-    fitted on 17 censuses between about $200 and $10,000 of GNI per head,
-    r = -0.88, leave-one-out mean absolute error 0.14),
-        tilt(45q15) = 1.291 - 0.2443 ln(GNI per capita, current US$),
-    plus the library's offsets for each age band (median absolute error
-    0.17). The rule steepens as income grows, so the tilt follows GNI per
-    head along the model's own growth rate, capped where the rule's fit
-    ends. This is the lower rung of the library's ladder (OG-ETH uses a
-    measured census gradient); replace it with a Philippine measurement
-    when one is published.
+  * fertility, infant mortality and child mortality at ages 1-4: the
+    Philippines' own DHS 2022 wealth-quintile gradients
+    (ogphl/data/demographic_gradients_PHL.csv);
+  * adult mortality: the library has no Philippine measurement (the
+    Philippine DHS has no module on deaths at all ages), so the 45q15
+    gradient comes from its general gradient,
+        gradient(45q15) = 2.975 - 0.432 ln(GDP per capita, PPP, 2021 $),
+    -1.04 at the Philippines' $10,748 in 2025 (95% prediction interval
+    -1.75 to -0.33), plus the library's offsets for each age band. Ages 5-14
+    take the 15-29 value; from 60 the 45-59 value falls in a straight line
+    to 0 at 75. The rule steepens with income, so the gradient follows GDP
+    per head along the model's growth path, held at the rule's upper end
+    of $18,000 (as OG-ETH does).
 
-A tilt is the change in the log rate from the bottom to the top of the
-wealth distribution. OG-Core reads a log-odds slope per centered percentile
-point, so each tilt is passed as tilt / (100 x (1 - p)), with p OG-Core's own
-rate at that age (the library's conversion rule, verified against ogcore
-0.24.1). Fertility goes in by age: the Philippine TFR tilt plus the library's
-pooled age offsets (data/fertility_age_offsets.csv), because the rich-poor
-fertility gap is mostly one of timing.
+A gradient is the slope of the log rate on wealth rank (0 to 1). OG-Core
+reads a log-odds slope per centered percentile point, so each gradient is
+passed as gradient / (100 (1 - p)), with p OG-Core's own rate at that age
+and year. Fertility goes in by age: the Philippine TFR gradient plus the
+library's pooled age offsets, because the rich-poor fertility gap is mostly
+one of timing.
 """
 
 import os
 
 import numpy as np
 import pandas as pd
-from ogcore import demographics
 
 CUR_PATH = os.path.abspath(os.path.dirname(__file__))
-GRADIENT_FILE = os.path.join(CUR_PATH, "data", "demographic_gradients_PHL.csv")
-AGE_OFFSET_FILE = os.path.join(CUR_PATH, "data", "fertility_age_offsets.csv")
-TILT_PER_PERCENTILE = 1 / 100
 UN_COUNTRY_CODE = "608"
-# ages 1-4 take the under-five tilt; age 0 is handled by infmort_gradient
-UNDER_FIVE_AGES = (1, 5)
-# the library's adult-mortality income rule and its age-band offsets
-INCOME_RULE_INTERCEPT = 1.291
-INCOME_RULE_SLOPE = -0.2443
-INCOME_RULE_MAX_GNI = 10000.0
-AGE_BAND_OFFSETS = {
-    (15, 29): -0.407,
-    (30, 44): -0.2001,
-    (45, 59): 0.1338,
-    (60, 74): 0.3972,
-}
-# World Bank Atlas GNI per capita, current US$ (NY.GNP.PCAP.CD)
-GNI_PER_CAPITA = 4470.0
-GNI_YEAR = 2024
+# Last year of UN data read; rates are held from it on, so it sets long-run
+# population growth. get_pop reads one year past it and the offline archive
+# ends in 2099.
+DEMOG_FINAL_DATA_YEAR = 2098
+# Period from which OG-Core holds the population at its stable
+# distribution: the last period of the time path (T - 1), by which it has
+# converged, not OG-Core's default 1.5 S (PSLmodels/OG-Core#1290, #1293)
+DEMOG_FIXPER_FROM_END = 1
+GRADIENT_FILE = os.path.join(CUR_PATH, "data", "demographic_gradients_PHL.csv")
+FERTILITY_OFFSET_FILE = os.path.join(
+    CUR_PATH, "data", "fertility_age_offsets.csv"
+)
+GENERAL_GRADIENT_FILE = os.path.join(
+    CUR_PATH, "data", "demographic_general_gradient.csv"
+)
+PERCENT = 100.0
+# ages 1-4 take the child-mortality gradient; age 0 is infmort_gradient
+CHILD_AGES = (1, 5)
+# 45q15 gradient plus band offsets at ages 5-59 (5-14 take 15-29); linear
+# fall from the 45-59 value at 60 to 0 at 75
+ADULT_BANDS = ((5, 30, "15-29"), (30, 45, "30-44"), (45, 60, "45-59"))
+TAPER_AGES = (60, 75)
+# GDP per capita, PPP, constant 2021 international $ (World Bank
+# NY.GDP.PCAP.PP.KD, retrieved 2026-11-16 by the library)
+GDP_PPP_PER_CAPITA = 10747.55
+GDP_PPP_YEAR = 2025
+INCOME_RULE_MAX_GDP = 18000.0
 
 
-def adult_mortality_tilts(gni):
+def _library_tables(path, offset_path, general_path):
+    df = pd.read_csv(path)
+    offsets = pd.read_csv(offset_path)
+    general = pd.read_csv(general_path)
+    rule = general[general.component == "income_rule"].set_index("key").value
+    band = general[general.component == "age_offset"].set_index("key").value
+    return df, offsets, rule, band
+
+
+def _gradient(df, indicator, path):
+    rows = df[df.indicator == indicator]
+    if rows.empty:
+        raise ValueError(f"No {indicator} gradient in {path}")
+    return float(rows.slope.iloc[0])
+
+
+def fertility_gradient_by_age(E, S, df, offsets, path=GRADIENT_FILE):
     """
-    Adult-mortality tilt for each age band at a level of GNI per head.
-
-    Args:
-        gni (array_like): GNI per capita, current US$
+    Fertility gradient by single age: TFR gradient plus age offset (ages
+    outside the reported bands take the nearest band).
 
     Returns:
-        tilts (dict): age band (lo, hi) -> tilt, same shape as gni
+        Numpy array: length E+S
     """
-    gni = np.minimum(np.asarray(gni, dtype=float), INCOME_RULE_MAX_GNI)
-    base = INCOME_RULE_INTERCEPT + INCOME_RULE_SLOPE * np.log(gni)
-    return {band: base + off for band, off in AGE_BAND_OFFSETS.items()}
+    ages = np.arange(E + S)
+    tfr = _gradient(df, "TFR", path)
+    off = offsets.sort_values("age_lo")
+    lo, val = off.age_lo.to_numpy(), off.offset.to_numpy()
+    idx = np.clip(np.searchsorted(lo, ages, side="right") - 1, 0, len(lo) - 1)
+    return tfr + val[idx]
 
 
-def fertility_age_offsets(ages, path=AGE_OFFSET_FILE):
+def adult_gradient(gdp, rule):
     """
-    The library's pooled fertility age offsets at single ages; ages outside
-    the reported five-year bands take the nearest band.
+    The library's general 45q15 gradient at GDP per capita (PPP, 2021 $),
+    held at the rule's upper end.
+    """
+    gdp = np.minimum(np.asarray(gdp, dtype=float), INCOME_RULE_MAX_GDP)
+    return float(rule["intercept"]) + float(rule["slope_ln_income"]) * np.log(
+        gdp
+    )
 
-    Args:
-        ages (array_like): ages in years
-        path (str): CSV of pooled offsets by five-year band
+
+def mortality_gradient_by_age(E, S, df, band, g45, path=GRADIENT_FILE):
+    """
+    Mortality gradient by single age: 0 at age 0, CMR at 1-4, the 45q15
+    gradient ``g45`` plus band offsets at 5-59, tapering to 0 at 75.
 
     Returns:
-        offsets (Numpy array): offset to add to the TFR tilt at each age
+        Numpy array: length E+S
     """
-    df = pd.read_csv(path).set_index("age_lo")["offset"]
-    lo = np.clip(np.asarray(ages) // 5 * 5, df.index.min(), df.index.max())
-    return df.loc[lo].to_numpy()
+    ages = np.arange(E + S)
+    mort = np.zeros(E + S)
+    mort[(ages >= CHILD_AGES[0]) & (ages < CHILD_AGES[1])] = _gradient(
+        df, "CMR", path
+    )
+    for lo, hi, key in ADULT_BANDS:
+        mort[(ages >= lo) & (ages < hi)] = g45 + float(band[key])
+    top = g45 + float(band["45-59"])
+    taper = (ages >= TAPER_AGES[0]) & (ages < TAPER_AGES[1])
+    mort[taper] = (
+        top * (TAPER_AGES[1] - ages[taper]) / (TAPER_AGES[1] - TAPER_AGES[0])
+    )
+    return mort
 
 
-def ogcore_rates(E, S, start_year):
+def to_ogcore_units(gradient, rate):
     """
-    OG-Core's own fertility and mortality rates for the Philippines in the
-    last data year the model reads (rates are held constant after it).
-
-    Returns:
-        fert (Numpy array): births per person by age, length E+S
-        mort (Numpy array): probability of death by age, length E+S
-        infmort (float): infant mortality rate
+    gradient / (100 (1 - p)); 0 where the rate is 1 (OG-Core's final age).
     """
-    fert = demographics.get_fert(
-        E + S, 0, 99, UN_COUNTRY_CODE, start_year - 1, start_year + 1
-    )
-    mort, infmort = demographics.get_mort(
-        E + S, 0, 99, UN_COUNTRY_CODE, start_year - 1, start_year + 1
-    )
-    return (
-        np.atleast_2d(fert)[-1],
-        np.atleast_2d(mort)[-1],
-        float(np.atleast_1d(infmort)[-1]),
-    )
+    rate = np.asarray(rate, dtype=float)
+    out = np.zeros(np.broadcast(gradient, rate).shape)
+    ok = rate < 1.0
+    g = np.broadcast_to(gradient, out.shape)
+    p = np.broadcast_to(rate, out.shape)
+    out[ok] = g[ok] / (PERCENT * (1 - p[ok]))
+    return out
 
 
 def demographic_gradients(
-    E, S, T, start_year, g_y_annual, path=GRADIENT_FILE, rates=None
+    E,
+    S,
+    g_y_annual=None,
+    rates=None,
+    path=GRADIENT_FILE,
+    offset_path=FERTILITY_OFFSET_FILE,
+    general_path=GENERAL_GRADIENT_FILE,
 ):
     """
-    Income gradients ready for ogcore's get_pop_objs.
+    Income gradients in fertility and mortality, in OG-Core's units.
 
     Args:
         E (int): age at which agents become economically active
         S (int): number of model periods in a lifetime
-        T (int): number of periods in the transition path
-        start_year (int): calendar year of the first model period
-        g_y_annual (float): annual growth of income per head
-        path (str): CSV with the library's Philippine DHS rows
-        rates (tuple): (fert, mort, infmort) as returned by ogcore_rates;
-            fetched when None
+        g_y_annual (float): annual growth of income per head; None holds the
+            adult gradient at its start-year value
+        rates (dict): output of ``demographic_rates``; None returns the
+            gradients in library units (no conversion), at the start year
+        path, offset_path, general_path (str): the library's tables
 
     Returns:
-        gradients (dict): fert_gradient (by age, length E+S),
-            infmort_gradient (scalar) and mort_gradient (size (T+S, E+S),
-            by period and single age)
+        gradients (dict): fert_gradient, mort_gradient, infmort_gradient
+            for get_pop_objs
     """
-    df = pd.read_csv(path)
-
-    def tilt(indicator):
-        rows = df[df.indicator == indicator]
-        if rows.empty:
-            raise ValueError(f"No {indicator} gradient in {path}")
-        return float(rows.slope.iloc[0])
-
-    fert_p, mort_p, infmort_p = (
-        ogcore_rates(E, S, start_year) if rates is None else rates
+    df, offsets, rule, band = _library_tables(path, offset_path, general_path)
+    fert = fertility_gradient_by_age(E, S, df, offsets, path)
+    infmort = _gradient(df, "IMR", path)
+    if rates is None:
+        return {
+            "fert_gradient": fert,
+            "infmort_gradient": infmort,
+            "mort_gradient": mortality_gradient_by_age(
+                E, S, df, band, adult_gradient(GDP_PPP_PER_CAPITA, rule), path
+            ),
+        }
+    years = rates["first_year"] + np.arange(rates["fert"].shape[0])
+    growth = 0.0 if g_y_annual is None else g_y_annual
+    gdp = GDP_PPP_PER_CAPITA * (1 + growth) ** np.maximum(
+        years - GDP_PPP_YEAR, 0
     )
-    years = start_year + np.arange(T + S)
-    gni = GNI_PER_CAPITA * (1 + g_y_annual) ** (years - GNI_YEAR)
-    bands = adult_mortality_tilts(gni)
-    ages = np.arange(E + S)
-    mort = np.zeros((T + S, E + S))
-    u5 = (ages >= UNDER_FIVE_AGES[0]) & (ages < UNDER_FIVE_AGES[1])
-    mort[:, u5] = tilt("U5MR")
-    for (lo, hi), band_tilt in bands.items():
-        sel = (ages >= lo) & (ages <= hi)
-        mort[:, sel] = band_tilt.reshape(-1, 1)
-    fert_tilt = tilt("TFR") + fertility_age_offsets(ages)
+    mort = np.vstack(
+        [
+            mortality_gradient_by_age(E, S, df, band, g45, path)
+            for g45 in adult_gradient(gdp, rule)
+        ]
+    )
+    mort[:, -1] = 0.0  # final age: everyone dies
     return {
-        "fert_gradient": fert_tilt * TILT_PER_PERCENTILE / (1 - fert_p),
-        "infmort_gradient": (
-            tilt("IMR") * TILT_PER_PERCENTILE / (1 - infmort_p)
-        ),
-        "mort_gradient": mort * TILT_PER_PERCENTILE / (1 - mort_p),
+        "fert_gradient": to_ogcore_units(fert.reshape(1, -1), rates["fert"]),
+        "infmort_gradient": to_ogcore_units(infmort, rates["infmort"]),
+        "mort_gradient": to_ogcore_units(mort, rates["mort"]),
     }
+
+
+def demographic_rates(E, S, T, start_year, download_path=None):
+    """
+    OG-Core's fertility and mortality rates on get_pop_objs' rows (from
+    start_year - 2, held to T + S rows), to convert the gradients.
+    """
+    from ogcore import demographics
+
+    first = start_year - 2
+    fert = demographics.get_fert(
+        E + S,
+        0,
+        99,
+        UN_COUNTRY_CODE,
+        first,
+        DEMOG_FINAL_DATA_YEAR,
+        download_path=download_path,
+    )
+    mort, infmort = demographics.get_mort(
+        E + S,
+        0,
+        99,
+        UN_COUNTRY_CODE,
+        first,
+        DEMOG_FINAL_DATA_YEAR,
+        download_path=download_path,
+    )
+
+    def hold(x):
+        x = np.asarray(x, dtype=float)
+        n = T + S - x.shape[0]
+        if n <= 0:
+            return x[: T + S]
+        return np.concatenate([x, np.repeat(x[-1:], n, axis=0)], axis=0)
+
+    return {
+        "fert": hold(fert),
+        "mort": hold(mort),
+        "infmort": hold(np.asarray(infmort).reshape(-1)),
+        "first_year": first,
+    }
+
+
+def pop_objs(E, S, T, start_year, g_y_annual, lambdas, download_path=None):
+    """
+    OG-Core's demographic objects for the Philippines: UN data from the
+    year before the start to DEMOG_FINAL_DATA_YEAR, the income gradients,
+    and the population held from period T - DEMOG_FIXPER_FROM_END.
+    """
+    from ogcore import demographics
+
+    return demographics.get_pop_objs(
+        E,
+        S,
+        T,
+        0,
+        99,
+        country_id=UN_COUNTRY_CODE,
+        initial_data_year=start_year - 1,
+        final_data_year=DEMOG_FINAL_DATA_YEAR,
+        income_percentiles=np.asarray(lambdas).flatten(),
+        GraphDiag=False,
+        download_path=download_path,
+        fixper=T - DEMOG_FIXPER_FROM_END,
+        **demographic_gradients(
+            E,
+            S,
+            g_y_annual,
+            rates=demographic_rates(E, S, T, start_year, download_path),
+        ),
+    )

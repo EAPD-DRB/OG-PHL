@@ -25,12 +25,13 @@ from importlib.resources import files
 
 import numpy as np
 
-from ogcore import demographics
+
 from ogcore.parameters import Specifications
 
 from ogphl import income
-from ogphl.demographic_gradients import demographic_gradients
-from ogphl.calibrate import UN_COUNTRY_CODE
+from ogphl.demographic_gradients import pop_objs
+from ogphl.transfers import remittance_eta_by_year, transfer_eta
+
 
 # Demographic keys returned by get_pop_objs, plus the derived earnings profile
 # and the remittance growth path (derived from g_n and the baseline GDP path
@@ -39,6 +40,7 @@ from ogphl.calibrate import UN_COUNTRY_CODE
 _DERIVED = "e"
 _DERIVED_RM = "g_RM"
 _DERIVED_ETA_RM = "eta_RM"
+_DERIVED_ETA = "eta"
 
 # Share of total remittance VALUE received by each per-capita income quintile.
 # Average of FIES 2000/2003/2006, computed from Ang, Sugiyarto & Jha (ADB
@@ -51,6 +53,7 @@ RM_QUINTILE_VALUE_SHARES = [0.00523, 0.02020, 0.06313, 0.18667, 0.72483]
 
 
 def remittance_eta(omega_SS, lambdas):
+    # omega_SS may also be the population path omega, (T + S, S, J)
     """Allocation matrix eta_RM distributing aggregate remittances across
     households, shaped (S, J) as the parameter schema requires (ogcore tiles
     it over time; each group's total share is exact in every period).
@@ -77,11 +80,10 @@ def remittance_eta(omega_SS, lambdas):
     bounds = np.concatenate([[0.0], np.cumsum(lambdas)])
     group_share = np.diff(np.interp(bounds, cum_pop, cum_val))
     group_share = group_share / group_share.sum()
-    # eta[s, j] = group share x age-population share within the group, so
-    # every household in group j receives the same amount and the group total
-    # is its data share (sum_s omega_SS[s, j] = lambdas[j]).
-    within = omega_SS / omega_SS.sum(axis=0, keepdims=True)
-    return within * group_share.reshape(1, -1)
+    # eta[t, s, j] = group share x age-population share within the group in
+    # year t, so every household in group j receives the same amount and the
+    # group total is its data share in every year.
+    return remittance_eta_by_year(omega_SS, group_share)
 
 
 def flat_share_g_RM(g_y, g_n):
@@ -170,6 +172,7 @@ def regenerate():
         _DERIVED,
         _DERIVED_RM,
         _DERIVED_ETA_RM,
+        _DERIVED_ETA,
     }
     p = Specifications()
     spec = {k: v for k, v in before.items() if k not in demog_keys}
@@ -179,34 +182,11 @@ def regenerate():
         spec.pop("initial_wealth_ratio", None)
     p.update_specifications(spec)  # single-sector base (M=1, I=1)
 
-    gradients = demographic_gradients(
-        p.E, p.S, p.T, p.start_year, p.g_y_annual
-    )
-    pop = demographics.get_pop_objs(
-        p.E,
-        p.S,
-        p.T,
-        0,
-        99,
-        country_id=UN_COUNTRY_CODE,
-        initial_data_year=p.start_year - 1,
-        final_data_year=p.start_year + 1,
-        income_percentiles=p.lambdas.flatten(),
-        **gradients,
-        GraphDiag=False,
-    )
-    demog80 = demographics.get_pop_objs(
-        20,
-        80,
-        p.T,
-        0,
-        99,
-        country_id=UN_COUNTRY_CODE,
-        initial_data_year=p.start_year - 1,
-        final_data_year=p.start_year + 1,
-        income_percentiles=p.lambdas.flatten(),
-        **gradients,
-        GraphDiag=False,
+    pop = pop_objs(p.E, p.S, p.T, p.start_year, p.g_y_annual, p.lambdas)
+    demog80 = (
+        pop
+        if (p.E, p.S) == (20, 80)
+        else pop_objs(20, 80, p.T, p.start_year, p.g_y_annual, p.lambdas)
     )
     e = income.get_e_interp(p.E, p.S, p.J, p.lambdas, demog80["omega_SS"])
 
@@ -226,8 +206,11 @@ def regenerate():
     # The remittance allocation matrix is omega-derived (per-capita within
     # lifetime-income groups), so it too is rebuilt with the demographics.
     overlay[_DERIVED_ETA_RM] = _jsonable(
-        remittance_eta(pop["omega_SS"], p.lambdas)
+        remittance_eta(pop["omega"], p.lambdas)
     )
+    # Government transfers by program rules, from each year's population
+    # (ogphl.transfers)
+    overlay[_DERIVED_ETA] = _jsonable(transfer_eta(pop["omega"]))
     return json_path, before, overlay
 
 

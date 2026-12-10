@@ -9,60 +9,82 @@ import pytest
 
 from ogphl import income
 from ogphl.demographic_gradients import (
-    adult_mortality_tilts,
+    DEMOG_FINAL_DATA_YEAR,
+    DEMOG_FIXPER_FROM_END,
+    adult_gradient,
     demographic_gradients,
-    fertility_age_offsets,
+    _library_tables,
+    GRADIENT_FILE,
+    FERTILITY_OFFSET_FILE,
+    GENERAL_GRADIENT_FILE,
 )
 
 # fixed rates so the tests need no data download: 4% births per person at
-# every age, 1% mortality, 2% infant mortality
-RATES = (np.full(100, 0.04), np.full(100, 0.01), 0.02)
+# every age, 1% mortality, 2% infant mortality, held over 400 rows
+RATES = {
+    "fert": np.full((400, 100), 0.04),
+    "mort": np.full((400, 100), 0.01),
+    "infmort": np.full(400, 0.02),
+    "first_year": 2023,
+}
 
 
-def test_dhs_tilts_are_the_2022_philippine_values():
-    """Fertility and infant mortality tilts are the Philippines' DHS 2022
-    wealth-quintile slopes (EAPD-DRB/Demographic-Gradients), passed as
-    tilt / (100 x (1 - p)); fertility adds the pooled age offsets."""
-    g = demographic_gradients(20, 80, 320, 2025, 0.0313, rates=RATES)
-    ages = np.arange(100)
-    fert = (-0.986426 + fertility_age_offsets(ages)) / (100 * 0.96)
-    assert g["fert_gradient"] == pytest.approx(fert, rel=1e-5)
+def test_dhs_gradients_are_the_2022_philippine_values():
+    """Fertility, infant and child (ages 1-4) mortality gradients are the
+    Philippines' DHS 2022 wealth-quintile slopes (EAPD-DRB/Demographic-
+    Gradients), passed as gradient / (100 (1 - p)); fertility adds the
+    library's pooled age offsets (-0.78 at 15-19, +0.32 at 30-34)."""
+    g = demographic_gradients(20, 80, 0.0, rates=RATES)
     assert g["infmort_gradient"] == pytest.approx(
         -1.603953 / (100 * 0.98), rel=1e-5
     )
+    fert = g["fert_gradient"][0] * 100 * 0.96
+    assert fert[17] == pytest.approx(-0.986426 - 0.77754, abs=1e-4)
+    assert fert[32] == pytest.approx(-0.986426 + 0.32450, abs=1e-4)
+    mort = g["mort_gradient"][0] * 100 * 0.99
+    assert mort[0] == 0 and mort[2] == pytest.approx(-2.947201, abs=1e-5)
 
 
-def test_fertility_gradient_is_steepest_for_teenagers():
-    """The pooled offsets make the teenage gradient about twice the TFR
-    tilt and the early-thirties one about two thirds of it."""
-    off = fertility_age_offsets([17, 32, 47, 10, 60])
-    assert off[0] == pytest.approx(-0.7775, abs=1e-4)
-    assert off[1] == pytest.approx(0.3294, abs=1e-4)
-    assert off[3] == off[0] and off[4] == off[2]
+def test_adult_mortality_is_the_library_general_gradient():
+    """No Philippine adult measurement: the 45q15 gradient is the library's
+    income rule at GDP per capita (PPP, 2021 $) of $10,748 in 2025, -1.04,
+    plus the age-band offsets; 5-14 take the 15-29 value, and the gradient
+    falls from its 45-59 value at 60 to 0 at 75. It steepens with income up
+    to the rule's $18,000 limit and is held there."""
+    g = demographic_gradients(20, 80)["mort_gradient"]
+    assert g[20] == pytest.approx(-1.445, abs=1e-3)
+    assert g[10] == g[20]
+    assert g[35] == pytest.approx(-1.219, abs=1e-3)
+    assert g[50] == pytest.approx(-0.832, abs=1e-3)
+    assert g[60] == pytest.approx(g[50]) and g[67] == pytest.approx(
+        g[50] * 8 / 15
+    )
+    assert np.all(g[75:] == 0)
+    _, _, rule, _ = _library_tables(
+        GRADIENT_FILE, FERTILITY_OFFSET_FILE, GENERAL_GRADIENT_FILE
+    )
+    assert adult_gradient(1e6, rule) == pytest.approx(
+        adult_gradient(18000.0, rule)
+    )
+    assert adult_gradient(18000.0, rule) < adult_gradient(10747.55, rule)
 
 
-def test_adult_mortality_follows_the_income_rule():
-    """No Philippine census measurement: the adult tilt is the library's
-    income rule at GNI per head ($4,470 in 2024) plus the age-band offsets,
-    and it steepens with income up to the rule's $10,000 cap."""
-    t = adult_mortality_tilts(4470.0)
-    base = 1.291 - 0.2443 * np.log(4470.0)
-    assert t[(15, 29)] == pytest.approx(base - 0.407)
-    assert t[(60, 74)] == pytest.approx(base + 0.3972)
-    capped = adult_mortality_tilts(1e6)[(15, 29)]
-    assert capped == pytest.approx(adult_mortality_tilts(1e4)[(15, 29)])
-    assert capped < t[(15, 29)]
-
-
-def test_mortality_gradient_shape_and_ages():
-    """By period and single age; zero at age 0 (infant mortality has its own
-    gradient) and at 75 and over (outside the rule's age bands)."""
-    m = demographic_gradients(20, 80, 320, 2025, 0.0313, rates=RATES)[
-        "mort_gradient"
-    ]
+def test_mortality_gradient_follows_income_over_time():
+    """By period and single age; zero at age 0 and the final age; steeper
+    as GDP per head grows, then constant once it passes $18,000."""
+    m = demographic_gradients(20, 80, 0.03, rates=RATES)["mort_gradient"]
     assert m.shape == (400, 100)
-    assert np.all(m[:, 0] == 0) and np.all(m[:, 75:] == 0)
-    assert np.all(m[:, 15:75] < 0)
+    assert np.all(m[:, 0] == 0) and np.all(m[:, -1] == 0)
+    assert m[30, 40] < m[2, 40] < 0
+    assert m[-1, 40] == pytest.approx(m[-2, 40])
+
+
+def test_demographic_window_and_freeze():
+    """UN data are read to 2098 (the last usable year of the projection), so
+    the long-run population follows the UN's rates, and the population is
+    held from the last period of the time path (OG-Core#1293)."""
+    assert DEMOG_FINAL_DATA_YEAR == 2098
+    assert DEMOG_FIXPER_FROM_END == 1
 
 
 def test_earnings_gini_target_is_the_2023_income_gini():
