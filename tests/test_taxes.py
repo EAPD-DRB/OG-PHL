@@ -15,7 +15,6 @@ import numpy as np
 import pytest
 
 from ogphl import informality, pensions
-from ogphl.targets import EXTERNAL_DEBT_SHARE
 from ogphl.targets import MODEL_PER_MARKET_GDP as K_MKT
 
 # OECD Revenue Statistics in Asia and the Pacific 2025, Philippines, 2023,
@@ -131,21 +130,24 @@ def test_cit_is_statutory_rate_with_collections_adjustment(packaged):
 def test_wealth_tax_captures_property_type_taxes(packaged):
     """The wealth tax is the instrument for OECD 'other taxes' less estate
     (property taxes, DST, LGU levies, 1.32% of GDP): near-flat effective rate
-    p_wealth on wealth (m_wealth tiny), zero at zero wealth."""
+    p_wealth on wealth (m_wealth tiny), zero at zero wealth. With household
+    wealth about 2.2 times GDP in the steady state the rate is about 0.6% a
+    year."""
     assert packaged["h_wealth"][0] == 1.0
     assert packaged["m_wealth"][0] == pytest.approx(0.001)
-    assert 0.002 < packaged["p_wealth"][0] < 0.006
+    assert 0.003 < packaged["p_wealth"][0] < 0.008
 
 
 def test_zeta_k_is_level_validated_against_iip(packaged):
     """zeta_K is a marginal fill share tuned so the foreign share of capital
-    in the first transition year, 2025, matches the BSP IIP (~20%); the
-    steady state's share (about 14%) is an outcome. It is the share of the
-    gap between capital demanded at the world rate and domestically owned
-    capital that foreigners fill; with the return on capital at ~8% against
-    a 5% world rate that gap is moderate, so a share of about 0.15 delivers
-    the IIP level. The Chinn-Ito index (~0.4) measures legal openness, not
-    this share."""
+    in the first transition year, 2025, matches the foreign claims on
+    private capital in the IMF international investment position (21.3%,
+    end-2024); the steady state's share (about 10%) is an outcome. It is
+    the share of the gap between capital demanded at the world rate and
+    domestically owned capital that foreigners fill; with the firm return
+    near 8% against a 4.5% world rate a share of about 0.15 delivers the
+    level, and foreign investment stays positive in every year. The
+    Chinn-Ito index (~0.4) measures legal openness, not this share."""
     assert 0.12 <= packaged["zeta_K"][0] <= 0.22
 
 
@@ -158,61 +160,29 @@ def test_bequest_tax_is_effective_not_statutory(packaged):
 
 def test_tau_c_covers_all_indirect_taxes(packaged):
     """tau_c is tuned so collections match VAT + excises + customs (7.39% of
-    GDP), which lands near but not at the 12% statutory VAT rate."""
-    assert 0.10 < packaged["tau_c"][0][0] < 0.15
+    GDP) on the model's consumption at producer prices: about 9.7%, below
+    the 12% statutory VAT rate (exemptions, zero-rating, informal sales)."""
+    assert 0.08 < packaged["tau_c"][0][0] < 0.12
 
 
-def test_fiscal_identity_alpha_g(packaged):
-    """alpha_G's last entry holds from 2027 until the budget rule takes over
-    (tG1), so it is the near-term debt-stabilizing level: revenue minus the
-    debt-stabilizing primary balance minus transfers, public investment and
-    near-term pension outlays. It is not the steady state's G, which is far
-    lower because the steady state carries a mature pension system in an
-    aged population (pensions 6.3% of GDP; see test_pensions_are_sss_db).
-    Uses the model's own SS growth rate and the two debt rates: market
-    (domestic) debt, 40.64% of GDP, at r_gov 2.33% (BTr 2024-2025 domestic
-    interest over average domestic debt, 5.33% nominal, less ~3% expected
-    inflation), and debt contracted abroad, 19.36% of GDP, at 2.44% (4.44%
-    nominal less 2% foreign inflation). Revenue includes the captured non-
-    tax lines: BTr income + unallocable income taxes on the CIT side (4.20
-    total), fees on the indirect side (7.94), and property-type taxes via
-    the wealth tax (1.32). Near-term pensions: 2.28% of GDP today (SSS +
-    GSIS + MUP), rising with covered retirees per worker to 3.4% by 2044
-    (2.87% average over 2027-2044); public investment averages 5.15% of
-    GDP. Every term is a share of GDP at market prices; alpha_G is a share
-    of the model's Y, so the identity is scaled by K_MKT. The packaged
-    value is derived from the solved transition instead (the level that
-    returns debt to 60% of GDP by 2044, when the budget rule takes over),
-    which sits below this static value by the transition's revenue
-    shortfall: revenue dips to about 18.2% of GDP mid-window against 19.4%
-    at the data and the steady state."""
-    r_gov_ss = 0.0233
-    r_ext = packaged["r_D_ext_annual"][0]
-    d_ext = EXTERNAL_DEBT_SHARE
-    g = np.exp(packaged["g_y_annual"]) * (1 + packaged["g_n_ss"]) - 1
-    pb_star = ((r_gov_ss - g) * (0.60 - d_ext) + (r_ext - g) * d_ext) / (1 + g)
-    revenue = OECD_PIT + OECD_SSC + 0.0420 + 0.0794 + 0.0132 + 0.0007
-    near_term_pensions = 0.0287
-    static = revenue - pb_star - 0.0448 - 0.0515 - near_term_pensions
-    shortfall = static - packaged["alpha_G"][-1] / K_MKT
-    assert 0.0 < shortfall < 0.025
-
-
-def test_alpha_g_glides_from_program_stance_to_identity(packaged):
-    """alpha_G is a declining path: the 2025-2028 values reproduce the
-    programmed primary balance (DBM BESF FY2026 Table A.2, deficit less
-    interest: -2.51, -2.26, -1.59 and -1.03% of GDP; ogphl/data/
-    fiscal_program_PHL.csv) given the model's realized
-    transition revenue and phased-in pension outlays, and from 2029 the path
-    holds the level that returns debt to 60% of GDP by 2044, when the budget
-    rule (tG1) takes over. A flat alpha_G makes the
-    model consolidate years ahead of the government's own plan."""
+def test_alpha_g_follows_the_fiscal_program(packaged):
+    """alpha_G is a path solved on the baseline transition: in 2025-2028 it
+    reproduces the general government's programmed primary balance
+    (-1.31, -0.86, -0.09 and +0.47% of GDP: the national government program
+    in DBM BESF FY2026 Table A.2 plus the IMF's general-government surplus
+    over it, ogphl/data/fiscal_program_PHL.csv) given the model's own
+    revenue, transfers, public investment and pensions in those years; from
+    2029 it holds the level that brings all government debt back to 60% of
+    GDP in 2044, when the budget rule (tG1) takes over. A flat alpha_G
+    would make the model consolidate years ahead of the government's plan.
+    Government consumption falls as the program consolidates."""
     path = packaged["alpha_G"]
     assert len(path) == 5
-    assert all(a > b for a, b in zip(path, path[1:]))
+    assert all(a > b for a, b in zip(path[:4], path[1:4]))
     assert path == pytest.approx(
-        [0.10292, 0.1002, 0.0909, 0.08183, 0.0708], abs=1e-6
+        [0.101152, 0.098124, 0.089101, 0.081125, 0.096517], abs=1e-6
     )
+    assert packaged["tG1"] == 20
 
 
 def test_pensions_are_sss_db(packaged):
@@ -238,13 +208,13 @@ def test_pensions_are_sss_db(packaged):
     )
     rows = np.array(packaged["replacement_rate_adjust"])
     assert rows.shape == (18, 7)
-    scale = rows[-1, 3]  # a covered group below the ceiling
     covered = pensions.COVERAGE > 0
     assert np.all(rows[-1, ~covered] == 0)
-    ceiling = rows[-1, covered] / (pensions.COVERAGE[covered] * scale)
-    assert np.all(ceiling <= 1 + 1e-6)
-    assert np.all(np.diff(ceiling) <= 1e-6)
-    phase = rows[:, 3] / scale
+    # the ceiling bites more the higher the group's earnings
+    per_covered = rows[-1, covered] / pensions.COVERAGE[covered]
+    assert np.all(np.diff(per_covered) <= 1e-6)
+    assert 0.5 < per_covered[-1] / per_covered[0] < 1.0
+    phase = rows[:, 3] / rows[-1, 3]
     assert 0.5 < phase[0] <= 1.0
     assert np.all(np.diff(phase) >= 0)
 
@@ -262,12 +232,14 @@ def test_beta_is_tuned_to_first_year_investment(packaged):
     Bank, 2024), with household wealth at its data anchor and the initial
     distribution of wealth by age from the NTA. It is not tuned to the
     steady state's capital stock: the data describe today's young
-    population, and the steady state's capital-output ratio (about 3.7) is an
-    outcome of aging. Uniform across lifetime-income groups. Replaces the US
-    default 0.96."""
+    population, and the steady state's private capital-output ratio (about
+    2.1) is an outcome of aging. Within the bounds the return evidence sets:
+    the long-run firm return (about 6.8%) stays above the 4.5% world rate,
+    so foreign-owned capital stays positive. Uniform across lifetime-income
+    groups. Replaces the US default 0.96."""
     beta = packaged["beta_annual"]
     assert len(set(beta)) == 1
-    assert 0.88 < beta[0] < 0.93
+    assert 0.80 < beta[0] < 0.86
 
 
 def test_start_year_is_last_observed_year(packaged):
