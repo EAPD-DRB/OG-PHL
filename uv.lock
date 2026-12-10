@@ -1633,8 +1633,8 @@ wheels = [
 
 [[package]]
 name = "ogcore"
-version = "0.25.0"
-source = { git = "https://github.com/marcelolafleur/OG-Core?rev=ad22ad92e10ee8f44888b56723e7fcc387a9925e#ad22ad92e10ee8f44888b56723e7fcc387a9925e" }
+version = "0.25.5"
+source = { git = "file:///Users/marcelolafleur/Projects/OG-Core?rev=d44625dbbffb573d5ce788851858bdab48b86343#d44625dbbffb573d5ce788851858bdab48b86343" }
 dependencies = [
     { name = "dask" },
     { name = "distributed" },
@@ -1703,7 +1703,7 @@ requires-dist = [
     { name = "linecheck" },
     { name = "matplotlib" },
     { name = "numpy" },
-    { name = "ogcore", git = "https://github.com/marcelolafleur/OG-Core?rev=ad22ad92e10ee8f44888b56723e7fcc387a9925e" },
+    { name = "ogcore", git = "file:///Users/marcelolafleur/Projects/OG-Core?rev=d44625dbbffb573d5ce788851858bdab48b86343" },
     { name = "openpyxl", specifier = ">=3.1.2" },
     { name = "pandas", specifier = ">=1.2.5" },
     { name = "paramtools", specifier = ">=0.20.0" },

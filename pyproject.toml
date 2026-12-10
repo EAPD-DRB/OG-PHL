@@ -105,11 +105,18 @@ markers = [
 ]
 
 [tool.uv.sources]
-# OG-Core master (ogcore 0.24.5, which includes the speed fixes
-# PSLmodels/OG-Core#1276, #1277 and #1280) plus PSLmodels/OG-Core#1279,
-# government debt contracted abroad at its own interest rate (alpha_D_ext and
-# r_D_ext_annual, with the debt premium on all government debt), which is not
-# merged yet: branch concessional-debt of marcelolafleur/OG-Core, the commit
-# OG-ETH pins. uv-only; the PyPI requirement above stays ogcore>=0.24.4.
-# Move to a release once #1279 merges.
-ogcore = { git = "https://github.com/marcelolafleur/OG-Core", rev = "ad22ad92e10ee8f44888b56723e7fcc387a9925e" }
+# OG-Core master (ogcore 0.25.3) plus open pull requests on PSLmodels/OG-Core:
+# #1279 (government debt contracted abroad, needed to load the parameters),
+# #1293 (hold the population from a later period), #1297 (transfer and
+# remittance shares by year), #1298 (net family transfers), #1305 (a NaN
+# distance is not converged), #1316 (pause Dask's memory manager while
+# solving), #1292 (income-scale seed above 500,000), #1295 (population
+# projection from the last data year), #1300 (option to fade the fertility
+# trend), #1294 (dense retry for household solves that stop short), and the
+# multi-industry set OG-ETH uses (#1299, #1306, #1307, #1309, #1310), which
+# leave single-industry results unchanged. Branch int/phl-pin-v1 (OG-ETH's
+# int/eth-pin-v4 plus master and the PRs after #1305 above).
+# TEST PIN to the local integration commit; to be replaced by the pushed
+# branch on marcelolafleur/OG-Core. uv-only; the PyPI requirement above stays
+# ogcore>=0.24.4 until a release includes these changes.
+ogcore = { git = "file:///Users/marcelolafleur/Projects/OG-Core", rev = "d44625dbbffb573d5ce788851858bdab48b86343" }
