@@ -68,7 +68,7 @@ def save_seed(ss_vars, path=SEED_PATH):
     return path
 
 
-def enable(path=SEED_PATH):
+def enable(path=SEED_PATH, transition=True):
     """
     Patch ``SS.SS_initial_guesses`` to start from the stored seed.
 
@@ -77,10 +77,14 @@ def enable(path=SEED_PATH):
 
     Args:
         path (str): seed written by :func:`save_seed`
+        transition (bool): also start the transition's household problems
+            from the steady-state profiles (:func:`enable_transition_guess`)
 
     Returns:
         bool: True if a warm start is now active
     """
+    if transition:
+        enable_transition_guess()
     if not os.path.exists(path):
         return False
     with open(path, "rb") as fh:
@@ -120,6 +124,44 @@ def enable(path=SEED_PATH):
         return guesses, seed["b"].copy(), seed["n"].copy()
 
     SS.SS_initial_guesses = warm
+    return True
+
+
+def enable_transition_guess():
+    """
+    Start the transition's household problems from the steady-state savings
+    and labor supply profiles.
+
+    OG-Core's first guess for households' savings over the transition is a
+    curve from the starting wealth to the steady state
+    (``utils.get_initial_path``, "quadratic"). Read by cohort, it hands a
+    household alive in 2025 the wealth today's older people hold at the ages
+    it has yet to reach, while its own life-cycle path follows the
+    steady-state age profile far more closely. Where today's wealth by age
+    (the NTA shape, an aging population's start) differs much from the
+    steady state's, most of those first tries miss a root, and OG-Core's
+    retries recover them at about ten times the cost (2026-12-10: 70 of 79
+    start cohorts missed with the curve, 0-2 with the steady-state profile;
+    the solutions are the same). Only the age-by-group guesses are changed;
+    aggregate paths keep OG-Core's curve.
+
+    Returns:
+        bool: True once the guess is in place
+    """
+    from ogcore import utils
+
+    if getattr(utils.get_initial_path, "_ogphl", False):
+        return True
+    original = utils.get_initial_path
+
+    def guess(x1, xT, p, shape, S=None, J=None):
+        xT_arr = np.asarray(xT, dtype=float)
+        if shape == "quadratic" and xT_arr.shape == (p.S, p.J):
+            return np.tile(xT_arr, (p.T + p.S, 1, 1))
+        return original(x1, xT, p, shape, S, J)
+
+    guess._ogphl = True
+    utils.get_initial_path = guess
     return True
 
 

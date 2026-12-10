@@ -79,3 +79,27 @@ def test_seed_of_other_dimensions_falls_back(p, tmp_path, monkeypatch):
     assert warm_start.enable(path)
     assert SS.SS_initial_guesses(p) == "cold start"
     assert calls == [[1.0, 1.0]]
+
+
+def test_transition_guess_starts_households_at_the_steady_state():
+    """With the transition guess on, the household savings and labor
+    guesses are the steady-state age-by-group profile in every period;
+    aggregate paths keep OG-Core's quadratic curve."""
+    from ogcore import utils
+    from ogcore.parameters import Specifications
+
+    from ogphl import warm_start
+
+    original = utils.get_initial_path
+    try:
+        warm_start.enable_transition_guess()
+        p = Specifications()
+        x1 = np.ones((p.S, p.J))
+        xT = np.full((p.S, p.J), 2.0)
+        path = utils.get_initial_path(x1, xT, p, "quadratic")
+        assert path.shape == (p.T + p.S, p.S, p.J)
+        assert np.all(path == 2.0)
+        agg = utils.get_initial_path(1.0, 2.0, p, "quadratic")
+        assert np.allclose(agg, original(1.0, 2.0, p, "quadratic"))
+    finally:
+        utils.get_initial_path = original
