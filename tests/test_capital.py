@@ -69,3 +69,36 @@ def test_wealth_is_capital_plus_resident_held_market_debt():
         1 - capital.NONRESIDENT_SHARE_OF_MARKET_DEBT
     )
     assert capital.initial_wealth_ratio() == pytest.approx(kd + dd)
+
+
+def test_foreign_claims_match_the_imf_series():
+    """The end-2024 foreign claims on private capital in capital.py are the
+    IMF's international investment position for the Philippines (BSP data),
+    saved in ogphl/data/imf_external_PHL.csv; direct-investment income paid
+    abroad, the world-rate evidence, comes from the same file."""
+    import os
+
+    import pandas as pd
+
+    from ogphl import capital
+
+    path = os.path.join(
+        os.path.dirname(capital.__file__), "data", "imf_external_PHL.csv"
+    )
+    df = pd.read_csv(path).set_index(["indicator", "year"]).usd_bn
+    assert df["D", 2024] == pytest.approx(
+        capital.IIP_DIRECT_INVESTMENT_2024, abs=0.01
+    )
+    assert df["P_F5_MV", 2024] == pytest.approx(
+        capital.IIP_PORTFOLIO_EQUITY_2024, abs=0.01
+    )
+    assert df["O_F4_S1Z_NV", 2024] == pytest.approx(
+        capital.IIP_PRIVATE_LOANS_2024, abs=0.01
+    )
+    assert df["P_F3_S1Z_MV", 2024] == pytest.approx(
+        capital.IIP_PRIVATE_DEBT_SECURITIES_2024, abs=0.01
+    )
+    # 2025 direct-investment income paid over the average inward stock:
+    # 5.4% nominal (dividends, reinvested earnings and interest)
+    ret = df["D_F_D4P", 2025] / ((df["D", 2024] + df["D", 2025]) / 2)
+    assert ret == pytest.approx(0.054, abs=0.002)

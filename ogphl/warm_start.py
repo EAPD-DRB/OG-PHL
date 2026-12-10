@@ -58,6 +58,7 @@ def save_seed(ss_vars, path=SEED_PATH):
         "r": scalar(ss_vars["r"]),
         "r_p": scalar(ss_vars["r_p"]),
         "TR": scalar(ss_vars["TR"]),
+        "Y": scalar(ss_vars["Y"]),
         "factor": scalar(ss_vars["factor"]),
         "BQ": np.asarray(ss_vars["BQ"], dtype=float).ravel(),
     }
@@ -97,8 +98,15 @@ def enable(path=SEED_PATH):
         # still explore around the warm point if the first attempt fails.
         r_g = r_tr_scalars[0] * seed["r"]
         r_p_g = r_tr_scalars[0] * seed["r_p"]
-        TR_g = r_tr_scalars[1] * seed["TR"]
-        Y_g = TR_g / p.alpha_T[-1]
+        # output from the seed, transfers from it at today's alpha_T, so the
+        # two guesses agree whatever the transfer share was when the seed
+        # was solved
+        if "Y" in seed:
+            Y_g = r_tr_scalars[1] * seed["Y"]
+            TR_g = p.alpha_T[-1] * Y_g
+        else:  # an older seed without output
+            TR_g = r_tr_scalars[1] * seed["TR"]
+            Y_g = TR_g / p.alpha_T[-1]
         BQ_g = seed["BQ"] * r_tr_scalars[1]
         BQ_items = [BQ_g.sum()] if p.use_zeta else list(BQ_g)
         w_g = firm.get_w_from_r(r_g, p, "SS")

@@ -32,6 +32,7 @@ def fake_ss_vars(S=80, J=7):
         "r": 0.11,
         "r_p": 0.1,
         "TR": np.array([0.03]),
+        "Y": np.array([0.9]),
         "factor": 150000.0,
         "BQ": np.full(J, 0.01),
     }
@@ -43,6 +44,7 @@ def test_save_seed_round_trip(tmp_path):
         seed = pickle.load(fh)
     assert seed["b"].shape == (80, 7)
     assert seed["TR"] == pytest.approx(0.03)
+    assert seed["Y"] == pytest.approx(0.9)
     assert seed["factor"] == pytest.approx(150000.0)
 
 
