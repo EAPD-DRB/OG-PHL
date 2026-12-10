@@ -89,10 +89,10 @@ TARGETS = {
     ),
     "I_g/Y": (0.052, "alpha_I: public infrastructure program, MTFF/BESF"),
     "pensions/Y": (
-        0.0471,
+        0.0757,
         "old-age pensions paid in 2024, 1.58% of GDP (SSS retirement "
         "benefits 0.64, audited; GSIS old-age pensions ~0.45; uniformed "
-        "services 0.49, GAA Pension and Gratuity Fund) x 2.98, the rise in "
+        "services 0.49, GAA Pension and Gratuity Fund) x 4.79, the rise in "
         "covered retirees per covered worker to the steady state "
         "(ogphl/pensions.py)",
     ),

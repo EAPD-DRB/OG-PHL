@@ -67,3 +67,17 @@ def test_packaged_transfers_match_the_builders(packaged):
         packaged["alpha_T"]
         == market_basis.model_parameters(packaged)["alpha_T"]
     )
+
+
+def test_pension_target_matures_with_the_packaged_population(packaged):
+    """The steady-state old-age pension target is today's spending times
+    the rise in covered retirees per covered worker from 2025 to the
+    packaged steady-state population, so it moves with the demographics."""
+    from ogphl import pensions
+
+    omega = np.array(packaged["omega"])
+    mult = pensions.maturation_multiplier(
+        omega[0], np.array(packaged["omega_SS"])
+    )
+    target = pensions.old_age_pensions_share() * mult
+    assert TARGETS["pensions/Y"][0] == pytest.approx(target, abs=5e-4)
