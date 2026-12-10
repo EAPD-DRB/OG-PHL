@@ -114,9 +114,11 @@ markers = [
 # projection from the last data year), #1300 (option to fade the fertility
 # trend), #1294 (dense retry for household solves that stop short), and the
 # multi-industry set OG-ETH uses (#1299, #1306, #1307, #1309, #1310), which
-# leave single-industry results unchanged. Branch int/phl-pin-v1 (OG-ETH's
+# leave single-industry results unchanged, and from #1313 only its fresh-start
+# household retry (cherry-picked: its payroll-cap design conflicts with
+# master). Branch int/phl-pin-v1 (OG-ETH's
 # int/eth-pin-v4 plus master and the PRs after #1305 above).
 # TEST PIN to the local integration commit; to be replaced by the pushed
 # branch on marcelolafleur/OG-Core. uv-only; the PyPI requirement above stays
 # ogcore>=0.24.4 until a release includes these changes.
-ogcore = { git = "file:///Users/marcelolafleur/Projects/OG-Core", rev = "d44625dbbffb573d5ce788851858bdab48b86343" }
+ogcore = { git = "file:///Users/marcelolafleur/Projects/OG-Core", rev = "02726783bf4bc807b8e61a2a10bd67a1d1d011dc" }
