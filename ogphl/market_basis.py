@@ -110,13 +110,48 @@ EXTERNAL_DEBT_RATE = 0.0244
 FRISCH = 0.25
 
 # Fiscal closure: government consumption adjusts from model year TG1 to move
-# market debt toward debt_ratio_ss, closing RHO_G of the gap a year. TG1 = 6
-# (2031): the rule starts when the government's programme data end (2025-2030,
-# ogphl/data/fiscal_program_PHL.csv). On the programme, debt in 2030 is still
-# above the anchor, so the rule keeps consolidating, in line with the
-# government's 'below 60%' intent. RHO_G 0.1 is OG-Core's default (judgment).
-TG1 = 6
+# market debt toward debt_ratio_ss, closing RHO_G of the gap a year. Before
+# that, alpha_G is tuned to a primary-balance path: the government's
+# programme for 2025-2030 (ogphl/data/fiscal_program_PHL.csv), then a
+# phase-in over FISCAL_TAPER_YEARS (2031-2035), linear from the programme's
+# 2030 balance to RULE_PRIMARY_BALANCE, the balance the rule sets when it
+# takes over in 2036 (TG1 = 11). The programme ends with a surplus while the
+# interest rate on debt is below growth, so holding debt at the anchor needs
+# a primary deficit; switching in one year moved government consumption by
+# 1.5 points of GDP in 2031. The phase-in is an assumption (the government
+# eases off consolidation gradually once its programme ends); its end point
+# is computed from the solved baseline's interest rates and growth so the
+# rule picks up where the phase-in ends (debt dips to about 50% of GDP in
+# 2036 and returns toward the anchor). RHO_G 0.1 is OG-Core's default
+# (judgment).
+FISCAL_TAPER_YEARS = 5
+RULE_PRIMARY_BALANCE = -0.0129
+TG1 = 6 + FISCAL_TAPER_YEARS
 RHO_G = 0.1
+
+
+def primary_balance_targets():
+    """
+    Primary-balance path alpha_G is tuned to, share of GDP at market prices,
+    one value per model year before TG1: the programme for 2025-2030, then
+    the linear phase-in to RULE_PRIMARY_BALANCE.
+    """
+    import pandas as pd
+
+    prog = pd.read_csv(
+        files("ogphl").joinpath("data", "fiscal_program_PHL.csv")
+    ).set_index("year")
+    path = [
+        float(prog.loc[y, "primary_balance"]) / 100 for y in range(2025, 2031)
+    ]
+    last = path[-1]
+    n = FISCAL_TAPER_YEARS
+    path += [
+        last + (RULE_PRIMARY_BALANCE - last) * (k + 1) / (n + 1)
+        for k in range(n)
+    ]
+    return path
+
 
 # Public investment, % of GDP 2025-2029: the infrastructure programme of
 # DBM BESF FY2027 Table A.2 (memo), less subsidies and equity to government

@@ -186,14 +186,18 @@ def test_tau_c_covers_all_indirect_taxes(packaged):
     assert 0.08 < packaged["tau_c"][0][0] < 0.12
 
 
-def test_fiscal_program_runs_to_2030_and_the_rule_starts_in_2031(packaged):
+def test_fiscal_program_then_a_phase_in_then_the_rule(packaged):
     """The government's programme (ogphl/data/fiscal_program_PHL.csv) gives
     the primary balance for 2025 (actual) to 2030 (193rd DBCC, BESF FY2027
     Table A.2): the national government's, plus the rest of government's
     net purchases of its debt less the interest they earn (the model has no
-    government assets). alpha_G is tuned to it year by year; from 2031
-    (tG1 = 6) OG-Core's rule moves debt toward the anchor."""
+    government assets). From 2031 to 2035 the balance phases in linearly to
+    the level OG-Core's rule sets when it takes over in 2036 (tG1 = 11), so
+    government consumption does not jump when the programme ends. alpha_G
+    is tuned to this path year by year."""
     import pandas as pd
+
+    from ogphl import market_basis as mb
 
     prog = pd.read_csv(
         os.path.join(
@@ -209,7 +213,11 @@ def test_fiscal_program_runs_to_2030_and_the_rule_starts_in_2031(packaged):
     assert prog.loc[2025, "kind"] == "actual"
     gap = prog["primary_balance"] - prog["ng_primary_balance"]
     assert np.all(gap.loc[2025:2030].between(0.0, 0.3))
-    assert packaged["tG1"] == 6
+    path = mb.primary_balance_targets()
+    assert packaged["tG1"] == mb.TG1 == 6 + mb.FISCAL_TAPER_YEARS
+    assert len(path) == mb.TG1 == len(packaged["alpha_G"])
+    steps = np.diff(path[5:] + [mb.RULE_PRIMARY_BALANCE])
+    assert np.allclose(steps, steps[0])
 
 
 def test_pensions_are_sss_db(packaged):

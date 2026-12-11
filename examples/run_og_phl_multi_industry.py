@@ -1,5 +1,3 @@
-# Need to fix references to Calculator, reform json, and substitute new tax
-# function call
 import multiprocessing
 from distributed import Client
 import os
