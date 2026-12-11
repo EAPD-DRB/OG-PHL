@@ -127,3 +127,13 @@ def test_r_gov_is_a_data_path_net_of_the_premium(packaged):
     assert r_gov[1] == pytest.approx(0.007, abs=1e-3)
     assert r_gov[-1] == pytest.approx(0.027, abs=1e-3)
     assert np.allclose(r_gov, mb.r_gov_target_path(), atol=2e-5)
+
+
+def test_foreign_capital_is_paid_the_world_rate(packaged):
+    """Foreign-owned capital earns the world rate (OG-Core's
+    foreign_capital_paid_world_rate), the return at which it is supplied
+    and close to what foreign direct investors earn (about 3-4% real), not
+    the households' pooled return; the difference stays with domestic
+    owners."""
+    assert packaged["foreign_capital_paid_world_rate"] is True
+    assert packaged["world_int_rate_annual"] == [0.045]

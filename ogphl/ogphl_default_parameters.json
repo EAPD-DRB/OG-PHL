@@ -1450764,5 +1450764,6 @@
             6.126e-07
         ]
     ],
-    "infra_investment_leakage_rate": 0.28
+    "infra_investment_leakage_rate": 0.28,
+    "foreign_capital_paid_world_rate": true
 }

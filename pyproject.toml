@@ -121,4 +121,6 @@ markers = [
 # The integration commit is on marcelolafleur/OG-Core, branch int/phl-pin-v1.
 # uv-only; the PyPI requirement above stays ogcore>=0.24.4 until a release
 # includes these changes.
-ogcore = { git = "https://github.com/marcelolafleur/OG-Core.git", rev = "02726783bf4bc807b8e61a2a10bd67a1d1d011dc" }
+# TEST PIN: int/phl-pin-v1 plus the option to pay foreign-owned capital the
+# world rate (local commit daf65be1, branch feature/foreign-capital-world-rate)
+ogcore = { git = "file:///Users/marcelolafleur/Projects/OG-Core", rev = "daf65be1" }

@@ -94,6 +94,13 @@ INFRA_LEAKAGE = 0.28
 # (OG-Core issue #801), so the domestic return at which foreign capital would
 # be zero is lower, 2.6-3.7%; it never sets what foreigners are paid.
 WORLD_RATE = 0.045
+# Foreign-owned capital is paid the world rate, the return at which it is
+# supplied in OG-Core's open-economy block, rather than the households'
+# pooled return (11.6% in 2025, which includes the rent on public capital):
+# realised income on inward direct investment was about 3.2% real in 2024
+# and 3.9-4.1% across all foreign claims, so the world rate matches what
+# foreign owners earn. The difference stays with domestic owners.
+FOREIGN_CAPITAL_PAID_WORLD_RATE = True
 
 # Real rate on government debt contracted abroad, OG-Core's r_D_ext: the
 # Treasury's effective rate on external debt, 4.60% (2024) and 4.28% (2025)
@@ -327,6 +334,7 @@ def model_parameters(packaged=None):
         "r_gov_DY2": round(PREMIUM_CURVATURE / k**2, 6),
         "r_gov_DY": round(premium_slope_coefficient() / k, 6),
         "r_gov_scale": [R_GOV_SCALE],
+        "foreign_capital_paid_world_rate": FOREIGN_CAPITAL_PAID_WORLD_RATE,
         "r_gov_shift": [round(-float(x), 6) for x in r_gov_shift_path()],
         "gamma": [round(reproducible_capital_share(), 5)],
         "world_int_rate_annual": [WORLD_RATE],
