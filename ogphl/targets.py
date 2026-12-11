@@ -55,13 +55,13 @@ TARGETS = {
         "VAT + excises + customs 7.39 (OECD 2023)",
     ),
     "wealth tax/Y": (
-        0.0132,
-        "OECD property taxes less estate tax (2023): recurrent real "
-        "property tax (LGUs, 0.39) and taxes on financial and capital "
-        "transactions, mainly documentary stamp tax (0.74), with other "
-        "LGU property levies; household wealth is the model's nearest base",
+        0.0135,
+        "OECD 'other taxes' residual (2023, 1.39) less estate and donor's "
+        "taxes (0.04, carried by tau_bq): recurrent real property tax "
+        "(LGUs, 0.39) and taxes on financial and capital transactions, "
+        "mainly documentary stamp tax (0.74), with other LGU property "
+        "levies; household wealth is the model's nearest base",
     ),
-    "bequest tax/Y": (0.0007, "estate tax collections, BIR"),
     "r_gov": (
         0.0233,
         "rate on market (domestic) debt, BTr 2024-2025: domestic interest "
@@ -123,6 +123,15 @@ TRANSITION_TARGETS = {
         0.236,
         "gross fixed capital formation, World Bank WDI 2024; beta",
     ),
+    "bequest tax/Y[2025]": (
+        0.00043,
+        "estate (0.015) and donor's (0.027) taxes, OECD Revenue Statistics "
+        "Asia-Pacific, PHL 2023 (codes 4310, 4320; 0.042 in 2024); OG-Core "
+        "has no gifts, so its bequests stand for all transfers between "
+        "generations. Scored in 2025: bequests rise from 5.5% to 14.5% of "
+        "output as the population ages, so a rate fitted to the steady "
+        "state would miss today's collections; tau_bq",
+    ),
     "K_f/K[2025]": (
         0.213,
         "foreign-owned private capital, end-2024: inward direct investment, "
@@ -171,6 +180,7 @@ def tpi_moments(tpi, t=0):
         "B/Y" + year: at("B") / Y,
         "C/Y purch." + year: (at("C") + at("cons_tax_revenue")) / Y,
         "pensions/Y" + year: at("agg_pension_outlays") / Y,
+        "bequest tax/Y" + year: at("bequest_tax_revenue") / Y,
         "D/Y" + year: (at("D") + at("D_ext")) / Y,
         "D_ext/Y" + year: at("D_ext") / Y,
         "interest abroad/Y" + year: (
