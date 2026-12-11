@@ -56,3 +56,28 @@ def test_packaged_distribution_matches_the_builder(packaged):
     shipped = np.array(packaged["initial_hhwealth_dist"])
     assert shipped.sum() == pytest.approx(1.0, abs=1e-9)
     np.testing.assert_allclose(shipped, built, atol=1e-8)
+
+
+def test_burn_in_moves_toward_the_period0_choice_and_joins_the_oldest():
+    """One burn-in step moves life-cycle ages BURN_IN_STEP of the way to the
+    period-0 choice; the oldest ages keep their shape but continue from the
+    last life-cycle age, so wealth per person has no step at the cutoff
+    (ported from OG-ETH)."""
+    S, J, E = 80, 3, 20
+    rng = np.random.default_rng(0)
+    omega0 = rng.uniform(0.5, 1.5, (S, J))
+    omega0 /= omega0.sum()
+    start = rng.uniform(0.5, 1.5, (S, J))
+    start[59:] *= 3.0  # a step at age 80
+    chosen = rng.uniform(0.5, 1.5, (S, J))
+    tpi = {"b_sp1_preTP": start, "b_sp1": chosen[np.newaxis]}
+    dist = initial_wealth.burn_in_dist(tpi, omega0, E=E)
+    assert np.isclose(dist.sum(), 1.0)
+    pp = dist / omega0
+    last = initial_wealth.BURN_IN_MAX_AGE - E - 2  # age 79
+    assert np.allclose(pp[last + 1], pp[last])
+    old = start[last + 1 :] / start[last + 1]
+    assert np.allclose(pp[last + 1 :] / pp[last + 1], old)
+    # a start that already equals the choice is a fixed point
+    tpi_fixed = {"b_sp1_preTP": chosen, "b_sp1": chosen[np.newaxis]}
+    assert initial_wealth.shape_gap(tpi_fixed, omega0) == pytest.approx(0.0)

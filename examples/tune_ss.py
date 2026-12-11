@@ -17,7 +17,9 @@ Without --warm the solve starts from the shipped seed, as the example does
 nearby parameters instead; use it while moving parameters far from the
 seed's. --tpi also solves the baseline transition path and prints the
 first-period moments the discount factor and the foreign-capital share are
-tuned to (ogphl/targets.py, TRANSITION_TARGETS).
+tuned to (ogphl/targets.py, TRANSITION_TARGETS), and writes the next damped
+burn-in step of the initial wealth distribution to burn_in.json
+(ogphl/initial_wealth.py), for the next round's overrides.
 """
 
 import argparse
@@ -35,6 +37,7 @@ from ogcore.execute import runner
 from ogcore.parameters import Specifications
 from ogcore.utils import safe_read_pickle
 
+from ogphl import initial_wealth
 from ogphl.targets import (
     TARGETS,
     TRANSITION_TARGETS,
@@ -96,6 +99,22 @@ def main():
             print(f"{k:22s} {tm[k]:8.4f} {target:8.4f}  {src}")
         for k in sorted(set(tm) - set(TRANSITION_TARGETS)):
             print(f"{k:22s} {tm[k]:8.4f}")
+        # next burn-in step of the initial wealth distribution
+        # (ogphl/initial_wealth.py); a round folds it into its overrides
+        omega0 = np.asarray(p.omega)[0]
+        print(
+            "initial wealth shape gap (period-0 choice vs start) "
+            f"{initial_wealth.shape_gap(tpi, omega0):.3f}"
+        )
+        with open(os.path.join(out, "burn_in.json"), "w") as f:
+            json.dump(
+                {
+                    "initial_hhwealth_dist": initial_wealth.burn_in_dist(
+                        tpi, omega0, E=int(p.E)
+                    ).tolist()
+                },
+                f,
+            )
 
     model = ss_moments(ss)
     rc = float(np.max(np.abs(ss["resource_constraint_error"])))
