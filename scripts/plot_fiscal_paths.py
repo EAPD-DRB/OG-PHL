@@ -7,7 +7,8 @@ plus the consumption tax), against the data in
 ogphl/data/fiscal_program_PHL.csv: consolidated general-government debt at
 end-2024; the primary balance for 2025 (actual) to 2030 from the government's
 programme (national government plus the rest of government's net purchases
-of its debt less the interest they earn), with the IMF's general-government
+of its debt less the interest they earn), the baseline's phase-in to the
+budget rule for 2031-2035, with the IMF's general-government
 balance for 2023-24 for reference; and the infrastructure programme less
 subsidies and equity to government corporations. Tax revenue is compared with
 the 2023 OECD total of the taxes the model carries (ogphl/targets.py).
@@ -84,6 +85,7 @@ def main(output_dir):
         TRANSITION_TARGETS[k][0] for k in TAXES
     )
     act, prog = data[data.kind == "actual"], data[data.kind == "program"]
+    base = data[data.kind == "baseline"]
 
     panels = [
         (
@@ -104,6 +106,14 @@ def main(output_dir):
         if key in prog and prog[key].notna().any():
             ax.plot(
                 prog.year, prog[key], "s--", color="#2e7d32", label="Program"
+            )
+        if key == "primary_balance" and base[key].notna().any():
+            ax.plot(
+                base.year,
+                base[key],
+                "^:",
+                color="#f47230",
+                label="Baseline phase-in",
             )
         if ref is not None:
             ax.axhline(ref, color="grey", lw=0.8, ls=":")

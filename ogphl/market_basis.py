@@ -109,48 +109,39 @@ EXTERNAL_DEBT_RATE = 0.0244
 # Range 0.15-0.4.
 FRISCH = 0.25
 
-# Fiscal closure: government consumption adjusts from model year TG1 to move
-# market debt toward debt_ratio_ss, closing RHO_G of the gap a year. Before
-# that, alpha_G is tuned to a primary-balance path: the government's
-# programme for 2025-2030 (ogphl/data/fiscal_program_PHL.csv), then a
-# phase-in over FISCAL_TAPER_YEARS (2031-2035), linear from the programme's
-# 2030 balance to RULE_PRIMARY_BALANCE, the balance the rule sets when it
-# takes over in 2036 (TG1 = 11). The programme ends with a surplus while the
-# interest rate on debt is below growth, so holding debt at the anchor needs
-# a primary deficit; switching in one year moved government consumption by
-# 1.5 points of GDP in 2031. The phase-in is an assumption (the government
-# eases off consolidation gradually once its programme ends); its end point
-# is computed from the solved baseline's interest rates and growth so the
-# rule picks up where the phase-in ends (debt dips to about 50% of GDP in
-# 2036 and returns toward the anchor). RHO_G 0.1 is OG-Core's default
+# Fiscal closure: alpha_G is tuned year by year to the primary-balance path
+# in ogphl/data/fiscal_program_PHL.csv from 2025 to its last row: the actual
+# for 2025, the government's programme for 2026-2030, then the baseline's
+# phase-in for 2031-2035 (equal steps from the programme's 2030 balance to
+# the balance OG-Core's budget rule sets when it takes over, computed from
+# the solved baseline's interest rates and growth). The rule starts the year
+# after the last row (TG1) and moves market debt toward debt_ratio_ss,
+# closing RHO_G of the gap a year. RHO_G 0.1 is OG-Core's default
 # (judgment).
-FISCAL_TAPER_YEARS = 5
-RULE_PRIMARY_BALANCE = -0.0129
-TG1 = 6 + FISCAL_TAPER_YEARS
+FISCAL_PATH_FIRST_YEAR = 2025
 RHO_G = 0.1
 
 
-def primary_balance_targets():
-    """
-    Primary-balance path alpha_G is tuned to, share of GDP at market prices,
-    one value per model year before TG1: the programme for 2025-2030, then
-    the linear phase-in to RULE_PRIMARY_BALANCE.
-    """
+def fiscal_path():
+    """The fiscal data file's rows from FISCAL_PATH_FIRST_YEAR on."""
     import pandas as pd
 
     prog = pd.read_csv(
         files("ogphl").joinpath("data", "fiscal_program_PHL.csv")
     ).set_index("year")
-    path = [
-        float(prog.loc[y, "primary_balance"]) / 100 for y in range(2025, 2031)
-    ]
-    last = path[-1]
-    n = FISCAL_TAPER_YEARS
-    path += [
-        last + (RULE_PRIMARY_BALANCE - last) * (k + 1) / (n + 1)
-        for k in range(n)
-    ]
-    return path
+    return prog.loc[prog.index >= FISCAL_PATH_FIRST_YEAR]
+
+
+def primary_balance_targets():
+    """
+    Primary-balance path alpha_G is tuned to, share of GDP at market prices,
+    one value per model year before TG1.
+    """
+    return [float(x) / 100 for x in fiscal_path()["primary_balance"]]
+
+
+# the budget rule takes over the year after the last row of the fiscal path
+TG1 = len(fiscal_path())
 
 
 # Public investment, % of GDP 2025-2029: the infrastructure programme of

@@ -11,7 +11,6 @@ import json
 
 from importlib.resources import files
 
-import os
 
 import numpy as np
 import pytest
@@ -187,37 +186,27 @@ def test_tau_c_covers_all_indirect_taxes(packaged):
 
 
 def test_fiscal_program_then_a_phase_in_then_the_rule(packaged):
-    """The government's programme (ogphl/data/fiscal_program_PHL.csv) gives
-    the primary balance for 2025 (actual) to 2030 (193rd DBCC, BESF FY2027
-    Table A.2): the national government's, plus the rest of government's
-    net purchases of its debt less the interest they earn (the model has no
-    government assets). From 2031 to 2035 the balance phases in linearly to
-    the level OG-Core's rule sets when it takes over in 2036 (tG1 = 11), so
-    government consumption does not jump when the programme ends. alpha_G
-    is tuned to this path year by year."""
-    import pandas as pd
-
+    """The fiscal path (ogphl/data/fiscal_program_PHL.csv) gives the primary
+    balance for 2025 (actual) to 2030 (the government's programme, BESF
+    FY2027 Table A.2 and the 193rd DBCC: the national government's, plus the
+    rest of government's net purchases of its debt less the interest they
+    earn, since the model has no government assets), then the baseline's
+    phase-in for 2031-2035, in equal steps toward the balance OG-Core's rule
+    sets when it takes over the year after the last row (tG1). alpha_G is
+    tuned to this path year by year, so government consumption does not
+    jump when the programme ends."""
     from ogphl import market_basis as mb
 
-    prog = pd.read_csv(
-        os.path.join(
-            os.path.dirname(informality.__file__),
-            "data",
-            "fiscal_program_PHL.csv",
-        )
-    ).set_index("year")
-    years = prog.index[
-        prog["kind"].isin(["actual", "program"]) & (prog.index >= 2025)
-    ]
-    assert list(years) == list(range(2025, 2031))
-    assert prog.loc[2025, "kind"] == "actual"
-    gap = prog["primary_balance"] - prog["ng_primary_balance"]
+    path = mb.fiscal_path()
+    assert list(path.index) == list(range(2025, 2036))
+    assert path.loc[2025, "kind"] == "actual"
+    assert set(path.loc[2026:2030, "kind"]) == {"program"}
+    assert set(path.loc[2031:2035, "kind"]) == {"baseline"}
+    gap = path["primary_balance"] - path["ng_primary_balance"]
     assert np.all(gap.loc[2025:2030].between(0.0, 0.3))
-    path = mb.primary_balance_targets()
-    assert packaged["tG1"] == mb.TG1 == 6 + mb.FISCAL_TAPER_YEARS
-    assert len(path) == mb.TG1 == len(packaged["alpha_G"])
-    steps = np.diff(path[5:] + [mb.RULE_PRIMARY_BALANCE])
-    assert np.allclose(steps, steps[0])
+    steps = np.diff(path.loc[2030:2035, "primary_balance"].to_numpy())
+    assert np.allclose(steps, steps[0], atol=0.011) and steps[0] < 0
+    assert packaged["tG1"] == mb.TG1 == len(path) == len(packaged["alpha_G"])
 
 
 def test_pensions_are_sss_db(packaged):

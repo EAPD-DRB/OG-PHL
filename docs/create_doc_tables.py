@@ -15,12 +15,10 @@ import sys
 from importlib.resources import files
 
 import numpy as np
-import pandas as pd
 from ogcore.utils import safe_read_pickle
 
 from ogphl import labor
 from ogphl.targets import (
-    MODEL_PER_MARKET_GDP,
     TARGETS,
     TRANSITION_TARGETS,
     WEALTH_RUNDOWN,
@@ -318,29 +316,33 @@ def main(out_dir):
         table(["% of GDP unless stated"] + [str(y) for y in years], rows),
     )
 
-    # 5. the fiscal programme and the model's path, 2025-2031
-    prog = pd.read_csv(
-        files("ogphl").joinpath("data", "fiscal_program_PHL.csv")
-    ).set_index("year")
+    # 5. the primary-balance path: the programme, the phase-in, the rule
+    from ogphl.market_basis import TG1, fiscal_path, primary_balance_targets
+
+    prog = fiscal_path()
+    targets = primary_balance_targets()
     pb = (
         ser("total_tax_revenue") - ser("total_primary_government_outlays")
     ) / Ym
     rows = []
-    for t, y in enumerate(range(2025, 2032)):
-        ng = prog.loc[y, "ng_primary_balance"] if y in prog.index else np.nan
-        target = prog.loc[y, "primary_balance"] if y in prog.index else np.nan
-        aG = (
-            packaged["alpha_G"][t] / MODEL_PER_MARKET_GDP
-            if t < len(packaged["alpha_G"])
-            else np.nan
-        )
+    for t, y in enumerate(range(2025, 2025 + TG1 + 2)):
+        if y in prog.index and prog.loc[y, "kind"] in ("actual", "program"):
+            stage = (
+                "actual" if prog.loc[y, "kind"] == "actual" else "programme"
+            )
+            ng = f"{prog.loc[y, 'ng_primary_balance']:.2f}"
+        elif t < TG1:
+            stage, ng = "phase-in", ""
+        else:
+            stage, ng = "rule", ""
+        target = f"{100 * targets[t]:.2f}" if t < TG1 else ""
         rows.append(
             (
                 y,
-                "" if np.isnan(ng) else f"{ng:.2f}",
-                "" if np.isnan(target) else f"{target:.2f}",
+                stage,
+                ng,
+                target,
                 pct(pb[t]),
-                "" if np.isnan(aG) else pct(aG),
                 pct(ser("G")[t] / Ym[t]),
                 pct((ser("D")[t] + ser("D_ext")[t]) / Ym[t], 1),
             )
@@ -350,11 +352,11 @@ def main(out_dir):
         table(
             [
                 "Year",
+                "Stage",
                 "National primary balance",
-                "Target (general government)",
-                "Model",
-                "alpha_G (% of GDP)",
-                "Model G",
+                "Target",
+                "Model primary balance",
+                "Model government consumption",
                 "Model debt",
             ],
             rows,
