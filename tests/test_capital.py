@@ -7,6 +7,7 @@ No model solve.
 import json
 from importlib.resources import files
 
+import numpy as np
 import pytest
 
 from ogphl import capital, market_basis
@@ -33,16 +34,17 @@ def test_packaged_values_follow_the_sources(packaged):
     capital net of investment leakage, ogphl/market_basis.py)."""
     derived = market_basis.model_parameters()
     for key in capital.model_parameters():
-        assert packaged[key] == pytest.approx(derived[key], abs=1e-6), key
+        assert np.allclose(packaged[key], derived[key], atol=1e-6), key
 
 
 def test_depreciation_is_on_the_same_basis_as_the_stock():
-    """PWT depreciates all capital at 4.61%; with public capital at 2%,
-    private capital depreciates at about 5.2%."""
+    """PWT depreciates all capital at 4.61%; with public capital (nearly all
+    structures) at PWT's structures rate, 2.1%, private capital depreciates
+    at about 5.2%."""
     total = capital.PWT_DEPRECIATION_2023 / capital.PWT_CAPITAL_2023
     assert total == pytest.approx(0.0461, abs=1e-4)
     assert capital.private_depreciation_rate() == pytest.approx(
-        0.0522, abs=1e-4
+        0.0520, abs=1e-4
     )
 
 

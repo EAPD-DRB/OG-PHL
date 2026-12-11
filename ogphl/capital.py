@@ -34,8 +34,38 @@ ICSD_GOVERNMENT_2019 = 7_388.9
 ICSD_PRIVATE_2019 = 29_747.9
 ICSD_PPP_2019 = 1_663.0
 
-# Depreciation of public capital, OG-Core's delta_g_annual
-PUBLIC_DEPRECIATION = 0.02
+# Depreciation of public capital, OG-Core's delta_g_annual. Public capital
+# is nearly all structures, which PWT 11 depreciates at 2.10% a year for the
+# Philippines (2023 asset detail; structures are 81% of the stock). The IMF
+# ICSD's generic middle-income rate (3.52% by 2016) would force private
+# structures to depreciate at an implausible 1.7% for PWT's structures total
+# to add up. Range 0.02-0.025.
+PUBLIC_DEPRECIATION = 0.021
+
+# Tax depreciation, OG-Core's delta_tau_annual: allowances per unit of
+# private capital. Straight-line allowances on historical cost under assumed
+# tax lives (structures 25 years, machinery 10, transport and other 5),
+# weighted by the PWT 2023 private asset mix, with 4% real investment growth
+# and 3.5% inflation eroding historical cost: about 0.055, range 0.047-0.062
+# (an approximation; no general useful-life schedule exists in Philippine
+# rules, NIRC Sec. 34(F); OG-USA's 0.027 and OG-ZAF's 0.04 are unsourced).
+TAX_DEPRECIATION = 0.055
+
+# Corporations' share of capital, OG-Core's c_corp_share_of_assets, proxied
+# by their share of non-government value added: 13.87 of 21.86 PHP trillion
+# in 2023 (PSA income and outlay accounts). It only scales the business tax
+# rate with the tuned CIT adjustment factor, so it has no effect on its own.
+CORPORATE_SHARE = 0.634
+
+# Investment tax credit, OG-Core's inv_tax_credit: zero. Philippine law has
+# no general credit on investment; the CREATE incentives that relieve
+# profits (income tax holiday, 5% special rate on gross income: PHP 85.7bn,
+# 0.35% of GDP in 2023, BESF 2026 Table J.1.a) sit, as an average, in the
+# CIT adjustment factor tuned to collections. Reliefs tied to investment
+# (enhanced-deduction depreciation, duty exemptions on imported capital
+# goods) are small, at most about 0.5% of investment: an approximation for
+# the marginal investment decision.
+INVESTMENT_TAX_CREDIT = 0.0
 
 # Foreign-owned share of private capital at the start of 2025: every foreign
 # claim that finances private firms' capital, end-2024, BSP International
@@ -123,6 +153,9 @@ def model_parameters():
     return {
         "delta_annual": round(private_depreciation_rate(), 4),
         "delta_g_annual": PUBLIC_DEPRECIATION,
+        "delta_tau_annual": [[TAX_DEPRECIATION]],
+        "c_corp_share_of_assets": CORPORATE_SHARE,
+        "inv_tax_credit": [[INVESTMENT_TAX_CREDIT]],
         "initial_Kg_ratio": round(
             public_capital_ratio() * MODEL_PER_MARKET_GDP, 6
         ),

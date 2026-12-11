@@ -772,8 +772,8 @@
             1.0
         ]
     ],
-    "delta_annual": 0.0522,
-    "delta_g_annual": 0.02,
+    "delta_annual": 0.052,
+    "delta_g_annual": 0.021,
     "ltilde": 1.0,
     "world_int_rate_annual": [
         0.045
@@ -1549,9 +1549,9 @@
             0.25
         ]
     ],
-    "c_corp_share_of_assets": 0.7,
+    "c_corp_share_of_assets": 0.634,
     "adjustment_factor_for_cit_receipts": [
-        0.6055169275194741
+        0.668552
     ],
     "inv_tax_credit": [
         [
@@ -1565,7 +1565,7 @@
     ],
     "delta_tau_annual": [
         [
-            0.04
+            0.055
         ]
     ],
     "h_wealth": [
