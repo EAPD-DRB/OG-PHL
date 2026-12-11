@@ -271,6 +271,28 @@ NORMALISE_AGES = (20, 65)
 # profiles approach zero and their ratio becomes noise.
 FACTOR_TAPER_AGE = 67
 
+# Overseas workers' pay. Since the revised 2007 accounts the Philippine NTA
+# counts overseas Filipino workers (OFWs) as members of their home household
+# and their pay as its labour income, at the worker's age (PIDS DP 2012-35,
+# DP 2014-24): about a third of NTA labour income in 2015. The model brings
+# remittances in separately and its hours (ILOSTAT, from the Labour Force
+# Survey) are hours worked in the Philippines, so the age shape uses domestic
+# labour income: NTA labour income less OFW pay.
+#
+# OFW pay by age is not published for 2015. Its shape is NTA's own 2011
+# profile per person (PIDS DP 2015-45 Fig. 14, digitised; it reproduces the
+# paper's 2011 total and its Table 2 split by age), shifted three years
+# older: the shift that reproduces the 2015 split across broad ages (PIDS
+# DP 2018-43 Table 1B) with nearly uniform scaling, and the best fit to OFW
+# remittances by age in the 2015 Survey on Overseas Filipinos. It is then
+# scaled to the Table 1B totals for 2015 in each broad age group.
+OFW_AGE_SHIFT = 3
+OFW_TOTALS_2015 = {  # PHP, PIDS DP 2018-43 Table 1B
+    (0, 25): 186e9,
+    (25, 65): 2870e9,
+    (65, 111): 6e9,
+}
+
 
 def _load_nta_profile(iso):
     """
@@ -293,6 +315,57 @@ def _load_nta_profile(iso):
                 ages.append(float(val) if val not in ("", None) else np.nan)
             out[int(row["Year"])] = np.array(ages)
     return out
+
+
+def _load_nta_population(year=2015):
+    """
+    NTA population of the Philippines by single year of age, 0-90+ (people;
+    the file is in thousands). It counts OFWs as household members, as the
+    census does.
+    """
+    path = os.path.join(NTA_DIR, "nta_population_PHL.csv")
+    with open(path, encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            if int(row["Year"]) == year:
+                vals = [row.get(f"Age{a}", "") for a in range(0, 111)]
+                return np.array(
+                    [
+                        float(v) * 1e3 if v not in ("", None) else 0.0
+                        for v in vals
+                    ]
+                )
+    raise ValueError(f"No NTA population for {year}")
+
+
+def ofw_earnings_per_person(year=2015):
+    """
+    Overseas workers' pay per person by single year of age 0-110 in ``year``
+    (PHP): NTA's 2011 profile shifted ``OFW_AGE_SHIFT`` years older and
+    scaled to the 2015 totals by broad age (see ``OFW_TOTALS_2015``).
+    """
+    path = os.path.join(NTA_DIR, "nta_ofw_earnings_PHL_2011.csv")
+    shape = np.zeros(111)
+    with open(path, encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            age = int(row["age"]) + OFW_AGE_SHIFT
+            if age < 111:
+                shape[age] = max(
+                    float(row["ofw_earnings_per_capita_2011"]), 0.0
+                )
+    shape[:15] = 0.0  # no overseas workers below 15
+    pop = _load_nta_population(year)
+    out = shape.copy()
+    for (lo, hi), total in OFW_TOTALS_2015.items():
+        out[lo:hi] *= total / np.sum(shape[lo:hi] * pop[lo:hi])
+    return out
+
+
+def domestic_labor_income(year=2015):
+    """
+    NTA labour income per person by age less overseas workers' pay: the
+    labour income earned in the Philippines (PHP, ages 0-110).
+    """
+    return _load_nta_profile("PHL")[year] - ofw_earnings_per_person(year)
 
 
 def hours_per_person(iso, year, ages):
@@ -331,11 +404,12 @@ def get_age_shape_factor(E, S):
     Ratio of the Philippines' to the USA's labour income per hour by age, by
     model age.
 
-    Philippine labour income per person peaks at 39, against 49 in the US.
-    Hours per person are close to the US's in the prime ages but twice as
-    high after 65, so per hour the Philippine profile falls further still:
-    the factor is 1.78 at 20, 1.38 at 30, 0.77 at 55 and 0.25 from 67, once
-    both profiles are put on a common scale.
+    The Philippine side is domestic labour income (NTA less overseas
+    workers' pay, ``domestic_labor_income``). Per hour it is flat from the
+    mid-30s to the late 50s, while US pay per hour keeps rising into the
+    50s; Philippine hours per person are about twice the US's after 65. The
+    factor is 2.46 at 20, 1.22 at 30, 0.91 at 55, 0.73 at 60 and 0.36 from
+    67, once both profiles are put on a common scale.
 
     Args:
         E (int): age at which agents become economically active
@@ -350,7 +424,11 @@ def get_age_shape_factor(E, S):
     # Nearest-year comparator, as the method specifies.
     usa_year = min(usa, key=lambda y: abs(y - phl_year))
     all_ages = np.arange(len(phl[phl_year]))
-    p = phl[phl_year] / hours_per_person("PHL", phl_year, all_ages)
+    # Labour income and hours both per person counting OFWs (NTA and
+    # ILOSTAT populations include them), with OFW pay taken out of income.
+    p = domestic_labor_income(phl_year) / hours_per_person(
+        "PHL", phl_year, all_ages
+    )
     u = usa[usa_year] / hours_per_person("USA", usa_year, all_ages)
 
     lo, hi = NORMALISE_AGES

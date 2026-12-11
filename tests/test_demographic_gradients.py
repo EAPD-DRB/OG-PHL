@@ -96,18 +96,46 @@ def test_earnings_gini_target_is_the_2023_income_gini():
     assert default.default == 39.3
 
 
-def test_earnings_age_shape_is_the_nta_ratio_per_hour():
-    """The US earnings curves are reshaped by the ratio of the Philippine to
-    the US NTA labour income per hour worked (2015 vs the nearest US year,
-    2011, each divided by that year's ILOSTAT hours per person), normalised
-    over ages 20-64 and held flat from 67. Philippine labour income peaks at
-    39 against 49 in the US."""
+def test_earnings_age_shape_is_the_domestic_nta_ratio_per_hour():
+    """The US earnings curves are reshaped by the ratio of Philippine
+    domestic labour income per hour (NTA 2015 less overseas workers' pay)
+    to US NTA labour income per hour (nearest year, 2011), each divided by
+    that year's ILOSTAT hours per person, normalised over ages 20-64 and
+    held flat from 67."""
     f = income.get_age_shape_factor(20, 80)
     assert f.shape == (80,)
-    assert f[0] == pytest.approx(1.778, abs=0.005)
-    assert f[45] == pytest.approx(0.380, abs=0.005)
     assert np.all(f[47:] == f[47])
-    assert np.all(np.diff(f) <= 0)
+    # ages 20, 25, 30, 40, 55, 60, 64, 67+
+    for age, val in [
+        (20, 2.46),
+        (25, 1.54),
+        (30, 1.22),
+        (40, 0.97),
+        (55, 0.91),
+        (60, 0.73),
+        (64, 0.47),
+        (67, 0.36),
+    ]:
+        assert f[age - 20] == pytest.approx(val, abs=0.01)
     phl = income._load_nta_profile("PHL")
     assert max(phl) == 2015
-    assert 20 + int(np.nanargmax(phl[2015][20:80])) == 39
+
+
+def test_overseas_workers_pay_matches_the_published_totals():
+    """OFW pay by age sums to PIDS DP 2018-43 Table 1B (2015) in each broad
+    age group, is zero below 15, and leaves domestic labour income positive
+    at every working age; it is a third of NTA labour income at 25-44."""
+    ofw = income.ofw_earnings_per_person(2015)
+    pop = income._load_nta_population(2015)
+    for (lo, hi), total in income.OFW_TOTALS_2015.items():
+        assert np.sum(ofw[lo:hi] * pop[lo:hi]) == pytest.approx(
+            total, rel=1e-9
+        )
+    assert np.all(ofw[:15] == 0)
+    dom = income.domestic_labor_income(2015)
+    assert np.nanmin(dom[15:91]) > 0
+    yl = income._load_nta_profile("PHL")[2015]
+    share = np.sum((ofw * pop)[25:45]) / np.nansum((yl * pop)[25:45])
+    assert 0.33 < share < 0.42
+    # NTA population counts OFWs (census basis): about 101.9 million in 2015
+    assert pop.sum() == pytest.approx(101.9e6, rel=0.01)

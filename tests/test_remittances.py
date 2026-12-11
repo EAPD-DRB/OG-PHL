@@ -149,15 +149,18 @@ def test_eta_rm_is_a_distribution(packaged):
     assert np.allclose(eta.sum(axis=(1, 2)), 1.0)
 
 
-def test_eta_rm_reproduces_fies_concentration(packaged):
-    """The group split must reproduce the FIES quintile mapping in every
-    year: the top ~20% of households (j5+j6+j7, lambdas 0.10+0.09+0.01)
-    receive the top quintile's ~72% of remittance value; the bottom quarter
-    receives ~1%. Guards against reverting to ogcore's population-
-    proportional default (which would give them 20% and 25%)."""
+def test_eta_rm_reproduces_fies_2023_group_shares(packaged):
+    """The group split reproduces the FIES 2023 shares in every year: the
+    top 20% of people (j5+j6+j7) receive 48% of remittance value, the bottom
+    quarter 6.6%. Guards against reverting to ogcore's population-
+    proportional default (20% and 25%) or to the FIES 2000-06 split (72%
+    and 1%)."""
+    from ogphl.update_baseline_demographics import RM_GROUP_SHARES
+
     by_group = np.array(packaged["eta_RM"]).sum(axis=1)
-    assert np.allclose(by_group[:, 4:].sum(axis=1), 0.7248, atol=0.01)
-    assert np.allclose(by_group[:, 0], 0.0103, atol=0.005)
+    assert np.allclose(by_group, np.array(RM_GROUP_SHARES), atol=1e-6)
+    assert np.allclose(by_group[:, 4:].sum(axis=1), 0.481, atol=0.002)
+    assert np.allclose(by_group[:, 0], 0.066, atol=0.001)
 
 
 def test_eta_rm_is_per_capita_within_groups(packaged):

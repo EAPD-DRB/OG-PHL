@@ -42,48 +42,45 @@ _DERIVED_RM = "g_RM"
 _DERIVED_ETA_RM = "eta_RM"
 _DERIVED_ETA = "eta"
 
-# Share of total remittance VALUE received by each per-capita income quintile.
-# Average of FIES 2000/2003/2006, computed from Ang, Sugiyarto & Jha (ADB
-# Economics WP 188), Table 4: quintile mean income x remittance share of
-# income (quintiles hold equal family counts, so relative value follows
-# directly). The gradient cross-validates against FIES 2018 (ADB WP 714,
-# Fig. 1): remittance share of income among receiving households rises
-# 16% -> 31% from bottom to top quintile.
-RM_QUINTILE_VALUE_SHARES = [0.00523, 0.02020, 0.06313, 0.18667, 0.72483]
+# Share of total remittance value received by each lifetime-income group
+# (lambdas 0.25/0.25/0.20/0.10/0.10/0.09/0.01), from the PSA Family Income
+# and Expenditure Survey 2023 public use file: cash receipts from abroad,
+# people ranked by per-capita family income counting half of the
+# remittances received, shares computed at the exact group boundaries
+# (person weights). Counting all of the remittances ranks recipients too high
+# (the transfer itself lifts them up); counting none ranks them too low (the
+# migrant, often the main earner, is not a household member). The two
+# bounds give 0.03/0.09/0.15/0.12/0.19/0.34/0.09 and 0.28/0.18/0.17/0.10/
+# 0.12/0.13/0.02. The earlier FIES 2000-06 split (Ang, Sugiyarto & Jha, ADB
+# WP 188: top quintile 72%) no longer holds: on that paper's own method FIES
+# 2023 gives the top quintile 53%.
+RM_GROUP_LAMBDAS = [0.25, 0.25, 0.20, 0.10, 0.10, 0.09, 0.01]
+RM_GROUP_SHARES = [0.066, 0.141, 0.185, 0.127, 0.184, 0.248, 0.049]
 
 
 def remittance_eta(omega_SS, lambdas):
     # omega_SS may also be the population path omega, (T + S, S, J)
     """Allocation matrix eta_RM distributing aggregate remittances across
-    households, shaped (S, J) as the parameter schema requires (ogcore tiles
-    it over time; each group's total share is exact in every period).
+    households (each group's total share is exact in every period).
 
-    The lifetime-income-group split comes from mapping the FIES quintile
-    value shares onto the model's J groups, assuming a uniform density of
-    remittance value within each quintile (conservative at the top: the top
-    quintile's share is spread evenly across its percentiles, which
-    understates concentration within the top 1%). Within a group, remittances
-    are spread per capita across ages -- the surveys say nothing about the
-    age profile of receipt. ogcore's default is population-proportional
-    everywhere (each group receives exactly its population share), which the
-    Philippine data reject: the top quintile receives ~72% of remittance
-    value, not 20%.
+    The split across lifetime-income groups is ``RM_GROUP_SHARES`` (FIES
+    2023). Within a group, remittances are the same per person at every
+    age: surveys record who receives remittances by age (the 2018 National
+    Migration Survey: 14% of people aged 20-29 and 21% of those 60+), but not
+    who consumes them, and households pool them (60% of people 60+ live with
+    a child, LSAHP 2018).
     """
-    omega_SS = np.asarray(omega_SS, dtype=float)
     lambdas = np.asarray(lambdas, dtype=float).flatten()
-    q = np.asarray(RM_QUINTILE_VALUE_SHARES, dtype=float)
-    q = q / q.sum()
-    # Cumulative remittance value at each population percentile (uniform
-    # within quintile), evaluated at the lambdas group boundaries.
-    cum_pop = np.concatenate([[0.0], np.cumsum(np.full(q.size, 1 / q.size))])
-    cum_val = np.concatenate([[0.0], np.cumsum(q)])
-    bounds = np.concatenate([[0.0], np.cumsum(lambdas)])
-    group_share = np.diff(np.interp(bounds, cum_pop, cum_val))
+    if not np.allclose(lambdas, RM_GROUP_LAMBDAS):
+        raise ValueError(
+            "RM_GROUP_SHARES are measured at lambdas "
+            f"{RM_GROUP_LAMBDAS}; recompute them for {lambdas.tolist()}"
+        )
+    group_share = np.asarray(RM_GROUP_SHARES, dtype=float)
     group_share = group_share / group_share.sum()
-    # eta[t, s, j] = group share x age-population share within the group in
-    # year t, so every household in group j receives the same amount and the
-    # group total is its data share in every year.
-    return remittance_eta_by_year(omega_SS, group_share)
+    return remittance_eta_by_year(
+        np.asarray(omega_SS, dtype=float), group_share
+    )
 
 
 def flat_share_g_RM(g_y, g_n):
