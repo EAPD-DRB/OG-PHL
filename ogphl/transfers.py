@@ -18,6 +18,18 @@ populations as the population ages.
 
 Model row s is age 20 + s; group j = 0 is the bottom 25% of lifetime
 income, j = 1 the next 25%, then 20%, 10%, 10%, 9% and the top 1%.
+
+Transfers within families between living adults (OG-Core's phi_FT) are
+left at zero. Children do support their parents: 58% of people 60+ get
+money from children in the country and 26% get monthly support (LSAHP
+2018). But no source measures the net amount cleanly. NTA's net private
+transfers to people 65+ change sign across 2000-2015, because the part
+within households follows who heads the household; the part between
+households is small and stable, about 3-14% of the consumption of people
+65+ (0.2-0.4% of GDP); LSAHP's cash flows net of money given back and of
+money from children abroad (already in remittances) are 2-7%. phi_FT is
+also a fixed lump sum, so it could not shrink when public pensions grow,
+as Philippine private support does (Cox, Hansen and Jimenez 2004).
 """
 
 import numpy as np
