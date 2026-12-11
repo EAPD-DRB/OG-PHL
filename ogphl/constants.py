@@ -1,7 +1,9 @@
-# Economy-wide capital share of value added (private + public), from the
-# ILOSTAT labor share converted to the model's factor-income basis (see the
-# firms chapter of the documentation and ogphl/market_basis.py). The
-# packaged gamma is this total less public capital's share, gamma_g.
+# Economy-wide share of reproducible capital in the model's output (private
+# + public): one less the labour share (0.45 of market GDP), land and
+# resource rents (3.8%) and pure profits (5%), each converted to the model's
+# factor-income basis (ogphl/market_basis.py; firms chapter of the
+# documentation). The packaged gamma is this total less public capital's
+# share, gamma_g.
 TOTAL_CAPITAL_SHARE = 0.41875  # reproducible capital, private + public
 
 # Public (infrastructure) capital's output share, gamma_g, the single-industry

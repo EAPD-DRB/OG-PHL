@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from ogphl import market_basis, transfers
-from ogphl.targets import TARGETS
+from ogphl.targets import TARGETS, TRANSITION_TARGETS
 
 
 @pytest.fixture(scope="module")
@@ -23,7 +23,9 @@ def test_programs_add_up_to_the_transfer_target():
     """The programs sum to the 2024 transfer target: 1.57% of GDP
     (PHP 26,446.4 billion)."""
     total = sum(v[0] for v in transfers.TRANSFER_PROGRAMS.values())
-    assert total / 26446.4 == pytest.approx(TARGETS["TR/Y"][0], abs=5e-4)
+    assert total / 26446.4 == pytest.approx(
+        TRANSITION_TARGETS["TR/Y[2025]"][0], abs=5e-4
+    )
 
 
 def test_each_program_pays_the_same_per_eligible_person(packaged):

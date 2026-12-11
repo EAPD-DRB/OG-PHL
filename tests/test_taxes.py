@@ -123,8 +123,10 @@ def test_payroll_is_paid_by_covered_workers(packaged):
 
 
 def test_frac_tax_payroll_is_the_reporting_split(packaged):
-    """frac_tax_payroll divides combined household tax revenue into PIT and
-    payroll lines for reporting; it must equal SSC/(SSC+PIT)."""
+    """frac_tax_payroll is OG-Core's reporting split of combined household
+    tax revenue into PIT and payroll; with tau_payroll set, as here, OG-Core
+    computes payroll revenue directly and does not use it. Kept at
+    SSC/(SSC+PIT) so it is right if payroll is ever folded back in."""
     expected = OECD_SSC / (OECD_SSC + OECD_PIT)
     assert packaged["frac_tax_payroll"][0] == pytest.approx(expected, abs=1e-3)
 
@@ -146,9 +148,11 @@ def test_wealth_tax_captures_taxes_on_property_held(packaged):
     tax on wealth. Near-flat effective rate p_wealth on wealth (m_wealth
     tiny), zero at zero wealth: about 0.2% a year with household wealth
     about 2.2 times GDP in the steady state."""
-    from ogphl.targets import TARGETS
+    from ogphl.targets import TRANSITION_TARGETS
 
-    assert TARGETS["wealth tax/Y"][0] == pytest.approx(0.00485)
+    assert TRANSITION_TARGETS["wealth tax/Y[2025]"][0] == pytest.approx(
+        0.00485
+    )
     assert packaged["h_wealth"][0] == 1.0
     assert packaged["m_wealth"][0] == pytest.approx(0.001)
     assert 0.001 < packaged["p_wealth"][0] < 0.004

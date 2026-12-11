@@ -1,13 +1,18 @@
 """
-Data targets for the OG-PHL steady-state dashboard, and the function that
-computes the matching model moments from a solved ``SS_vars.pkl``.
+Data targets for the OG-PHL calibration dashboard, and the functions that
+compute the matching model moments from a solved ``SS_vars.pkl`` and
+``TPI_vars.pkl``.
 
-Every target carries its source; the same numbers are pinned against the
-packaged parameters in ``tests/test_taxes.py`` and
-``tests/test_remittances.py``. Revenue shares are the OECD Revenue
-Statistics in Asia and the Pacific 2025 (Philippines, 2023) plus the BESF/BTr
-non-tax lines the calibration captures. Fiscal rows first, then external,
-production and households.
+Two tables. ``TRANSITION_TARGETS`` are scored in 2025, the first transition
+year, because the data describe the Philippines today, whose population is
+far younger than the steady state's: every tax, transfers, the primary
+balance, pensions paid today, investment (the 2025-29 average, which sets
+patience), the foreign-owned share of capital and the initial wealth.
+``TARGETS`` are the long-run settings scored in the steady state: the mature
+pension system, the debt anchor, public investment, remittances and the
+government's interest rate. Every target carries its source. Revenue shares
+are the OECD Revenue Statistics in Asia and the Pacific 2025 (Philippines,
+2023); non-tax revenue is netted against spending.
 
 Every ratio is to GDP at market prices, the national-accounts GDP the data
 are published against. OG-Core's output Y is GDP before consumption taxes:
@@ -41,30 +46,6 @@ EXTERNAL_DEBT_SHARE = 0.193633
 
 # moment: (target, source)
 TARGETS = {
-    # Fiscal: revenue by instrument
-    "PIT/Y": (0.0312, "OECD Revenue Statistics Asia-Pacific 2025, PHL 2023"),
-    "payroll/Y": (0.0278, "SSC, OECD Revenue Statistics 2025, PHL 2023"),
-    "CIT/Y": (
-        0.0320,
-        "CIT 2.90 + income taxes not allocable between persons and "
-        "corporations 0.30 (OECD 2023); non-tax revenue (Treasury income "
-        "from government capital, fees) is netted against spending",
-    ),
-    "cons tax/Y": (
-        CONS_TAX_SHARE,
-        "VAT + excises + customs 7.39 (OECD 2023)",
-    ),
-    "wealth tax/Y": (
-        0.00485,
-        "taxes on property held, OECD Revenue Statistics Asia-Pacific, PHL "
-        "2023: recurrent property tax 0.392 (4100, LGUs), other LGU taxes "
-        "0.061, stock transaction tax 0.032 (4400); household wealth is the "
-        "model's nearest base. Not included: documentary stamp tax 0.738 "
-        "(6200, a duty on documents: loans, share issues, deeds, insurance) "
-        "and BIR miscellaneous taxes 0.121, 0.86% of GDP netted against "
-        "government spending (alpha_G is tuned to the primary balance), "
-        "since an annual tax on wealth would tax every peso saved",
-    ),
     "r_gov": (
         0.027,
         "a check, not a dial: the long-run end of the r_gov path set from "
@@ -80,19 +61,6 @@ TARGETS = {
         "alpha_D_ext (external)",
     ),
     # Spending
-    "TR/Y": (
-        0.0157,
-        "alpha_T: government cash transfers to households, 2024: social "
-        "assistance 0.89 (DSWD obligations: 4Ps less its ~16% "
-        "administration, social pension, AICS, AKAP, livelihood grants, "
-        "food credits; DOLE TUPAD; DOTr fuel subsidies) + contributory "
-        "benefits other than old-age pensions 0.68 (SSS survivor, "
-        "disability, maternity, sickness, funeral and unemployment 0.41, "
-        "audited; GSIS benefits other than old-age pensions ~0.23; "
-        "veterans' pensions 0.04). Old-age pensions are modelled "
-        "separately; transfers to LGUs and enterprises are not household "
-        "income",
-    ),
     "I_g/Y": (
         0.0375,
         "alpha_I held at its last programme year, 2029 (BESF FY2027 "
@@ -114,32 +82,83 @@ TARGETS = {
         "income measure; the published 7.3% ratio is the narrower cash "
         "measure",
     ),
-    # Production and households: private capital and its foreign share are
-    # scored in the first transition period (TRANSITION_TARGETS), where the
-    # data describe today's population, and reported here as outcomes
+    # Taxes, transfers, private capital and its foreign share are scored in
+    # the first transition period (TRANSITION_TARGETS), where the data
+    # describe today's population, and reported here as outcomes
 }
 
 
 # Moments of the first transition period (2025), scored from TPI_vars.pkl.
-# The discount factor and the foreign-capital fill share are tuned to these
-# rather than to steady-state ratios: the data describe the Philippines
-# today, and its population is far younger than the steady state's.
+# The tax settings, the spending path, the pension phase-in, the
+# foreign-capital fill share and patience are tuned to these rather than to
+# steady-state ratios: the data describe the Philippines today, and its
+# population is far younger than the steady state's.
 TRANSITION_TARGETS = {
+    # Revenue by instrument, rates fixed at these: in the long run the
+    # collections move with the tax bases as the population ages
+    "PIT/Y[2025]": (
+        0.0312,
+        "OECD Revenue Statistics Asia-Pacific 2025, PHL 2023",
+    ),
+    "payroll/Y[2025]": (0.0278, "SSC, OECD Revenue Statistics 2025, PHL 2023"),
+    "CIT/Y[2025]": (
+        0.0320,
+        "CIT 2.90 + income taxes not allocable between persons and "
+        "corporations 0.30 (OECD 2023); non-tax revenue (Treasury income "
+        "from government capital, fees) is netted against spending",
+    ),
+    "cons tax/Y[2025]": (
+        CONS_TAX_SHARE,
+        "VAT + excises + customs 7.39 (OECD 2023)",
+    ),
+    "wealth tax/Y[2025]": (
+        0.00485,
+        "taxes on property held, OECD Revenue Statistics Asia-Pacific, PHL "
+        "2023: recurrent property tax 0.392 (4100, LGUs), other LGU taxes "
+        "0.061, stock transaction tax 0.032 (4400); household wealth is the "
+        "model's nearest base. Not included: documentary stamp tax 0.738 "
+        "(6200, a duty on documents: loans, share issues, deeds, insurance) "
+        "and BIR miscellaneous taxes 0.121, 0.86% of GDP netted against "
+        "government spending (alpha_G is tuned to the primary balance), "
+        "since an annual tax on wealth would tax every peso saved",
+    ),
+    "TR/Y[2025]": (
+        0.0157,
+        "alpha_T: government cash transfers to households, 2024: social "
+        "assistance 0.89 (DSWD obligations: 4Ps less its ~16% "
+        "administration, social pension, AICS, AKAP, livelihood grants, "
+        "food credits; DOLE TUPAD; DOTr fuel subsidies) + contributory "
+        "benefits other than old-age pensions 0.68 (SSS survivor, "
+        "disability, maternity, sickness, funeral and unemployment 0.41, "
+        "audited; GSIS benefits other than old-age pensions ~0.23; "
+        "veterans' pensions 0.04). Old-age pensions are modelled "
+        "separately; transfers to LGUs and enterprises are not household "
+        "income",
+    ),
+    "primary balance/Y[2025]": (
+        -0.0251,
+        "national-government primary balance 2025 (actual), -2.54% of GDP "
+        "(DBM BESF FY2027 Table A.2), plus the rest of government's net "
+        "purchases of national-government debt less the interest they "
+        "earn, +0.04 (ogphl/data/fiscal_program_PHL.csv); alpha_G, year by "
+        "year to 2030",
+    ),
     "pensions/Y[2025]": (
         0.0158,
         "old-age pensions paid in 2024 (ogphl/pensions.py); the phase-in "
         "start of the benefit scale",
     ),
-    "(I+I_g)/Y[2025]": (
+    "(I+I_g)/Y[2025-29]": (
         0.236,
-        "gross fixed capital formation, World Bank WDI 2024; beta",
+        "gross fixed capital formation, World Bank WDI 2024, as the 2025-29 "
+        "average; beta, set together with chi_b (WEALTH_RUNDOWN)",
     ),
     "bequest tax/Y[2025]": (
         0.00043,
         "estate (0.015) and donor's (0.027) taxes, OECD Revenue Statistics "
         "Asia-Pacific, PHL 2023 (codes 4310, 4320; 0.042 in 2024); OG-Core "
         "has no gifts, so its bequests stand for all transfers between "
-        "generations. Scored in 2025: bequests rise from 5.5% to 14.5% of "
+        "generations. Scored in 2025: bequests rise from about 4% to 7% of "
         "output as the population ages, so a rate fitted to the steady "
         "state would miss today's collections; tau_bq",
     ),
@@ -175,7 +194,8 @@ def tpi_moments(tpi, t=0):
 
     Returns:
         m (dict): moments keyed like ``TRANSITION_TARGETS``, plus untargeted
-            ratios
+            ratios (net exports, payments abroad on capital and debt, the
+            current account)
     """
 
     def at(key):
@@ -185,7 +205,20 @@ def tpi_moments(tpi, t=0):
 
     Y = at("Y") + at("cons_tax_revenue")
     year = "[2025]" if t == 0 else f"[t={t}]"
-    return {
+    nx = at("Y") - at("C") - at("I_total") - at("I_g") - at("G")
+    abroad = at("r_p") * (at("K_f") + at("D_f")) + at("debt_service_ext")
+    m = {
+        "PIT/Y" + year: at("iit_revenue") / Y,
+        "payroll/Y" + year: at("payroll_tax_revenue") / Y,
+        "CIT/Y" + year: at("business_tax_revenue") / Y,
+        "cons tax/Y" + year: at("cons_tax_revenue") / Y,
+        "wealth tax/Y" + year: at("wealth_tax_revenue") / Y,
+        "TR/Y" + year: at("TR") / Y,
+        "G/Y" + year: at("G") / Y,
+        "NX/Y" + year: nx / Y,
+        "RM/Y" + year: at("RM") / Y,
+        "paid abroad/Y" + year: abroad / Y,
+        "current account/Y" + year: (nx + at("RM") - abroad) / Y,
         "(I+I_g)/Y" + year: (at("I_total") + at("I_g")) / Y,
         "K_f/K" + year: at("K_f") / at("K"),
         "K/Y" + year: at("K") / Y,
@@ -207,6 +240,19 @@ def tpi_moments(tpi, t=0):
         "total tax/Y" + year: at("total_tax_revenue") / Y,
         "r" + year: at("r"),
     }
+    if t == 0:
+        # patience is set to the 2025-29 average: one year alone moves with
+        # the timing of the programme's public investment
+        n = min(5, np.size(np.squeeze(tpi["Y"])))
+
+        def inv(k):
+            def a(key):
+                return float(np.squeeze(tpi[key])[k]) if key in tpi else 0.0
+
+            return (a("I_total") + a("I_g")) / (a("Y") + a("cons_tax_revenue"))
+
+        m["(I+I_g)/Y[2025-29]"] = float(np.mean([inv(k) for k in range(n)]))
+    return m
 
 
 def ss_moments(ss):
@@ -263,3 +309,57 @@ def ss_moments(ss):
         "GDP mkt / Y": Y / Y_model,
     }
     return m
+
+
+# The bequest weight is set so the old keep about the wealth they held at
+# 65-74: within a cohort, mean wealth at 75 and over relative to 65-74 is
+# about 0.98 in the National Transfer Accounts' private asset income per
+# person by age (Philippines; 0.74-1.22 across survey years), with each
+# cohort's realised income growth taken out. Model: steady-state wealth by
+# age, the data's age mix within 75+ (75-79 0.51, 80+ 0.49), and the
+# cohort term exp(g_y x the age gap).
+WEALTH_RUNDOWN = (
+    0.98,
+    "NTA private asset income per person by age, 75+ over 65-74 within a "
+    "cohort (realised cohort growth); band 0.74-1.22; chi_b, set together "
+    "with beta",
+)
+
+
+def wealth_rundown(ss, p):
+    """
+    Within-cohort ratio of mean wealth at 75+ to 65-74 in the steady state.
+
+    Args:
+        ss (dict): a solved ``SS_vars.pkl``
+        p (Specifications): its parameters (``omega_SS``, ``lambdas``,
+            ``g_y``, ``S``)
+
+    Returns:
+        float: the ratio, comparable with ``WEALTH_RUNDOWN``
+    """
+    w = np.asarray(p.omega_SS, dtype=float)
+    if w.ndim == 1:
+        w = np.outer(w, np.asarray(p.lambdas, dtype=float).ravel())
+    ages = 20 + np.arange(p.S)
+    wt = np.ones(p.S)
+    a75 = (ages >= 75) & (ages <= 79)
+    a80 = ages >= 80
+    wt[a75] = 0.51 / w[a75].sum()
+    wt[a80] = 0.49 / w[a80].sum()
+
+    def mean(v, lo, hi, x=None):
+        m = (ages >= lo) & (ages <= hi)
+        W = w[m] * (1 if x is None else x[m][:, None])
+        return (v[m] * W).sum() / W.sum()
+
+    def mean_age(lo, hi, x=None):
+        m = (ages >= lo) & (ages <= hi)
+        W = w[m].sum(axis=1) * (1 if x is None else x[m])
+        return (ages[m] * W).sum() / W.sum()
+
+    b = np.asarray(ss["b_s"], dtype=float)
+    gap = mean_age(75, 99, wt) - mean_age(65, 74)
+    return float(
+        mean(b, 75, 99, wt) / mean(b, 65, 74) * np.exp(float(p.g_y) * gap)
+    )

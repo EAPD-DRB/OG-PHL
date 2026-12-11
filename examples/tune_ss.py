@@ -16,10 +16,12 @@ Without --warm the solve starts from the shipped seed, as the example does
 (ogphl/warm_start.py). --warm starts it from any solved steady state for
 nearby parameters instead; use it while moving parameters far from the
 seed's. --tpi also solves the baseline transition path and prints the
-first-period moments the discount factor and the foreign-capital share are
-tuned to (ogphl/targets.py, TRANSITION_TARGETS), and writes the next damped
-burn-in step of the initial wealth distribution to burn_in.json
-(ogphl/initial_wealth.py), for the next round's overrides.
+2025 moments the taxes, transfers, spending path, pension phase-in,
+foreign-capital share and patience are tuned to (ogphl/targets.py,
+TRANSITION_TARGETS; patience to the 2025-29 average investment), and
+writes the next damped burn-in step of the initial wealth distribution
+to burn_in.json (ogphl/initial_wealth.py), for the next round's
+overrides.
 """
 
 import argparse
@@ -41,8 +43,10 @@ from ogphl import initial_wealth
 from ogphl.targets import (
     TARGETS,
     TRANSITION_TARGETS,
+    WEALTH_RUNDOWN,
     ss_moments,
     tpi_moments,
+    wealth_rundown,
 )
 from ogphl.warm_start import enable, solve_ss_from
 
@@ -121,6 +125,7 @@ def main():
             )
 
     model = ss_moments(ss)
+    model["wealth 75+/65-74"] = wealth_rundown(ss, p)
     rc = float(np.max(np.abs(ss["resource_constraint_error"])))
     print(
         f"\nSS solved in {secs:.0f} s; max |RC error| {rc:.2e}; "
@@ -132,7 +137,10 @@ def main():
     for k, (target, src) in TARGETS.items():
         v = model.get(k, np.nan)
         print(f"{k:18s} {v:8.4f} {target:8.4f} {v - target:+8.4f}  {src}")
-    for k in sorted(set(model) - set(TARGETS)):
+    k, (target, src) = "wealth 75+/65-74", WEALTH_RUNDOWN
+    v = model[k]
+    print(f"{k:18s} {v:8.4f} {target:8.4f} {v - target:+8.4f}  {src}")
+    for k in sorted(set(model) - set(TARGETS) - {"wealth 75+/65-74"}):
         print(f"{k:18s} {model[k]:8.4f}")
     with open(os.path.join(out, "dashboard.json"), "w") as f:
         json.dump(

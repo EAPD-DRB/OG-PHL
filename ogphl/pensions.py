@@ -5,8 +5,9 @@ based on.
 
 OG-Core's defined-benefit system pays old-age pensions only. Survivor,
 disability, maternity, sickness and other contributory cash benefits are
-household transfers in this calibration (``targets.TARGETS["TR/Y"]``), so
-nothing the paying institutions spend is dropped or counted twice.
+household transfers in this calibration
+(``targets.TRANSITION_TARGETS["TR/Y[2025]"]``), so nothing the paying
+institutions spend is dropped or counted twice.
 """
 
 import numpy as np

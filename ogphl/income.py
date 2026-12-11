@@ -266,9 +266,9 @@ HOURS_BAND_MIDPOINTS = {
 # normalising over prime working ages makes the two comparable.
 NORMALISE_AGES = (20, 65)
 
-# The factor is held flat from this age: it is the midpoint of ILOSTAT's open
-# 65+ band, beyond which hours by age are not observed, and above it both NTA
-# profiles approach zero and their ratio becomes noise.
+# The factor is held flat from this age: above it both NTA labour-income
+# profiles approach zero and their ratio becomes noise (hours by age are
+# observed to 80 in the 2016 survey, but the income ratio is not reliable).
 FACTOR_TAPER_AGE = 67
 
 # Overseas workers' pay. Since the revised 2007 accounts the Philippine NTA

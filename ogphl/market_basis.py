@@ -21,9 +21,9 @@ from importlib.resources import files
 
 from ogphl import capital, informality, pensions, transfers
 from ogphl.targets import (
+    TRANSITION_TARGETS,
     EXTERNAL_DEBT_SHARE,
     MODEL_PER_MARKET_GDP,
-    TARGETS,
 )
 
 # The capital share. OG-Core's gamma is the output elasticity of
@@ -287,7 +287,9 @@ def model_parameters(packaged=None):
         path = files("ogphl").joinpath("ogphl_default_parameters.json")
         packaged = json.loads(path.read_text())
     alpha_T = transfers.alpha_T_path(
-        packaged["omega"], TARGETS["TR/Y"][0] * k, packaged["T"]
+        packaged["omega"],
+        TRANSITION_TARGETS["TR/Y[2025]"][0] * k,
+        packaged["T"],
     )
     out = {
         "alpha_T": [round(float(x), 6) for x in alpha_T],

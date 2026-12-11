@@ -1,5 +1,6 @@
 """
-Tests of the steady-state dashboard targets. No model solve.
+Tests of the calibration dashboard targets (2025 and steady state). No model
+solve.
 """
 
 import numpy as np
@@ -75,14 +76,40 @@ def test_market_to_model_factor_matches_the_cons_tax_target():
     model's Y when consumption tax is CONS_TAX_SHARE of market GDP."""
     tax = CONS_TAX_SHARE * MODEL_PER_MARKET_GDP  # as a share of Y
     assert 1 + tax == pytest.approx(MODEL_PER_MARKET_GDP)
-    assert TARGETS["cons tax/Y"][0] == CONS_TAX_SHARE
+    assert TRANSITION_TARGETS["cons tax/Y[2025]"][0] == CONS_TAX_SHARE
 
 
 def test_transition_targets_have_model_moments():
-    """The discount factor and the foreign-capital share are tuned to the
-    first transition period; each target has a moment there."""
-    keys = SS_KEYS + ["total_primary_government_outlays"]
+    """The taxes, transfers, the spending path, the pension phase-in, the
+    foreign-capital share and patience are tuned to the first transition
+    period (patience to the 2025-29 average); each target has a moment
+    there."""
+    keys = SS_KEYS + [
+        "total_primary_government_outlays",
+        "r_p",
+        "debt_service_ext",
+        "D_ext",
+    ]
     tpi = {k: np.ones(5) for k in keys}
     moments = tpi_moments(tpi)
     for name in TRANSITION_TARGETS:
         assert name in moments, name
+
+
+def test_wealth_rundown_is_one_when_wealth_is_flat_within_cohorts():
+    """With no growth and the same wealth at every age, a cohort keeps its
+    wealth: the within-cohort ratio is one; with growth, the ratio adds the
+    cohort term exp(g_y x the age gap) to the cross-section ratio."""
+    from types import SimpleNamespace
+
+    from ogphl.targets import WEALTH_RUNDOWN, wealth_rundown
+
+    S, J = 80, 2
+    p = SimpleNamespace(
+        omega_SS=np.full(S, 1 / S), lambdas=np.array([0.5, 0.5]), g_y=0.0, S=S
+    )
+    b = np.ones((S, J))
+    assert wealth_rundown({"b_s": b}, p) == pytest.approx(1.0, abs=1e-12)
+    p.g_y = 0.03
+    assert wealth_rundown({"b_s": b}, p) > 1.0
+    assert 0.7 < WEALTH_RUNDOWN[0] < 1.3
