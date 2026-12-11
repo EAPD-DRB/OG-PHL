@@ -8,6 +8,7 @@ returns it and a live update cannot clobber it.
 
 import datetime
 
+import numpy as np
 import pytest
 import requests
 
@@ -118,7 +119,8 @@ def test_get_macro_params_update_from_api_true_returns_only_g_y(monkeypatch):
         update_from_api=True,
     )
     assert list(result.keys()) == ["g_y_annual"]
-    assert result["g_y_annual"] == pytest.approx(0.25)
+    # mean log growth: OG-Core grows at exp(g_y)
+    assert result["g_y_annual"] == pytest.approx(np.log(1.25))
     # frozen params must never be overwritten from an API
     for k in FROZEN:
         assert k not in result

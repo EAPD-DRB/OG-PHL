@@ -274,7 +274,9 @@ def test_tpi_uses_anderson_acceleration(packaged):
 
 def test_g_y_is_growth_per_person_employed(packaged):
     """g_y is labor-augmenting productivity growth, so it is World Bank growth
-    of GDP per person employed (SL.GDP.PCAP.EM.KD), mean 2001-2019, not per
+    of GDP per person employed (SL.GDP.PCAP.EM.KD), 2000-2019, not per
     capita: the rise in the share of the population at work is produced by
-    the model's own demographics. Per capita gave 0.0371."""
-    assert packaged["g_y_annual"] == pytest.approx(0.031332, abs=1e-5)
+    the model's own demographics. OG-Core grows at exp(g_y), so g_y is the
+    mean log growth (3.11% a year compound), not the arithmetic mean of
+    annual rates (0.031332, which grew at 3.18%)."""
+    assert packaged["g_y_annual"] == pytest.approx(0.030632, abs=1e-5)

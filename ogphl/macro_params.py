@@ -14,6 +14,8 @@ steady-state solve. Demographics stay live (UN) in ``ogphl.calibrate``.
 
 import datetime
 
+import numpy as np
+
 import pandas as pd
 import requests
 
@@ -161,12 +163,17 @@ def get_macro_params(
             )
             # Pre-pandemic window avoids COVID-era volatility distorting the
             # steady-state productivity target (docs/calibration/macro.md).
-            macro_parameters["g_y_annual"] = (
+            # OG-Core grows productivity at exp(g_y) a year, so g_y is the
+            # mean log growth: the compound rate in log form (3.11% a year
+            # over 2000-19 gives 0.0306). The arithmetic mean of annual
+            # growth rates, used before, overstated growth by about 0.07
+            # points (0.0313 entered as a log rate grows at 3.18%).
+            series = np.log(
                 wb_data["GDP per person employed (constant 2021 PPP $)"]
                 .loc[GDP_GROWTH_START_YEAR:GDP_GROWTH_END_YEAR]
-                .pct_change()
-                .mean()
+                .astype(float)
             )
+            macro_parameters["g_y_annual"] = float(series.diff().mean())
             print(
                 "g_y_annual updated from World Bank API: "
                 f"{macro_parameters['g_y_annual']}"

@@ -180,8 +180,9 @@ def demographic_gradients(
         }
     years = rates["first_year"] + np.arange(rates["fert"].shape[0])
     growth = 0.0 if g_y_annual is None else g_y_annual
-    gdp = GDP_PPP_PER_CAPITA * (1 + growth) ** np.maximum(
-        years - GDP_PPP_YEAR, 0
+    # OG-Core's g_y is a log growth rate
+    gdp = GDP_PPP_PER_CAPITA * np.exp(
+        growth * np.maximum(years - GDP_PPP_YEAR, 0)
     )
     mort = np.vstack(
         [
