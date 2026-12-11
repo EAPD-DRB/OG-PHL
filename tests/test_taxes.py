@@ -250,27 +250,30 @@ def test_alpha_i_is_the_mtff_infrastructure_program(packaged):
     assert packaged["alpha_I"] == pytest.approx(program * K_MKT, abs=1e-6)
 
 
-def test_beta_is_tuned_to_first_year_investment(packaged):
-    """beta_annual is tuned (not sourced) so fixed investment in the first
-    transition year, 2025, is the national accounts' 23.6% of GDP (World
-    Bank, 2024), with household wealth at its data anchor and the initial
-    distribution of wealth by age from the NTA. It is not tuned to the
-    steady state's capital stock: the data describe today's young
-    population, and the steady state's private capital-output ratio (about
-    2.1) is an outcome of aging. Within the bounds the return evidence sets:
-    the long-run firm return (about 6.8%) stays above the 4.5% world rate,
-    so foreign-owned capital stays positive. Uniform across lifetime-income
-    groups. Replaces the US default 0.96."""
-    beta = packaged["beta_annual"]
-    assert len(set(beta)) == 1
-    assert 0.80 < beta[0] < 0.86
+def test_patience_and_bequest_weight_are_set_together(packaged):
+    """beta_annual and chi_b are tuned (not sourced), together, because each
+    moves both targets: patience so investment averages the national
+    accounts' 23.6% of GDP (World Bank, 2024) over 2025-29, the bequest
+    weight so the old keep about the wealth they held at 65-74, the
+    within-cohort ratio of wealth at 75+ to 65-74 of about 0.98 in the NTA
+    asset-income profiles (0.74-1.22 across years, realised cohort growth).
+    A weight of 3 to 15 fits that band. The starting wealth by age is burned
+    in toward the households' first-year choices (ogphl/initial_wealth.py).
+    The long-run firm return (about 6.1%) stays above the 4.5% world rate.
+    The earlier pair (0.83, 80) had the bequest motive standing in for
+    patience: the old kept accumulating to the end of life. Uniform across
+    lifetime-income groups."""
+    beta, chi_b = packaged["beta_annual"], packaged["chi_b"]
+    assert len(set(beta)) == 1 and len(set(chi_b)) == 1
+    assert 0.95 < beta[0] < 0.98
+    assert 3 < chi_b[0] < 15
 
 
 def test_start_year_is_last_observed_year(packaged):
     """The start year is a calibration decision: the most recent year the
-    calibration observes (2025), not a projection year. initial_debt_ratio
-    0.60 matches beginning-of-2025 debt (end-2024: 60.7%, BTr) and alpha_RM
-    is the observed 2025 personal-remittance ratio."""
+    calibration observes (2025), not a projection year. Debt starts at
+    end-2024 general-government debt (53.9% of GDP) and alpha_RM is the
+    observed 2025 personal-remittance ratio."""
     assert packaged["start_year"] == 2025
 
 
