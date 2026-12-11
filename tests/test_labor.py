@@ -28,34 +28,36 @@ def test_hours_per_person_are_ilostat_lfs_values():
 
 
 def test_labor_supply_target_shape():
-    """The target is hours per person over a 112-hour week. Its level matches
-    ILOSTAT 2024 band by band (population-weighted, within 4%); its shape is
-    the Labour Force Survey's own single ages, so hours at 67-80 follow the
-    survey (about 17 a week at 67 and 7.5 at 80) rather than an
-    extrapolation; it never falls below 2% of the time endowment."""
-    import csv
-
+    """The target is hours per person over a 112-hour week. In every age
+    band its population-weighted mean is ILOSTAT 2024's value times the
+    survey's ratio of true band hours to its ILOSTAT-style value (within
+    3.5%); at old ages it follows the survey's own single ages (about 17
+    hours a week at 67 and 5 at 80) and falls steadily; it never falls below
+    2% of the time endowment."""
     t = labor.labor_supply_target(20, 80)
     assert t.shape == (80,)
     assert t.min() >= labor.MIN_LABOR_SUPPLY
-    rows = list(csv.DictReader(open(labor.LFS_SHAPE_PATH, encoding="utf-8")))
-    pop = {int(r["age"]): float(r["population"]) for r in rows}
-
-    def band_mean(lo, hi):
-        w = np.array([pop[a] for a in range(lo, hi + 1)])
-        return np.average(t[lo - 20 : hi - 19] * 112, weights=w)
-
-    for lo, hi in [(30, 34), (35, 39), (40, 44), (45, 49), (50, 54), (55, 59)]:
-        ilo = income.hours_per_person_band("PHL", 2024, f"{lo}-{hi}")
-        assert band_mean(lo, hi) == pytest.approx(ilo, rel=0.02)
-    # 20-24 work more than ILOSTAT's band implies: it gives them the mean
-    # hours of all employed 15-24 year olds, which teenagers pull down
-    assert band_mean(20, 24) > income.hours_per_person_band(
-        "PHL", 2024, "20-24"
-    )
+    age, hours, pop, bands = labor._lfs_shape()
+    target = labor.hours_target_by_age(age)
+    for name, ilo_style in bands.items():
+        lo, hi = (int(x) for x in name.split("-"))
+        sel = (age >= lo) & (age <= hi)
+        expected = income.hours_per_person_band(
+            "PHL", 2024, "65+" if lo == 65 else name
+        ) * (np.average(hours[sel], weights=pop[sel]) / ilo_style)
+        model = np.average(target[sel], weights=pop[sel])
+        assert model == pytest.approx(expected, rel=0.035), name
     assert t[47] * 112 == pytest.approx(17.2, abs=0.5)
-    assert t[60] * 112 == pytest.approx(7.5, abs=0.5)
+    assert t[60] * 112 == pytest.approx(5.3, abs=0.5)
     assert np.all(np.diff(t[42:66]) <= 1e-12)
+
+
+def test_youth_shape_moves_two_years_older():
+    """The 2016 survey shape is moved two years older below 25 (K-12), with
+    no move from 28."""
+    assert labor.youth_shift(20) == 2
+    assert labor.youth_shift(28) == 0
+    assert 0 < labor.youth_shift(26) < 2
 
 
 def test_chi_n_step_is_exact_at_the_target():

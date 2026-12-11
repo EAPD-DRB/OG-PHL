@@ -17,6 +17,7 @@ runs it and writes chi_n into the packaged parameters.
 """
 
 import copy
+import csv
 import json
 import os
 
@@ -37,6 +38,10 @@ MIN_LABOR_SUPPLY = 0.02
 LFS_SHAPE_PATH = os.path.join(
     CUR_PATH, "data", "lfs_hours_by_age_PHL_2016.csv"
 )
+# the 2016 survey shape moved older at young ages (K-12): years, and the
+# ages over which the move fades out
+YOUTH_SHIFT_YEARS = 2
+YOUTH_SHIFT_AGES = (25, 28)
 # ages over which the fit is judged; beyond 80 the survey's samples are
 # small and hours are 1-3 a week
 FIT_AGES = (20, 80)
@@ -55,6 +60,34 @@ def model_ages(E, S):
     return np.arange(E, E + S)
 
 
+def _lfs_shape():
+    """The survey's single-age hours, band values and population."""
+    with open(LFS_SHAPE_PATH, encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    age = np.array([int(r["age"]) for r in rows])
+    hours = np.array([float(r["hours_per_person"]) for r in rows])
+    pop = np.array([float(r["population"]) for r in rows])
+    bands = {}
+    for r in rows:
+        bands[r["ilo_style_band"]] = float(r["ilo_style_band_hours"])
+    return age, hours, pop, bands
+
+
+def youth_shift(ages):
+    """
+    Years by which the 2016 survey's age shape is moved older at young ages:
+    the K-12 reform (senior high school from 2016-17) added two years of
+    school, and ILOSTAT's 2024 employment rates by age match the April 2016
+    survey's moved two years older (ratios of about 0.9-1.15 by band,
+    against 0.6-1.1 unmoved). Full below YOUTH_SHIFT_AGES[0], none from
+    YOUTH_SHIFT_AGES[1].
+    """
+    lo, hi = YOUTH_SHIFT_AGES
+    return YOUTH_SHIFT_YEARS * np.clip(
+        (hi - np.asarray(ages)) / (hi - lo), 0, 1
+    )
+
+
 def hours_target_by_age(ages):
     """
     Hours worked per week per person by single year of age in HOURS_YEAR.
@@ -62,13 +95,14 @@ def hours_target_by_age(ages):
     ILOSTAT gives the year's level by band (five-year employment rates, mean
     hours of the employed by ten-year band, one 65+ band). The shape within
     and beyond the bands is the Labour Force Survey's own single ages (April
-    2016 public use file, ``data/lfs_hours_by_age_PHL_2016.csv``): each age
-    takes its survey hours times the ratio of ILOSTAT's band value to the
-    same survey's band value, the ratio interpolated between band midpoints.
-    This keeps the survey's own old ages (hours fall from about 19 a week at
-    67 to 8 at 80 and 1-3 from 85) instead of extrapolating from labour
-    income, which would count the fall in pay per hour as a fall in hours,
-    and it gives 20-24 their own hours rather than the 15-24 average.
+    2016 public use file, ``data/lfs_hours_by_age_PHL_2016.csv``), moved
+    older at young ages (``youth_shift``). Each band's mean is set to
+    ILOSTAT's value times the survey's own ratio of true band hours to its
+    ILOSTAT-style band value (which gives 20-24 year olds their own hours
+    rather than the 15-24 average); the scale is interpolated between band
+    midpoints. This keeps the survey's own old ages (about 17 hours a week
+    at 67, 10 at 75 and 5 at 80) instead of extrapolating from labour
+    income, which would count the fall in pay per hour as a fall in hours.
 
     Args:
         ages (array_like): ages to evaluate at
@@ -76,25 +110,26 @@ def hours_target_by_age(ages):
     Returns:
         numpy array: hours per person per week at each age
     """
-    import csv
+    age, hours, pop, bands = _lfs_shape()
+    top = age.max()
 
-    rows = list(csv.DictReader(open(LFS_SHAPE_PATH, encoding="utf-8")))
-    lfs_age = np.array([int(r["age"]) for r in rows])
-    lfs_h = np.array([float(r["hours_per_person"]) for r in rows])
-    bands = {}
-    for r in rows:
-        bands[r["ilo_style_band"]] = float(r["ilo_style_band_hours"])
-    mids, ratios = [], []
-    for name, lfs_band in bands.items():
+    def shape(a):
+        a = np.asarray(a, dtype=float)
+        return np.interp(np.minimum(a - youth_shift(a), top), age, hours)
+
+    mids, scales = [], []
+    for name, ilo_style in bands.items():
         lo, hi = (int(x) for x in name.split("-"))
+        sel = (age >= lo) & (age <= hi)
+        true_band = np.average(hours[sel], weights=pop[sel])
+        shifted_band = np.average(shape(age[sel]), weights=pop[sel])
         ilo_label = "65+" if lo == 65 else name
-        ilo_band = income.hours_per_person_band("PHL", HOURS_YEAR, ilo_label)
+        ilo = income.hours_per_person_band("PHL", HOURS_YEAR, ilo_label)
         mids.append(lo + 2 if lo < 65 else 67)
-        ratios.append(ilo_band / lfs_band)
+        scales.append(ilo * (true_band / ilo_style) / shifted_band)
     order = np.argsort(mids)
-    ratio = np.interp(ages, np.array(mids)[order], np.array(ratios)[order])
-    shape = np.interp(np.minimum(ages, lfs_age.max()), lfs_age, lfs_h)
-    return shape * ratio
+    scale = np.interp(ages, np.array(mids)[order], np.array(scales)[order])
+    return shape(ages) * scale
 
 
 def labor_supply_target(E, S, ltilde=1.0):
