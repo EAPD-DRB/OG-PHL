@@ -65,11 +65,21 @@ def test_gs_top_rate_is_statutory(gs_params):
     assert gs_params[0] == 0.35
 
 
-def test_etr_mtr_params_are_identical(packaged):
-    """GS marginal rates are the analytic derivative of the tax function, so
-    all three parameter blocks carry the same triple."""
+def test_labour_mtr_follows_the_schedule_capital_mtr_is_flat(packaged):
+    """The marginal tax on labour income is the analytic derivative of the
+    TRAIN schedule (same triple as the effective rate); the marginal tax on
+    returns to saving is a flat 8% at every income (ogphl/informality.py)."""
     assert packaged["etr_params"] == packaged["mtrx_params"]
-    assert packaged["etr_params"] == packaged["mtry_params"]
+    assert packaged["mtry_params"] == informality.capital_mtry_params()
+    phi0, phi1, phi2 = packaged["mtry_params"][0][0]
+    # OG-Core's GS marginal rate (txfunc.get_tax_rates), model income units
+    income = np.array([0.01, 0.1, 1.0, 10.0, 100.0])
+    mtr = phi0 * (
+        1
+        - income ** (-phi1 - 1)
+        * (income**-phi1 + phi2) ** ((-1 - phi1) / phi1)
+    )
+    assert np.allclose(mtr, 0.08, atol=2e-5)
 
 
 def test_gs_is_the_statutory_train_fit(gs_params):
@@ -89,12 +99,12 @@ def test_gs_is_the_statutory_train_fit(gs_params):
 
 def test_informal_groups_pay_no_income_tax(packaged):
     """Non-compliance by lifetime-income group: the informal groups (no
-    pension coverage) pay no income tax, the covered groups pay a share
-    'compliance' of their statutory liability, the same on labour and
-    capital income."""
+    pension coverage) pay no labour income tax, the covered groups pay a
+    share 'compliance' of their statutory liability; there is none on
+    capital income at the flat capital rate."""
     labor = packaged["labor_income_tax_noncompliance_rate"]
     capital = packaged["capital_income_tax_noncompliance_rate"]
-    assert labor == capital
+    assert capital == informality.capital_noncompliance_rates()
     compliance = 1 - labor[0][-1]
     assert 0.5 < compliance <= 1.0
     assert labor == informality.noncompliance_rates(compliance)
@@ -127,15 +137,19 @@ def test_cit_is_statutory_rate_with_collections_adjustment(packaged):
     assert 0.3 < packaged["adjustment_factor_for_cit_receipts"][0] < 0.8
 
 
-def test_wealth_tax_captures_property_type_taxes(packaged):
-    """The wealth tax is the instrument for OECD 'other taxes' less estate
-    (property taxes, DST, LGU levies, 1.35% of GDP): near-flat effective rate
-    p_wealth on wealth (m_wealth tiny), zero at zero wealth. With household
-    wealth about 2.2 times GDP in the steady state the rate is about 0.6% a
-    year."""
+def test_wealth_tax_captures_taxes_on_property_held(packaged):
+    """The wealth tax carries the taxes on property held (recurrent property
+    tax, other LGU taxes, stock transaction tax: 0.485% of GDP); documentary
+    stamp tax is a duty on documents, netted against spending, not an annual
+    tax on wealth. Near-flat effective rate p_wealth on wealth (m_wealth
+    tiny), zero at zero wealth: about 0.2% a year with household wealth
+    about 2.2 times GDP in the steady state."""
+    from ogphl.targets import TARGETS
+
+    assert TARGETS["wealth tax/Y"][0] == pytest.approx(0.00485)
     assert packaged["h_wealth"][0] == 1.0
     assert packaged["m_wealth"][0] == pytest.approx(0.001)
-    assert 0.003 < packaged["p_wealth"][0] < 0.008
+    assert 0.001 < packaged["p_wealth"][0] < 0.004
 
 
 def test_zeta_k_is_level_validated_against_iip(packaged):

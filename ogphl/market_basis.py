@@ -17,7 +17,7 @@ scale) are not here: they are set by the tuning loop against the targets.
 import json
 from importlib.resources import files
 
-from ogphl import capital, pensions, transfers
+from ogphl import capital, informality, pensions, transfers
 from ogphl.targets import (
     EXTERNAL_DEBT_SHARE,
     MODEL_PER_MARKET_GDP,
@@ -154,6 +154,10 @@ def model_parameters(packaged=None):
         "infra_investment_leakage_rate": INFRA_LEAKAGE,
         "mean_income_data": round(GDP_PER_ADULT_2023 * MODEL_INCOME_TO_GDP),
         "retirement_age": [pensions.RETIREMENT_AGE_PARAMETER],
+        "mtry_params": informality.capital_mtry_params(),
+        "capital_income_tax_noncompliance_rate": (
+            informality.capital_noncompliance_rates()
+        ),
     }
     out.update(capital.model_parameters())
     # public capital is counted net of what never became capital, matching

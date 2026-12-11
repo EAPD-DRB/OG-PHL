@@ -55,12 +55,15 @@ TARGETS = {
         "VAT + excises + customs 7.39 (OECD 2023)",
     ),
     "wealth tax/Y": (
-        0.0135,
-        "OECD 'other taxes' residual (2023, 1.39) less estate and donor's "
-        "taxes (0.04, carried by tau_bq): recurrent real property tax "
-        "(LGUs, 0.39) and taxes on financial and capital transactions, "
-        "mainly documentary stamp tax (0.74), with other LGU property "
-        "levies; household wealth is the model's nearest base",
+        0.00485,
+        "taxes on property held, OECD Revenue Statistics Asia-Pacific, PHL "
+        "2023: recurrent property tax 0.392 (4100, LGUs), other LGU taxes "
+        "0.061, stock transaction tax 0.032 (4400); household wealth is the "
+        "model's nearest base. Not included: documentary stamp tax 0.738 "
+        "(6200, a duty on documents: loans, share issues, deeds, insurance) "
+        "and BIR miscellaneous taxes 0.121, 0.86% of GDP netted against "
+        "government spending (alpha_G is tuned to the primary balance), "
+        "since an annual tax on wealth would tax every peso saved",
     ),
     "r_gov": (
         0.0233,
