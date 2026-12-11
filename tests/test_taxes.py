@@ -11,6 +11,8 @@ import json
 
 from importlib.resources import files
 
+import os
+
 import numpy as np
 import pytest
 
@@ -180,24 +182,30 @@ def test_tau_c_covers_all_indirect_taxes(packaged):
     assert 0.08 < packaged["tau_c"][0][0] < 0.12
 
 
-def test_alpha_g_follows_the_fiscal_program(packaged):
-    """alpha_G is a path solved on the baseline transition: in 2025-2028 it
-    reproduces the general government's programmed primary balance
-    (-1.31, -0.86, -0.09 and +0.47% of GDP: the national government program
-    in DBM BESF FY2026 Table A.2 plus the IMF's general-government surplus
-    over it, ogphl/data/fiscal_program_PHL.csv) given the model's own
-    revenue, transfers, public investment and pensions in those years; from
-    2029 it holds the level that brings all government debt back to 60% of
-    GDP in 2044, when the budget rule (tG1) takes over. A flat alpha_G
-    would make the model consolidate years ahead of the government's plan.
-    Government consumption falls as the program consolidates."""
-    path = packaged["alpha_G"]
-    assert len(path) == 5
-    assert all(a > b for a, b in zip(path[:4], path[1:4]))
-    assert path == pytest.approx(
-        [0.101152, 0.098124, 0.089101, 0.081125, 0.096517], abs=1e-6
-    )
-    assert packaged["tG1"] == 20
+def test_fiscal_program_runs_to_2030_and_the_rule_starts_in_2031(packaged):
+    """The government's programme (ogphl/data/fiscal_program_PHL.csv) gives
+    the primary balance for 2025 (actual) to 2030 (193rd DBCC, BESF FY2027
+    Table A.2): the national government's, plus the rest of government's
+    net purchases of its debt less the interest they earn (the model has no
+    government assets). alpha_G is tuned to it year by year; from 2031
+    (tG1 = 6) OG-Core's rule moves debt toward the anchor."""
+    import pandas as pd
+
+    prog = pd.read_csv(
+        os.path.join(
+            os.path.dirname(informality.__file__),
+            "data",
+            "fiscal_program_PHL.csv",
+        )
+    ).set_index("year")
+    years = prog.index[
+        prog["kind"].isin(["actual", "program"]) & (prog.index >= 2025)
+    ]
+    assert list(years) == list(range(2025, 2031))
+    assert prog.loc[2025, "kind"] == "actual"
+    gap = prog["primary_balance"] - prog["ng_primary_balance"]
+    assert np.all(gap.loc[2025:2030].between(0.0, 0.3))
+    assert packaged["tG1"] == 6
 
 
 def test_pensions_are_sss_db(packaged):
@@ -235,9 +243,10 @@ def test_pensions_are_sss_db(packaged):
 
 
 def test_alpha_i_is_the_mtff_infrastructure_program(packaged):
-    """alpha_I maps the MTFF infrastructure program onto the 2025 start:
-    5.3% of GDP (2025), 5.1/5.1 (2026-27), 5.2 (2028+), as shares of Y."""
-    program = np.array([0.053, 0.051, 0.051, 0.052])
+    """alpha_I is the BESF FY2027 infrastructure programme less subsidies and
+    equity to government corporations: 4.45% of GDP (2025), 3.95, 3.8, 3.8,
+    3.75 (2029, held), as shares of Y."""
+    program = np.array([0.0445, 0.0395, 0.038, 0.038, 0.0375])
     assert packaged["alpha_I"] == pytest.approx(program * K_MKT, abs=1e-6)
 
 

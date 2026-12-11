@@ -112,7 +112,8 @@ def test_g_rm_without_gdp_growth_drifts_when_gdp_moves(params):
     params_old = Specifications()
     params_old.__dict__.update(params.__dict__)
     params_old.g_RM = flat_share_g_RM(params.g_y, params.g_n)
-    ratio = aggr.get_RM(Y, params_old, "TPI")[: params.tG1] / Y[: params.tG1]
+    params_old.tG1 = 20  # a window long enough for the drift to show
+    ratio = aggr.get_RM(Y, params_old, "TPI")[:20] / Y[:20]
     assert ratio.max() - ratio.min() > 0.01
 
 

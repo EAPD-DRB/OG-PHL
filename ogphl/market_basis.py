@@ -110,17 +110,35 @@ EXTERNAL_DEBT_RATE = 0.0244
 FRISCH = 0.25
 
 # Fiscal closure: government consumption adjusts from model year TG1 to move
-# market debt toward debt_ratio_ss, closing RHO_G of the gap a year. TG1 = 20
-# (2045) is a choice about how reforms are financed (debt for two decades,
-# then spending), not data: starting the rule when the programme data end
-# (2029) would raise spending as consolidation ends, since debt is then below
-# the anchor. RHO_G 0.1 is OG-Core's default (judgment).
-TG1 = 20
+# market debt toward debt_ratio_ss, closing RHO_G of the gap a year. TG1 = 6
+# (2031): the rule starts when the government's programme data end (2025-2030,
+# ogphl/data/fiscal_program_PHL.csv). On the programme, debt in 2030 is still
+# above the anchor, so the rule keeps consolidating, in line with the
+# government's 'below 60%' intent. RHO_G 0.1 is OG-Core's default (judgment).
+TG1 = 6
 RHO_G = 0.1
 
-# Public investment program, % of GDP 2025-2028 (DBM BESF FY2026 Table A.2,
-# infrastructure program disbursements)
-PUBLIC_INVESTMENT = [0.053, 0.051, 0.051, 0.052]
+# Public investment, % of GDP 2025-2029: the infrastructure programme of
+# DBM BESF FY2027 Table A.2 (memo), less subsidies and equity to government
+# corporations (outside general government and outside the public capital
+# stock), keeping the infrastructure transfers to local governments:
+# national infrastructure 3.62 + transfers to LGUs 0.86 = 4.45 in 2025
+# (an approximation: not all LGU 'development' transfers are fixed
+# investment). PSA general-government fixed investment would be the cleaner
+# source.
+PUBLIC_INVESTMENT = [0.0445, 0.0395, 0.038, 0.038, 0.0375]
+
+# General-government debt contracted abroad, share of GDP at market prices,
+# by year from end-2024: P5,120.9bn on 2024 GDP (BTr), then the national
+# government's external debt in BESF FY2027 Table D.3 (P5,591.6bn,
+# P6,536.5bn, P7,197.5bn at end-2025 to end-2027) over nominal GDP (DBCC,
+# NBM 158: P28,009.9bn, P30,454.7bn, P33,233.9bn); held after 2027.
+EXTERNAL_DEBT_PATH = [
+    EXTERNAL_DEBT_SHARE,
+    5_591_561 / 28_009_900,
+    6_536_471 / 30_454_700,
+    7_197_466 / 33_233_900,
+]
 
 # Personal remittances, BSP 2025 (BPM6), share of GDP
 REMITTANCES = 0.0812
@@ -134,7 +152,21 @@ REMITTANCES = 0.0812
 # premium at the starting debt, so it moves r_gov only as debt moves.
 PREMIUM_CURVATURE = 0.04
 PREMIUM_SLOPE_AT_ANCHOR = 0.03
-DEBT_ANCHOR = 0.60
+# The debt anchor, general government. The government's anchor is national
+# government debt below 60% of GDP (MTFF midterm update, 2025; its footnote
+# calls 60% a general-government threshold). In the model's consolidated
+# terms that is 60% less the national government's debt held inside
+# government (sinking fund 2.8, social security institutions 4.9) plus local
+# governments' debt (0.9): 53.2%. As the social security funds draw down
+# their reserves with ageing, the gap may narrow toward about 3 points (an
+# anchor of 56-57%): a sensitivity. The premium's slope is set at the same
+# point.
+DEBT_ANCHOR_NG = 0.60
+DEBT_ANCHOR = DEBT_ANCHOR_NG - (
+    capital.SINKING_FUND_HOLDINGS_2024
+    + capital.SOCIAL_SECURITY_HOLDINGS_2024
+    - capital.LGU_DEBT_2024
+)
 
 # Real interest rate on the government's domestic market debt, a path (data,
 # not a tuned dial). r_gov is the average effective rate on the whole stock.
@@ -262,9 +294,9 @@ def model_parameters(packaged=None):
         "alpha_I": [round(x * k, 6) for x in PUBLIC_INVESTMENT],
         "alpha_RM_1": round(REMITTANCES * k, 6),
         "alpha_RM_T": round(REMITTANCES * k, 6),
-        "alpha_D_ext": [round(EXTERNAL_DEBT_SHARE * k, 6)],
+        "alpha_D_ext": [round(x * k, 6) for x in EXTERNAL_DEBT_PATH],
         "initial_debt_ratio": round(DOMESTIC_DEBT_SHARE * k, 6),
-        "debt_ratio_ss": round((DEBT_ANCHOR - EXTERNAL_DEBT_SHARE) * k, 6),
+        "debt_ratio_ss": round((DEBT_ANCHOR - EXTERNAL_DEBT_PATH[-1]) * k, 6),
         "r_gov_DY2": round(PREMIUM_CURVATURE / k**2, 6),
         "r_gov_DY": round(premium_slope_coefficient() / k, 6),
         "r_gov_scale": [R_GOV_SCALE],

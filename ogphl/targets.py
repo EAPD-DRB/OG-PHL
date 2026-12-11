@@ -73,9 +73,11 @@ TARGETS = {
         "premium, real at the 3% target)",
     ),
     "D/Y": (
-        0.60,
-        "MTFF program anchor, all government debt: debt_ratio_ss (market) "
-        "plus alpha_D_ext (external)",
+        0.532,
+        "the government's anchor, national government debt below 60% of "
+        "GDP (MTFF), in consolidated general-government terms "
+        "(ogphl/market_basis.py DEBT_ANCHOR): debt_ratio_ss (market) plus "
+        "alpha_D_ext (external)",
     ),
     # Spending
     "TR/Y": (
@@ -91,7 +93,12 @@ TARGETS = {
         "separately; transfers to LGUs and enterprises are not household "
         "income",
     ),
-    "I_g/Y": (0.052, "alpha_I: public infrastructure program, MTFF/BESF"),
+    "I_g/Y": (
+        0.0375,
+        "alpha_I held at its last programme year, 2029 (BESF FY2027 "
+        "infrastructure programme less subsidies and equity to government "
+        "corporations; ogphl/market_basis.py PUBLIC_INVESTMENT)",
+    ),
     "pensions/Y": (
         0.0757,
         "old-age pensions paid in 2024, 1.58% of GDP (SSS retirement "
@@ -144,9 +151,10 @@ TRANSITION_TARGETS = {
         "zeta_K",
     ),
     "B/Y[2025]": (
-        1.937,
+        1.869,
         "initial_wealth_ratio construction: domestically owned private "
-        "capital plus resident-held market debt (ogphl/capital.py; anchor)",
+        "capital plus resident-held general-government market debt "
+        "(ogphl/capital.py; anchor)",
     ),
     "K/Y[2025]": (
         1.957,

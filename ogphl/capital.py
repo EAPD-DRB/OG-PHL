@@ -86,11 +86,32 @@ IIP_PRIVATE_DEBT_SECURITIES_2024 = 4.79
 PHP_PER_USD_END_2024 = 58.014
 GDP_2024 = 26_449_443.0  # PHP million, PSA OpenStat
 
-# Market (domestic) debt at end-2024 and non-residents' share of it (BTr
-# Debt Indicators, December 2025; BTr investor profile in ADB Asia Bond
-# Monitor, March 2026)
-DOMESTIC_DEBT_SHARE_2024 = 10_930_415 / 26_446_369
-NONRESIDENT_SHARE_OF_MARKET_DEBT = 0.042
+# Government debt is general government, consolidated, like the revenue
+# targets (OECD general government): OG-Core has one government and no
+# government assets, so debt one part of government holds on another is
+# netted out. General-government debt was 53.9% of GDP at end-2024 (FY2026
+# Fiscal Risks Statement, para 53): national-government gross debt 60.7%,
+# less 2.8 points the national government holds on itself (the Bureau of
+# the Treasury's sinking fund) and 4.9 points held by GSIS, SSS and
+# PhilHealth, plus local governments' debt (0.9, the residual). All of the
+# netting is peso market debt; external debt is unchanged.
+NG_DOMESTIC_DEBT_2024 = 10_930_415 / 26_446_369  # BTr, end-2024
+SINKING_FUND_HOLDINGS_2024 = 0.028
+SOCIAL_SECURITY_HOLDINGS_2024 = 0.049
+LGU_DEBT_2024 = 0.009
+DOMESTIC_DEBT_SHARE_2024 = (
+    NG_DOMESTIC_DEBT_2024
+    - SINKING_FUND_HOLDINGS_2024
+    - SOCIAL_SECURITY_HOLDINGS_2024
+    + LGU_DEBT_2024
+)
+# Non-residents held 4.2% of peso government securities at end-2024 (BTr
+# investor profile in ADB Asia Bond Monitor, March 2026), all outside the
+# netting above; as a share of general-government market debt:
+NONRESIDENT_HOLDINGS_2024 = 0.042 * NG_DOMESTIC_DEBT_2024
+NONRESIDENT_SHARE_OF_MARKET_DEBT = (
+    NONRESIDENT_HOLDINGS_2024 / DOMESTIC_DEBT_SHARE_2024
+)
 
 
 def total_capital_ratio():
@@ -158,6 +179,9 @@ def model_parameters():
         "inv_tax_credit": [[INVESTMENT_TAX_CREDIT]],
         "initial_Kg_ratio": round(
             public_capital_ratio() * MODEL_PER_MARKET_GDP, 6
+        ),
+        "initial_foreign_debt_ratio": round(
+            NONRESIDENT_SHARE_OF_MARKET_DEBT, 4
         ),
         "initial_wealth_ratio": round(
             initial_wealth_ratio() * MODEL_PER_MARKET_GDP, 6

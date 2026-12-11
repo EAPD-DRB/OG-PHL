@@ -35,13 +35,20 @@ def packaged():
 
 
 def test_external_debt_is_the_btr_external_stock(packaged):
-    """Debt contracted abroad is the BTr's external debt, 19.36% of GDP at
-    market prices, held at that level, converted to the model's Y."""
+    """Debt contracted abroad is the BTr's external debt: 19.36% of GDP at
+    market prices at end-2024, then BESF FY2027 Table D.3's projections to
+    end-2027 (21.7%), held after, converted to the model's Y."""
+    from ogphl import market_basis as mb
+
     assert EXTERNAL_DEBT_SHARE == pytest.approx(
         EXTERNAL_2024 / GDP_2024, abs=5e-5
     )
-    assert packaged["alpha_D_ext"] == pytest.approx(
-        [EXTERNAL_DEBT_SHARE * K_MKT], abs=1e-6
+    assert mb.EXTERNAL_DEBT_PATH[0] == EXTERNAL_DEBT_SHARE
+    assert mb.EXTERNAL_DEBT_PATH[-1] == pytest.approx(0.2166, abs=1e-4)
+    assert np.allclose(
+        packaged["alpha_D_ext"],
+        np.array(mb.EXTERNAL_DEBT_PATH) * K_MKT,
+        atol=1e-6,
     )
 
 
@@ -54,24 +61,30 @@ def test_external_rate_is_real_in_output_units(packaged):
 
 
 def test_initial_market_debt_is_domestic_debt(packaged):
-    """initial_debt_ratio is the domestic part of end-2024 debt; with the
-    external part, all debt starts at the 60.7% of GDP the BTr reports."""
-    domestic = DOMESTIC_2024 / GDP_2024
+    """initial_debt_ratio is the domestic part of end-2024 general-government
+    debt, consolidated: national-government peso debt (the BTr's 41.3% of
+    GDP) less what government holds on itself (sinking fund 2.8, social
+    security institutions 4.9) plus local governments' debt (0.9); with the
+    external part, all debt starts at the 53.9% of GDP the FY2026 Fiscal
+    Risks Statement reports (national government gross: 60.7%)."""
+    domestic = DOMESTIC_2024 / GDP_2024 - 0.028 - 0.049 + 0.009
     assert packaged["initial_debt_ratio"] == pytest.approx(
         domestic * K_MKT, abs=1e-5
     )
     total = (
         packaged["initial_debt_ratio"] + packaged["alpha_D_ext"][0]
     ) / K_MKT
-    assert total == pytest.approx(0.607, abs=1e-3)
+    assert total == pytest.approx(0.539, abs=1e-3)
 
 
 def test_long_run_anchor_is_all_debt(packaged):
-    """debt_ratio_ss is market debt: the 60% anchor on all debt less the
-    external debt. The debt premium is centred on the same 60%, where
-    OG-Core evaluates it (all government debt)."""
+    """debt_ratio_ss is market debt: the anchor on all debt (the
+    government's 60% for national-government debt, 53.2% consolidated) less
+    the external debt held after 2027; the premium's slope is set at the
+    same anchor."""
     anchor = TARGETS["D/Y"][0]
     total = packaged["debt_ratio_ss"] + packaged["alpha_D_ext"][-1]
+    assert anchor == pytest.approx(0.532)
     assert total == pytest.approx(anchor * K_MKT, abs=1e-5)
     # the premium's slope at the anchor is 3 basis points per point of debt
     # (market-price GDP), and its curvature 0.04
@@ -87,7 +100,14 @@ def test_foreign_share_of_market_debt_is_non_residents_peso_holdings(
     """Non-residents' share of peso government securities, 4.2% at
     end-2024 and 4.8% at end-2025; not the external debt's 20% of GDP,
     which an earlier version used."""
-    assert packaged["initial_foreign_debt_ratio"] == pytest.approx(0.042)
+    # 4.2% of national-government peso debt, as a share of the consolidated
+    # general-government market debt
+    assert packaged["initial_foreign_debt_ratio"] == pytest.approx(
+        0.042
+        * (DOMESTIC_2024 / GDP_2024)
+        / (packaged["initial_debt_ratio"] / K_MKT),
+        abs=1e-3,
+    )
     assert packaged["zeta_D"] == pytest.approx([0.048])
 
 
