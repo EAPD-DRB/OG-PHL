@@ -103,7 +103,7 @@ CHECKS_2025 = {
     ),
     "r_gov[2025]": (
         "Real interest rate on government debt",
-        0.040,
+        0.0402,
         "BESF FY2027, GDP deflator",
     ),
     "RM/Y[2025]": ("Personal remittances", 0.0812, "BSP 2025"),
@@ -123,7 +123,7 @@ ROWS_SS = {
     ),
     "D/Y": (
         "Government debt (anchor)",
-        "MTFF, general government",
+        "MTFF 60% (national government), consolidated",
         "debt_ratio_ss",
     ),
     "I_g/Y": ("Public investment", "BESF FY2027, 2029 held", "alpha_I"),
@@ -155,7 +155,10 @@ OUTCOMES_SS = [
 
 
 def pct(x, d=2):
-    return "" if x is None or not np.isfinite(x) else f"{100 * x:.{d}f}"
+    if x is None or not np.isfinite(x):
+        return ""
+    out = f"{100 * x:.{d}f}"
+    return out[1:] if out.startswith("-") and float(out) == 0 else out
 
 
 def write(name, text):
@@ -413,7 +416,56 @@ def main(out_dir):
         "payments_abroad.md",
         table(["Payments abroad, 2025", "% of GDP"], rows),
     )
-    # 8. the parameter table of the exogenous-parameters chapter
+    # 8. revenue by instrument: data, 2025 and the long run
+    revenue = [
+        ("Personal income tax", "PIT/Y", "TRAIN schedule x compliance"),
+        ("Social security contributions", "payroll/Y", "tau_payroll"),
+        (
+            "Corporate income tax (2.90) + income taxes not allocable (0.30)",
+            "CIT/Y",
+            "cit_rate x collections factor",
+        ),
+        (
+            "Taxes on goods and services (VAT, excises, customs)",
+            "cons tax/Y",
+            "tau_c",
+        ),
+        ("Taxes on property held", "wealth tax/Y", "wealth tax p_wealth"),
+        ("Estate and donor's taxes", "bequest tax/Y", "tau_bq"),
+    ]
+    rows, tot = [], [0.0, 0.0, 0.0]
+    for name, k, inst in revenue:
+        data = TRANSITION_TARGETS[k + "[2025]"][0]
+        vals = (data, m25[k + "[2025]"], mss[k])
+        tot = [a + b for a, b in zip(tot, vals)]
+        d = 3 if data < 0.01 else 2
+        rows.append(
+            (name, pct(data, d), inst, pct(vals[1], d), pct(vals[2], d))
+        )
+    rows.append(
+        (
+            "**Total**",
+            f"**{pct(tot[0])}**",
+            "",
+            f"**{pct(tot[1])}**",
+            f"**{pct(tot[2])}**",
+        )
+    )
+    write(
+        "revenue.md",
+        table(
+            [
+                "Revenue line, % of GDP",
+                "Data, 2023",
+                "Model instrument",
+                "Model, 2025",
+                "Model, long run",
+            ],
+            rows,
+        ),
+    )
+
+    # 9. the parameter table of the exogenous-parameters chapter
     import ogcore.parameter_tables as pt
     from ogcore.parameters import Specifications
 
@@ -421,10 +473,14 @@ def main(out_dir):
     spec.update_specifications(packaged)
     tab = pt.param_table(spec, table_format="md", path=None)
     if not isinstance(tab, str):
-        tab = table(
-            [str(c) for c in tab.columns],
-            [[str(v) for v in row] for row in tab.itertuples(index=False)],
-        )
+        # solver seeds are not calibrated parameters
+        rows = [
+            [str(v) for v in row]
+            for row in tab.itertuples(index=False)
+            if "initial\\_guess" not in str(row[0])
+            and "initial_guess" not in str(row[0])
+        ]
+        tab = table([str(c) for c in tab.columns], rows)
     write("param_table.md", tab)
     print(f"wrote {len(os.listdir(OUT))} tables to {OUT}")
 

@@ -44,7 +44,7 @@ LFS_SHAPE_PATH = os.path.join(
 YOUTH_SHIFT_YEARS = 2
 YOUTH_SHIFT_AGES = (25, 28)
 # ages over which the fit is judged; beyond 80 the survey's samples are
-# small and hours are 1-3 a week
+# small and hours fall below 5 a week
 FIT_AGES = (20, 80)
 DEFAULT_MAX_ITER = 40
 DEFAULT_TOL = 0.02

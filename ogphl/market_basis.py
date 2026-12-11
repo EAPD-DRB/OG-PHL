@@ -10,7 +10,7 @@ consumption-tax share, which sets the factor, moves every converted
 parameter together. ``tests/test_market_basis.py`` checks the packaged JSON
 against ``model_parameters()``; ``python -m ogphl.market_basis`` writes them.
 
-Tuned dials (alpha_G, r_gov_shift, tax rates, beta, zeta_K, the pension
+Tuned dials (alpha_G, tax rates, beta, zeta_K, the pension
 scale) are not here: they are set by the tuning loop against the targets.
 """
 
@@ -58,9 +58,10 @@ URBAN_LAND_RENT = 0.020
 RESOURCE_RENT = 0.0043
 RENT_SHARE = FARM_LAND_RENT + URBAN_LAND_RENT + RESOURCE_RENT
 # Pure profits from market power: Philippine listed-firm markups of 1.50
-# (De Loecker and Eeckhout 2021) to 1.58-1.70 (Lizares and Bautista 2025),
-# scaled from Barkai's (2020) US profit share of corporate value added and
-# applied to the corporate part of the economy: about 5% of GDP, range 2-10.
+# (De Loecker and Eeckhout 2018, NBER WP 24768) to 1.58-1.70 (Lizares and
+# Bautista 2025), scaled from Barkai's (2020) US profit share of corporate
+# value added and applied to the corporate part of the economy: about 5% of
+# GDP, range 2-10.
 PROFIT_SHARE = 0.05
 # Public capital's output share (gamma_g), carved out of the reproducible
 # capital share: OG-Core passes public capital's product to the owners of
@@ -79,7 +80,7 @@ PUBLIC_CAPITAL_OUTPUT_SHARE = 0.12
 # Philippines by the IMF's Public Investment Management Assessment (mission
 # August 2018, published 2019): 66% efficient against the best emerging
 # markets by the IMF's efficiency method (34% lost), and a 23% gap by
-# perceived infrastructure quality. Midpoint 0.28.
+# perceived infrastructure quality. About the midpoint (28.5%): 0.28.
 INFRA_LEAKAGE = 0.28
 
 # World interest rate: the expected real return, after Philippine business
@@ -147,11 +148,9 @@ TG1 = len(fiscal_path())
 # Public investment, % of GDP 2025-2029: the infrastructure programme of
 # DBM BESF FY2027 Table A.2 (memo), less subsidies and equity to government
 # corporations (outside general government and outside the public capital
-# stock), keeping the infrastructure transfers to local governments:
-# national infrastructure 3.62 + transfers to LGUs 0.86 = 4.45 in 2025
-# (an approximation: not all LGU 'development' transfers are fixed
-# investment). PSA general-government fixed investment would be the cleaner
-# source.
+# stock), keeping the infrastructure transfers to local governments: 4.45%
+# of GDP in 2025 (an approximation: not all LGU 'development' transfers are
+# fixed investment).
 PUBLIC_INVESTMENT = [0.0445, 0.0395, 0.038, 0.038, 0.0375]
 
 # General-government debt contracted abroad, share of GDP at market prices,
@@ -170,7 +169,7 @@ EXTERNAL_DEBT_PATH = [
 REMITTANCES = 0.0812
 
 # Debt premium on r_gov: a d + b d^2 with d all government debt as a share
-# of market-price GDP. Its slope at the 60% anchor is 3 basis points per point
+# of market-price GDP. Its slope at the anchor is 3 basis points per point
 # of debt (Jaramillo and Weber 2012, IMF WP/12/198: about 4 bp on local
 # 10-year yields, 6 bp when global risk aversion is high; set lower because
 # OG-Core reprices the whole debt stock at once, while the evidence is on
@@ -217,7 +216,7 @@ DEBT_ANCHOR = DEBT_ANCHOR_NG - (
 # in 2027) within about 0.1 point. Real: 4.0% (2025), 0.7% (2026), 2.3%
 # (2027), 2.9% (2028), about 2.7% in the long run, the same as the 2010-25
 # historical mean against the deflator (2.8%) and new-issue rates (2.8%).
-# Sensitivities: premium +-0.5 point (2.4-3.3% long run), the bill range's
+# Sensitivities: premium +-0.5 point (2.2-3.2% long run), the bill range's
 # upper end (+0.3-0.45), 2026 deflator at mid-range growth (1.2% real).
 R_GOV_NOMINAL_2025 = 0.0551
 R_GOV_ROLLOVER = 0.22

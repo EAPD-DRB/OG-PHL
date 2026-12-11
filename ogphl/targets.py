@@ -38,10 +38,11 @@ MODEL_PER_MARKET_GDP = 1 / (1 - CONS_TAX_SHARE)
 
 # National Government debt contracted abroad (foreign loans and bonds issued
 # abroad), share of GDP at market prices, end-2024: P5,120.9bn on 2024 GDP of
-# P26,446.4bn (BTr Debt Indicators, December 2025). It is OG-Core's
-# alpha_D_ext (times MODEL_PER_MARKET_GDP), held at this level; the debt
-# targets below are all government debt, market plus external, so the
-# market-debt parameters are the totals less this share.
+# P26,446.4bn (BTr Debt Indicators, December 2025). OG-Core's alpha_D_ext
+# (times MODEL_PER_MARKET_GDP) starts from this level and follows the
+# budget's projections (market_basis.EXTERNAL_DEBT_PATH); the debt targets
+# below are all government debt, market plus external, so the market-debt
+# parameters are the totals less external debt.
 EXTERNAL_DEBT_SHARE = 0.193633
 
 # moment: (target, source)

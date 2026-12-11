@@ -1,0 +1,95 @@
+| Symbol | Description | Value |
+|---|---|---|
+| $\theta$ | Frisch elasticity of labor supply | 0.250 |
+| $g_{y,ann,t}$ | Annual growth rate of labor augmenting technological change | 0.031 |
+| $S$ | Maximum periods in economically active individual life | 80 |
+| $J$ | Number of lifetime income groups | 7 |
+| $T$ | Number of periods to steady-state | 320 |
+| $M$ | Number of different production industries | 1 |
+| $I$ | Number of different consumption goods | 1 |
+| $\lambda_{j}$ | Lifetime income group percentages | Too large to report here, see default parameters JSON |
+| $e_{j,s,t}$ | Deterministic ability process | Too large to report here, see default parameters JSON |
+| $\beta_{j,ann}$ | Annual rate of time preference for households | [0.965...0.965] |
+| $\sigma$ | Coefficient of constant relative risk aversion | 1.500 |
+| $\alpha_i$ | Share parameters for each good in the composite consumption good | [1.000...1.000] |
+| $c_{min,i}$ | Minimum consumption levels for each good in the composite consumption good | [0.000...0.000] |
+| $\gamma_m$ | Capital share of income by industry | [0.299...0.299] |
+| $\gamma_{g,m}$ | Public capital's share of output in firm production function by industry | [0.120...0.120] |
+| $\varepsilon_m$ | Elasticity of substitution between capital and labor by industry | [1.000...1.000] |
+| $\Pi^I$ | Input-output matrix | Too large to report here, see default parameters JSON |
+| $s_C, s_G, s_{Ig}, s_K$ | Import content of final demand | [0.000...0.000] |
+| $x_m$ | Composition of exports by industry | [1.000...1.000] |
+| $X^{fix}_{m,t}$ | Exports set outside the balance of payments | Too large to report here, see default parameters JSON |
+| $Z_{m,t}$ | Total factor productivity by industry | Too large to report here, see default parameters JSON |
+| $\delta_{M,ann}$ | Annual rate of economic depreciation of capital | 0.052 |
+| $\delta_{g,ann}$ | Annual rate of economic depreciation of public capital | 0.021 |
+| $\tilde{l}$ | Maximum hours of labor supply | 1.000 |
+| $r^*_t$ | Exogenous annual world interest rate | [0.045...0.045] |
+| $D_{f,0}$ | Share of government debt held by foreigners in initial period | 0.050 |
+| $\zeta_{D,t}$ | Share of new debt issues purchased by foreigners | [0.048...0.048] |
+| $\zeta_{K,t}$ | Share of excess capital demand satisfied by foreigners | [0.154...0.154] |
+| $T_{G1}$ | Model period in which budget closure rule starts | 11 |
+| $T_{G2}$ | Model period in which budget closure rule ends | 256 |
+| $\alpha^{T}_{t}$ | Transfers as a share of GDP | [0.017...0.021] |
+| $\alpha^{G}_{t}$ | Government spending as a share of GDP | [0.127...0.112] |
+| $\alpha^{I}_{t}$ | Exogenous fraction of GDP for infrastructure investment | [0.048...0.040] |
+| $\phi_g$ | Infrastructure investment leakage rate | 0.280 |
+| $\alpha^{BS}_{T,t}$ | Proportional adjustment to government transfers relative to baseline amount when baseline_spending is True | [1.000...1.000] |
+| $\alpha^{BS}_{G,t}$ | Proportional adjustment to government consumption expenditures relative to baseline amount when baseline_spending is True | [1.000...1.000] |
+| $\alpha^{BS}_{I,t}$ | Proportional adjustment to infrastructure spending relative to baseline amount when baseline_spending is True | [1.000...1.000] |
+| $\alpha^{BS}_{FA,t}$ | Proportional adjustment to foreign aid relative to baseline amount when baseline_spending is True | [1.000...1.000] |
+| $\rho_{G}$ | Budget closure rule smoothing parameter | 0.100 |
+| $\alpha_{FA,t}$ | Foreign aid as a share of GDP | [0.000...0.000] |
+| $\alpha_{D,ext,t}$ | Government debt contracted abroad as a share of GDP | [0.209...0.234] |
+| $r_{ext,t}$ | Real interest rate on external (D_ext) debt | [0.024...0.024] |
+| $\alpha_{RM,1}$ | Remittances as a share of GDP in initial period | 0.088 |
+| $\alpha_{RM,T}$ | Remittances as a share of GDP in long run | 0.088 |
+| $g_{RM,t}$ | Growth rate of remittances in initial periods | [0.051...0.022] |
+| $\bar{\alpha}_{D}$ | Steady-state Debt-to-GDP ratio | 0.341 |
+| $\Gamma_{1}$ | Initial period household wealth distribution | Too large to report here, see default parameters JSON |
+| $\alpha_{B,1}$ | Initial period wealth-to-GDP ratio | 2.018 |
+| $\alpha_{D,0}$ | Initial period Debt-to-GDP ratio | 0.373 |
+| $\tau_{d,t}$ | Scale parameter in government interest rate wedge | [0.000...0.000] |
+| $\mu_{d,t}$ | Shift parameter in government interest rate wedge | [-0.035...-0.022] |
+| $\underline{r}_{gov}$ | Floor on the government interest rate | 0.00E+00 |
+| $\tau^{c}_{t,s,j}$ | Consumption tax rates | Too large to report here, see default parameters JSON |
+| $H$ | Coefficient on linear term in wealth tax function | [1.000...1.000] |
+| $M$ | Constant in wealth tax function | [0.001...0.001] |
+| $P$ | Coefficient on level term in wealth tax function | [0.003...0.003] |
+| $\tau^{BQ}_{t}$ | Bequest (estate) tax rate | [0.009...0.009] |
+| $\tau^{p}_{j,s,t}$ | Payroll tax rate | Too large to report here, see default parameters JSON |
+| $\chi^{b}_{j}$ | Utility of bequests level parameters | [4.800...4.800] |
+| $\chi^{n}_{s,t}$ | Disutility of labor level parameters | Too large to report here, see default parameters JSON |
+| $\eta_{j,s,t}$ | Distribution of transfers | Too large to report here, see default parameters JSON |
+| $\eta_{RM,j,s,t}$ | Distribution of remittances | Too large to report here, see default parameters JSON |
+| $\phi_{FT,j,s,t}$ | Net family transfers | Too large to report here, see default parameters JSON |
+| $\zeta_{j,s,t}$ | Distribution of bequests | Too large to report here, see default parameters JSON |
+| $\texttt{use_zeta}$ | Whether to distribute bequests between lifetime income groups | 0.00E+00 |
+| $\texttt{analytical_mtrs}$ | Whether use analytical MTRs or estimate MTRs | 0.00E+00 |
+| $\texttt{age_specific}$ | Whether use age-specific tax functions | 1.000 |
+| $R$ | Retirement age | [61.000...61.000] |
+| $\texttt{avg_earn_num_years}$ | Number of years over which compute average earnings for pension benefit | Too large to report here, see default parameters JSON |
+| $\texttt{AIME_bkt_1}$ | First AIME bracket threshold | 749.000 |
+| $\texttt{AIME_bkt_2}$ | Second AIME bracket threshold | 4517.000 |
+| $\texttt{PIA_rate_bkt_1}$ | First AIME bracket PIA rate | 0.00E+00 |
+| $\texttt{PIA_rate_bkt_2}$ | Second AIME bracket PIA rate | 0.00E+00 |
+| $\texttt{PIA_rate_bkt_3}$ | Third AIME bracket PIA rate | 0.00E+00 |
+| $\texttt{PIA_maxpayment}$ | Maximum PIA payment | 0.00E+00 |
+| $\texttt{PIA_minpayment}$ | Minimum PIA payment | 0.00E+00 |
+| $\theta_{adj,t}$ | Adjustment to replacement rate | Too large to report here, see default parameters JSON |
+| $\texttt{budget_balance}$ | Whether have a balanced budget in each period | 0.00E+00 |
+| $\texttt{baseline_spending}$ | Whether level of spending constant between the baseline and reform runs | 0.00E+00 |
+| $\texttt{baseline_theta}$ | Flag for use in reform simulations to keep Social Security system replacement rate constant between baseline and reform runs | 0.00E+00 |
+| $\texttt{use_sparse_FOC_jac}$ | Use a banded finite-difference Jacobian in the household solver | 1.000 |
+| $\texttt{start_year}$ | Initial year | 2025 |
+| $\texttt{tax_func_type}$ | Functional form used for income tax functions | GS |
+| $\xi$ | Dampening parameter for TPI | 0.200 |
+| $\texttt{maxiter}$ | Maximum number of iterations for TPI | 250 |
+| $\texttt{mindist_SS}$ | SS solution tolerance | 1.00E-09 |
+| $\texttt{mindist_TPI}$ | TPI solution tolerance | 1.00E-05 |
+| $\omega_{s,t}$ | Population by age over time | Too large to report here, see default parameters JSON |
+| $\bar{\omega}_s$ | Steady-state population distribution | Too large to report here, see default parameters JSON |
+| $g_{n,t}$ | Population growth rate over the time path | [0.019...-0.009] |
+| $\bar{g}_n$ | Population growth rate in the steady-state | -9.10E-03 |
+| $i_{s,t}$ | Immigration rates by age | Too large to report here, see default parameters JSON |
+| $\rho_{s,t}$ | Mortality rates by age | Too large to report here, see default parameters JSON |

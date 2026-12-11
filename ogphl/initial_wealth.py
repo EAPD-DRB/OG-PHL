@@ -22,16 +22,16 @@ writes the matrix into the packaged parameters.
 
 That NTA shape is only the starting point; the packaged matrix is the shape
 after the burn-in steps below (three in the current calibration, which moved it
-little: people 65-74 still start at about 3.8 times the adult mean). NTA
+little: people 65-74 still start at about 3.87 times the adult mean). NTA
 credits household asset income to the household head, so it overstates the
-wealth of older people (those 65+ start at 3.9 times the adult mean, against at
-most about 1.7 in the BSP Consumer Finance Survey 2021, even with all wealth
-credited to heads). The calibrated distribution is reached by a damped burn-in,
-as in OG-ETH: each tuning round with a transition (``examples/tune_ss.py
---tpi``) moves the shape ``BURN_IN_STEP`` of the way toward the wealth
-households choose in the first period (``burn_in_dist``), for ages below
-``BURN_IN_MAX_AGE``; the oldest ages keep their shape, joined to continue from
-the last life-cycle age (``join_oldest``).
+wealth of older people (those 65+ start at 3.6 times the adult mean, 65-74 at
+3.9, against at most about 1.7 for 65+ in the BSP Consumer Finance Survey 2021,
+even with all wealth credited to heads). The calibrated distribution is reached
+by a damped burn-in, as in OG-ETH: each tuning round with a transition
+(``examples/tune_ss.py --tpi``) moves the shape ``BURN_IN_STEP`` of the way
+toward the wealth households choose in the first period (``burn_in_dist``), for
+ages below ``BURN_IN_MAX_AGE``; the oldest ages keep their shape, joined to
+continue from the last life-cycle age (``join_oldest``).
 """
 
 import csv

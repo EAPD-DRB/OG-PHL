@@ -145,8 +145,8 @@ def demographics(p):
                 label=str(yr),
             )
         ax.set_xlim(10, 55)
-        ax.set_xlabel("Age of mother")
-        ax.set_ylabel("Births per woman per year (UN, all groups)")
+        ax.set_xlabel("Age")
+        ax.set_ylabel("Births per person per year (both sexes)")
         ax.legend(frameon=False, fontsize=8)
         tidy(ax)
         save(fig, "fert_rates.png")

@@ -13,11 +13,11 @@ kernelspec:
 (Chap_Demog)=
 # Demographics
 
-Demographics are a key component of the macroeconmic model. {cite}`Nishiyama:2015` and {cite}`DeBackerEtAl:2019` have recently shown that demographic dynamics are likely the biggest influence on macroeconomic time series, exhibiting more influence than fiscal variables or household preference parameters.
+Demographics are a key component of the macroeconomic model. {cite}`Nishiyama:2015` and {cite}`DeBackerEtAl:2019` have shown that demographic dynamics are likely the biggest influence on macroeconomic time series, exhibiting more influence than fiscal variables or household preference parameters.
 
-In this chapter, we characterize the equations and parameters that govern the transition dynamics of the population distribution by age. In `OG-PHL`, we take the approach of taking mortality rates and fertility rates from outside estimates. But we estimate our immigration rates as residuals using the mortality rates, fertility rates, and at least two consecutive periods of population distribution data. This approach makes sense if one is modeling a country in which one is not confident in the immigration rate data. If the country has good immigration data, then the immigration residual approach we describe below can be skipped.
+In this chapter, we characterize the equations and parameters that govern the transition dynamics of the population distribution by age. In `OG-PHL`, we take the approach of taking mortality rates and fertility rates from outside estimates. But we estimate our immigration rates as residuals using the mortality rates, fertility rates, and at least two consecutive periods of population distribution data. The UN publishes no immigration rates by age, and the residual makes the population path consistent with the UN's own population projections.
 
-We define $\omega_{s,t}$ as the number of households of age $s$ alive at time $t$. A measure $\omega_{1,t}$ of households is born in each period $t$ and live for up to $E+S$ periods, with $S\geq 4$.[^calibage_note] Households are termed "youth", and do not participate in market activity during ages $1\leq s\leq E$. The households enter the workforce and economy in period $E+1$ and remain in the workforce until they unexpectedly die or live until age $s=E+S$. We model the population with households age $s\leq E$ outside of the workforce and economy in order most closely match the empirical population dynamics.
+We define $\omega_{s,t}$ as the number of households of age $s$ alive at time $t$. A measure $\omega_{1,t}$ of households is born in each period $t$ and live for up to $E+S$ periods, with $S\geq 4$.[^calibage_note] Households are termed "youth", and do not participate in market activity during ages $1\leq s\leq E$. The households enter the workforce and economy in period $E+1$ and remain in the workforce until they unexpectedly die or live until age $s=E+S$. We model the population with households age $s\leq E$ outside of the workforce and economy in order to most closely match the empirical population dynamics.
 
 The population of agents of each age in each period $\omega_{s,t}$ evolves according to the following function,
 ```{math}
@@ -53,118 +53,38 @@ We discuss the approach to estimating fertility rates $f_{s,t}$, mortality rates
 (SecDemogFert)=
 ## Fertility rates
 
-   Our data for Philippines fertility rates by age come from United Nations fertility rate data for a country for some range of years (at least one year) and by age. The `country_id=608` is for the Philippines. These data come from the United Nations Data Portal API for UN population data (see https://population.un.org/dataportal/about/dataapi). The UN variable code for Population by 1-year age groups and sex is "47" and that for Fertility rates by age of mother (1-year) is "68".
+Fertility, mortality and population by age come from the United Nations World Population Prospects through OG-Core's `ogcore.demographics` (country code 608; variables 47 for population, 68 for fertility and 80 for mortality), read from the UN Data Portal API or, without a token, from the EAPD-DRB [Population-Data](https://github.com/EAPD-DRB/Population-Data) archive.[^un_data_portal] The rates are read for every year from 2023 to 2098 and held at their 2098 values after, so the projections, not one year's rates, set the long-run population. The packaged parameters are the offline baseline; `python -m ogphl.update_baseline_demographics` rebuilds them, together with what depends on the population (earnings ability, the remittance and transfer allocations and the remittance growth path).
 
-  {numref}`Figure %s <FigFertRatesPHL>` was created using the [`ogcore.demographics.get_fert()`](https://github.com/PSLmodels/OG-Core/blob/master/ogcore/demographics.py#L146) function, which downloaded the data from the United National Data Portal API and plotted it in Python.[^un_data_portal]
-
-  ```{code-cell} ipython3
-  :tags: ["hide-input", "remove-output"]
-  import os
-  import ogcore.demographics as demog
-  plot_path = os.path.join(os.path.abspath(''), 'images')
-
-  fert_rates, fig = demog.get_fert(
-      totpers=100,
-      min_age=0,
-      max_age=99,
-      country_id="608",
-      start_year=YEAR_TO_PLOT,
-      end_year=YEAR_TO_PLOT,
-      graph=True,
-      plot_path=None,
-      download_path=None,
-  )
-  plt.savefig(os.path.join(plot_path, "fert_rates.png"), dpi=300)
-  plt.show()
-  ```
-
-  ```{figure} ./images/fert_rates.png
-  ---
-  height: 400px
-  name: FigFertRatesPHL
-  ---
-  Philippines fertility rates by age $\left(f_s\right)$ for $E+S=100$: year 2023
-  ```
-
-  The fertility rates in the UN data are births per 1,000 women of age-$s$. We adjust the units of those rates to represent the number of births per total population of both men and women of age-$s$.
-
+```{figure} ./images/fert_rates.png
+---
+height: 400px
+name: FigFertRatesPHL
+---
+UN fertility rates by age for the calendar years 2025, 2050 and 2075, in OG-Core's units: births per person of both sexes (half the rate per woman), before they are spread across lifetime-income groups (below). Drawn by `docs/create_doc_figures.py`.
+```
 
 (SecDemogMort)=
 ## Mortality rates
 
-  The mortality rates in our model $\rho_{s,t}$ are a one-period hazard rate and represent the probability of dying within one year, given that an household is alive at the beginning of the period in which they are age-$s$. These data come from the United Nations Population Data Portal API for UN population data (see https://population.un.org/dataportal/about/dataapi). The model uses neonatal mortality rates (deaths per 1,000 live births, divided by 1,000) for the infant mortality rate from World Bank World Development Indicators, available at https://data.worldbank.org/indicator/SH.DYN.NMRT
+The mortality rates $\rho_{s,t}$ are one-year hazard rates: the probability of dying within the year for someone alive at its start at age $s$, from the UN's both-sexes series, with infant mortality from the UN's rate at age 0. The maximum age is 100, where the rate is set to one. Rates vary by year to 2098 and by lifetime-income group (below).
 
-  The mortality rates are a population-weighted average of the male and female mortality rates by one-year age increments reported by United Nations. The maximum age in years in our model is truncated to 100-years old. In addition, we constrain the mortality rate to be 1.0 or 100 percent at the maximum age of 100.
-
-  ```{code-cell} ipython3
-  :tags: ["hide-input", "remove-output"]
-
-  import matplotlib.pyplot as plt
-  import os
-  import ogcore.demographics as demog
-
-  plot_path = os.path.join(os.path.abspath(''), 'images')
-  mort_rates, _, fig = demog.get_mort(
-      totpers=100,
-      min_age=0,
-      max_age=99,
-      country_id="608",
-      start_year=YEAR_TO_PLOT,
-      end_year=YEAR_TO_PLOT,
-      graph=True,
-      plot_path=None,
-      download_path=None,
-  )
-  plt.xlabel(r"Age ($s$)")
-  plt.ylabel(r"Mortality rate ($\rho_s$)")
-  plt.savefig(os.path.join(plot_path, "mort_rates.png"), dpi=300)
-  plt.show()
-  ```
-
-  ```{figure} ./images/mort_rates.png
-  ---
-  height: 400px
-  name: FigMortRatesPHL
-  ---
-  Philippines mortality rates by age $\left(\rho_{s,t}\right)$ for $E+S=100$: year 2023
-  ```
-
+```{figure} ./images/mort_rates.png
+---
+height: 400px
+name: FigMortRatesPHL
+---
+Mortality rates by age (log scale) for the lowest income group, the average across lifetime-income groups (weighted by group size) and the top 1%, in 2025 and in the long run, from the packaged parameters. Drawn by `docs/create_doc_figures.py`.
+```
 
 (SecDemogImm)=
 ## Immigration rates
 
-  Because of the difficulty in getting accurate immigration rate data by age, we estimate the immigration rates by age in our model $i_s$ as the average residual that reconciles the current-period population distribution with next period's population distribution given fertility rates $f_s$ and mortality rates $\rho_{s,t}$. Solving equations {eq}`EqPopLawofmotion` for the immigration rate $i_s$ gives the following characterization of the immigration rates in given population levels in any two consecutive periods $\omega_{s,t}$ and $\omega_{s,t+1}$ and the fertility rates $f_s$ and mortality rates $\rho_{s,t}$.
+  Because of the difficulty in getting accurate immigration rate data by age, we estimate the immigration rates by age in our model $i_s$ as the residual that reconciles the current-period population distribution with next period's population distribution given fertility rates $f_s$ and mortality rates $\rho_{s,t}$. Solving equations {eq}`EqPopLawofmotion` for the immigration rate $i_s$ gives the following characterization of the immigration rates in given population levels in any two consecutive periods $\omega_{s,t}$ and $\omega_{s,t+1}$ and the fertility rates $f_s$ and mortality rates $\rho_{s,t}$.
 
   ```{math}
   :label: EqPopImmRates
       i_{1,t} &= \frac{\omega_{1,t+1} - (1 - \rho_{0,t})\sum_{s=1}^{E+S}f_{s,t}\omega_{s,t}}{\omega_{1,t}}\quad\forall t \\
-      i_{s+1,t+1} &= \frac{\omega_{s+1,t+1} - (1 - \rho_{s,t})\omega_{s,t}}{\omega_{s+1,t}}\qquad\qquad\forall t\quad\text{and}\quad 1\leq s \leq E+S-1
-  ```
-
-  ```{code-cell} ipython3
-  :tags: ["hide-input", "remove-output"]
-  import os
-  import matplotlib.pyplot as plt
-  import ogcore.demographics as demog
-  plot_path = os.path.join(os.path.abspath(''), 'images')
-
-  imm_rates, fig = demog.get_imm_rates(
-      totpers=100,
-      min_age=0,
-      max_age=99,
-      fert_rates=None,
-      mort_rates=None,
-      infmort_rates=None,
-      pop_dist=None,
-      country_id="608",
-      start_year=YEAR_TO_PLOT,
-      end_year=YEAR_TO_PLOT + 50,
-      graph=True,
-      plot_path=None,
-      download_path=None,
-  )
-  plt.savefig(os.path.join(plot_path, "imm_rates.png"), dpi=300)
-  plt.show()
+      i_{s+1,t} &= \frac{\omega_{s+1,t+1} - (1 - \rho_{s,t})\omega_{s,t}}{\omega_{s+1,t}}\qquad\qquad\forall t\quad\text{and}\quad 1\leq s \leq E+S-1
   ```
 
   ```{figure} ./images/imm_rates.png
@@ -172,26 +92,25 @@ We discuss the approach to estimating fertility rates $f_{s,t}$, mortality rates
   height: 400px
   name: FigImmRatesPHL
   ---
-  Philippines immigration rates by age $\left(i_s\right)$ for $E+S=100$: year 2023
+  Net immigration rates by age in 2025, 2050 and 2075, averaged across income groups, from the packaged parameters. Drawn by `docs/create_doc_figures.py`.
   ```
 
-  We calculate our immigration rates for the consecutive-year-periods of population distribution data 2022 and 2023. The immigration rates $i_{s,t}$ that we use in our model are the the residuals described in {eq}`EqPopImmRates` implied by these two consecutive periods. {numref}`Figure %s <FigImmRatesPHL>` shows the estimated immigration rates for $E+S=100$ and given the fertility rates from Section {ref}`SecDemogFert` and the mortality rates from Section {ref}`SecDemogMort`.
+  The immigration rates are the residuals of {eq}`EqPopImmRates` for each year of UN data, 2023 to 2098, held after. They absorb whatever the UN's population, fertility and mortality series do not reconcile, not only migration: at the oldest ages they rise steeply (23% at 99 in 2025, 15% in 2075), where the UN's population counts are larger than its mortality rates imply. At working ages they are small and slightly negative.
 
-  At the end of Section {ref}`SecDemogPopSSTP`, we describe a small adjustment that we make to the immigration rates after a certain number of periods in order to make computation of the transition path equilibrium of the model compute more robustly.
-
-(SecDemogPopSSTP)=
+(SecDemogGradients)=
 ## Differences across lifetime-income groups
 
-Since OG-Core 0.18, fertility and mortality can differ across the model's lifetime-income groups, and `OG-PHL` uses that: poorer Filipino households have more children and higher mortality at every age, and leaving that out would overstate how long low-income households live and understate how many children they have. The gradients come from the EAPD-DRB [Demographic-Gradients](https://github.com/EAPD-DRB/Demographic-Gradients) library, following the route its Philippines page recommends. A tilt is the change in the log rate from the bottom to the top of the wealth distribution. OG-Core reads a log-odds slope per centered percentile point, so each tilt is passed as $\text{tilt}/(100\,(1-p))$, with $p$ OG-Core's own rate at that age: the division by 100 converts wealth rank to percentile points, and the division by $1-p$ converts the library's log-rate slope to the log-odds slope OG-Core reads (without it fertility gradients come out 3–7% too flat). This is the library's conversion rule, checked against OG-Core 0.24.1.
+OG-Core lets fertility and mortality differ across the model's lifetime-income groups, and `OG-PHL` uses that: poorer Filipino households have more children and higher mortality at every age up to 75, and leaving that out would overstate how long low-income households live and understate how many children they have. The gradients follow the EAPD-DRB [Demographic-Gradients](https://github.com/EAPD-DRB/Demographic-Gradients) library's calibration guide (`ogphl/demographic_gradients.py`). A gradient is the slope of the log rate on wealth rank from 0 to 1. OG-Core reads a log-odds slope per centered percentile point, so each gradient is passed as $\text{gradient}/(100\,(1-p))$, with $p$ OG-Core's own rate at that age and year; without the division by $1-p$, fertility gradients come out 3–7% too flat.
 
-- **Fertility and infant mortality** use the Philippines' own measurements, the DHS 2022 wealth-quintile tilts: fertility $-0.99$ (3.1 children per woman in the poorest quintile against 1.4 in the richest) and infant mortality $-1.60$ (24 against 6 deaths per 1,000). Fertility goes in by age, because the rich-poor gap is mostly one of timing: poorer women have children earlier. The library's pooled age offsets are added to the Philippine TFR tilt, making the gradient $-1.79$ at ages 15–19, $-0.69$ at 30–34 and $-1.39$ at 40–44 after conversion; one tilt at every age would keep the number of children right but erase the timing gap. Child mortality at ages 1–4 takes the under-five tilt, $-1.76$. The infant gradient uses the infant series, not the steeper under-five one, which the library flags as a known trap.
-- **Adult mortality** has no Philippine measurement (no census household-deaths module), so it comes from the library's cross-country income rule, $\text{tilt}(_{45}q_{15}) = 1.291 - 0.2443 \ln(\text{GNI per capita})$, which gives $-0.76$ at the 2024 GNI per head of \$4,470 ($\pm$0.16; leave-one-out mean absolute error 0.14), spread across age bands with the library's offsets: $-1.17$ at 15–29, $-0.96$ at 30–44, $-0.63$ at 45–59 and $-0.37$ at 60–74, with no tilt from 75. The tilt steepens as income grows, as the rule describes, so it follows GNI per head along the model's own growth rate, capped at the \$10,000 where the rule's fit ends.
+- **Fertility, infant and child mortality** use the Philippines' own measurements, the DHS 2022 wealth-quintile gradients: fertility $-0.99$ (3.1 children per woman in the poorest quintile against 1.4 in the richest), infant mortality $-1.60$ (24 against 6 deaths per 1,000) and child mortality at ages 1–4 $-2.95$ (11 against 1 per 1,000). Fertility goes in by age, because the rich-poor gap is mostly one of timing: the library's pooled age offsets are added to the Philippine gradient, so poorer women have their children earlier.
+- **Adult mortality** has no Philippine measurement (the Philippine DHS has no module on deaths at all ages), so it comes from the library's general gradient on income: $\text{gradient}(_{45}q_{15}) = 2.975 - 0.432 \ln(\text{GDP per capita, PPP, 2021 \$})$, $-1.04$ at the Philippines' \$10,748 in 2025 (95% prediction interval $-1.75$ to $-0.33$), spread across ages with the library's offsets for ages 15–59: $-1.45$ at 5–29 (ages 5–14 take the 15–29 value), $-1.22$ at 30–44 and $-0.83$ at 45–59, falling in a straight line to zero at 75, with none after; the straight line replaces the library's 60–74 offset so that the gradient fades out rather than dropping to zero at 75. The rule steepens with income, so the gradient follows GDP per head along the model's growth path, held at the rule's upper end of \$18,000 (as in OG-ETH).
 
-Two caveats from the library apply. Its adult-mortality set has no Asian observation, so the Philippine adult tilts are an extrapolation from African, South African and Brazilian censuses. And its older-age offsets (45–59 and 60–74) are its least reliable numbers. They are kept here because survival in the sixties drives pension outlays, but they are the first thing to replace if a Philippine measurement is published. The result: at age 50 the poorest group's mortality rate is 1.75 times the richest group's (1.02% against 0.59%), narrowing to 1.4 times at 70. Aggregate fertility and mortality still match the UN totals; the gradients only redistribute them across groups. The code is in `ogphl/demographic_gradients.py`.
+The result: at age 50 the poorest group's mortality rate is about twice the richest group's in 2025 (1.08% against 0.53%), widening to 2.5 times by the early 2040s, when GDP per head reaches the rule's \$18,000 upper end; at 70 the gap is 1.3 times. Aggregate fertility and mortality still match the UN totals; the gradients only redistribute them across groups. The adult gradient is the least certain piece: an extrapolation from other countries, with a wide prediction interval.
 
+(SecDemogPopSSTP)=
 ## Population steady-state and transition path
 
-  This model requires information about mortality rates $\rho_{s,t}$ in order to solve for the household's problem each period. It also requires the steady-state stationary population distribution $\bar{\omega}_{s}$ and population growth rate $\bar{g}_n$ as well as the full transition path of the stationary population distribution $\hat{\omega}_{s,t}$ and population grow rate $\tilde{g}_{n,t}$ from the current state to the steady-state. To solve for the steady-state and the transition path of the stationary population distribution, we write the stationary population dynamic equations {eq}`EqPopLawofmotionStat` and their matrix representation {eq}`EqPopLOMstatmat`.
+  This model requires information about mortality rates $\rho_{s,t}$ in order to solve for the household's problem each period. It also requires the steady-state stationary population distribution $\bar{\omega}_{s}$ and population growth rate $\bar{g}_n$ as well as the full transition path of the stationary population distribution $\hat{\omega}_{s,t}$ and population growth rate $\tilde{g}_{n,t}$ from the current state to the steady state. The theory below counts ages as years of life, $s = 1$ to $100$; the tables and figures label model ages 20–99, the age at the start of each year. To solve for the steady-state and the transition path of the stationary population distribution, we write the stationary population dynamic equations {eq}`EqPopLawofmotionStat` and their matrix representation {eq}`EqPopLOMstatmat`.
 
   ```{math}
   :label: EqPopLawofmotionStat
@@ -202,8 +121,8 @@ Two caveats from the library apply. Its adult-mortality set has no Asian observa
   ```{math}
   :label: EqPopLOMstatmat
       & \begin{bmatrix}
-        \hat{\omega}_{1,t+1} \\ \hat{\omega}_{2,t+1} \\ \hat{\omega}_{2,t+1} \\ \vdots \\ \hat{\omega}_{E+S-1,t+1} \\ \hat{\omega}_{E+S,t+1}
-      \end{bmatrix}= \frac{1}{1 + g_{n,t+1}} \times ... \\
+        \hat{\omega}_{1,t+1} \\ \hat{\omega}_{2,t+1} \\ \hat{\omega}_{3,t+1} \\ \vdots \\ \hat{\omega}_{E+S-1,t+1} \\ \hat{\omega}_{E+S,t+1}
+      \end{bmatrix}= \frac{1}{1 + \tilde{g}_{n,t+1}} \times ... \\
       & \begin{bmatrix}
         (1-\rho_0)f_1+i_1 & (1-\rho_0)f_2 & (1-\rho_0)f_3 & \cdots & (1-\rho_0)f_{E+S-1} & (1-\rho_0)f_{E+S} \\
         1-\rho_1 & i_2 & 0 & \cdots & 0 & 0 \\
@@ -213,7 +132,7 @@ Two caveats from the library apply. Its adult-mortality set has no Asian observa
         0 & 0 & 0 & \cdots & 1-\rho_{E+S-1} & i_{E+S}
       \end{bmatrix}
       \begin{bmatrix}
-        \hat{\omega}_{1,t} \\ \hat{\omega}_{2,t} \\ \hat{\omega}_{2,t} \\ \vdots \\ \hat{\omega}_{E+S-1,t} \\ \hat{\omega}_{E+S,t}
+        \hat{\omega}_{1,t} \\ \hat{\omega}_{2,t} \\ \hat{\omega}_{3,t} \\ \vdots \\ \hat{\omega}_{E+S-1,t} \\ \hat{\omega}_{E+S,t}
       \end{bmatrix}
   ```
 
@@ -221,7 +140,7 @@ Two caveats from the library apply. Its adult-mortality set has no Asian observa
 
   ```{math}
   :label: EqPopLOMstatmat2
-    \boldsymbol{\hat{\omega}}_{t+1} = \frac{1}{1+g_{n,t+1}}\boldsymbol{\Omega}\boldsymbol{\hat{\omega}}_t \quad\forall t
+    \boldsymbol{\hat{\omega}}_{t+1} = \frac{1}{1+\tilde{g}_{n,t+1}}\boldsymbol{\Omega}\boldsymbol{\hat{\omega}}_t \quad\forall t
  ```
 
   The stationary steady-state population distribution $\boldsymbol{\bar{\omega}}$ is the eigenvector $\boldsymbol{\omega}$ with eigenvalue $(1+\bar{g}_n)$ of the matrix $\boldsymbol{\Omega}$ that satisfies the following version of {eq}`EqPopLOMstatmat2`.
@@ -287,67 +206,23 @@ Two caveats from the library apply. Its adult-mortality set has no Asian observa
 
   Existence of an $m \in \mathbb{N}$ such that $\left(\bf\Omega^m\right)_{ij} \neq 0 ~~ ( > 0)$ is one of the definitions of an irreducible (primitive) matrix. It is equivalent to saying that the directed graph associated with the matrix is strongly connected. Now the Perron-Frobenius Theorem for irreducible matrices gives us that the equilibrium vector is unique.
 
-  We also know from that theorem that the eigenvalue associated with the positive real eigenvector will be real and positive. This eigenvalue, $p$, is the Perron eigenvalue and it is the steady state population growth rate of the model. By the PF Theorem for irreducible matrices, $| \lambda_i | \leq p$ for all eigenvalues $\lambda_i$ and there will be exactly $h$ eigenvalues that are equal, where $h$ is the period of the matrix. Since our matrix $\bf\Omega$ is aperiodic, the steady state growth rate is the unique largest eigenvalue in magnitude. This implies that almost all initial vectors will converge to this eigenvector under iteration.
+  We also know from that theorem that the eigenvalue associated with the positive real eigenvector will be real and positive. This eigenvalue, $p$, is the Perron eigenvalue, and it equals one plus the steady-state population growth rate of the model, $1+\bar{g}_n$. By the PF Theorem for irreducible matrices, $| \lambda_i | \leq p$ for all eigenvalues $\lambda_i$ and there will be exactly $h$ eigenvalues that are equal, where $h$ is the period of the matrix. Since our matrix $\bf\Omega$ is aperiodic, the steady state growth rate is the unique largest eigenvalue in magnitude. This implies that almost all initial vectors will converge to this eigenvector under iteration.
   ```
+
+  The Philippine immigration rates are slightly negative at some working ages, so the proposition's premise does not hold exactly for them; OG-Core imposes the stationary distribution at the end of the time path instead (below).
 
   For a full treatment and proof of the Perron-Frobenius Theorem, see {cite}`Suzumura:1983`. Because the population growth process is exogenous to the model, we calibrate it to annual age data for age years $s=1$ to $s=100$.
 
-  {numref}`Figure %s <FigOrigVsFixSSpop>` shows the steady-state population distribution $\boldsymbol{\bar{\omega}}$ and the population distribution after 120 periods $\boldsymbol{\hat{\omega}}_{120}$. Although the two distributions look very close to each other, they are not exactly the same.
+  Population growth converges slowly, so OG-Core imposes that the population reaches its steady state at a fixed period. `OG-PHL` sets that period at the end of the time path, $T-1$ (period 319), by which the projected population has converged, rather than OG-Core's default of $1.5S$; the immigration rates of that last period are adjusted to make it exact.
 
-  ```{figure} ./images/OrigVsFixSSpop.png
-  ---
-  height: 500px
-  name: FigOrigVsFixSSpop
-  ---
-  Theoretical steady-state population distribution vs. population distribution at period $t=120$
-  ```
-
-  Further, we find that the maximum absolute difference between the population levels $\hat{\omega}_{s,t}$ and $\hat{\omega}_{s,t+1}$ was around $1\times 10^{-5}$ after 160 periods. That is to say, that after 160 periods, given the estimated mortality, fertility, and immigration rates, the population has not achieved its steady state. For convergence in our solution method over a reasonable time horizon, we want the population to reach a stationary distribution after $T$ periods. To do this, we artificially impose that the population distribution in period $t=120$ is the steady-state. As can be seen from {numref}`Figure %s <FigOrigVsFixSSpop>`, this assumption is not very restrictive. {numref}`Figure %s <FigImmRateChg>` shows the change in immigration rates that would make the period $t=120$ population distribution equal be the steady-state. The maximum absolute difference between any two corresponding immigration rates in {numref}`Figure %s <FigImmRateChg>` is 0.0028.
-
-  ```{figure} ./images/OrigVsAdjImm.png
-  ---
-  height: 500px
-  name: FigImmRateChg
-  ---
-  Original immigration rates vs. adjusted immigration rates to make fixed steady-state population distribution
-  ```
-
-  The most recent year of population data come from {cite}`Census:2015` population estimates for both sexes for 2013. We those data and use the population transition matrix {eq}`EqPopLOMstatmat2` to age it to the current model year of 2015. We then use {eq}`EqPopLOMstatmat2` to generate the transition path of the population distribution over the time period of the model. {numref}`Figure %s <FigPopDistPath>` shows the progression from the 2013 population data to the fixed steady-state at period $t=120$. The time path of the growth rate of the economically active population $\tilde{g}_{n,t}$ is shown in {numref}`Figure %s <FigPopDistPath>`.
+  The model's first period, 2025, starts from the UN's population for 2024 (OG-Core takes the population at the start of the first model year from the previous year's data). {numref}`Figure %s <FigPopDistPath>` shows the population by age along the transition and in the steady state, and {numref}`Figure %s <FigGrowthPath>` the growth of the population aged 20–99, from 1.95% a year in 2025 to −0.91% in the steady state. The population ages fast: people 60 and over are 14% of adults in 2025 and 43% in the steady state. That ageing drives the long-run paths of pensions, transfers and wealth ({ref}`Chap_GovCalib`, {ref}`Chap_HouseholdCalib`).
 
   ```{figure} ./images/pop_distribution.png
   ---
   height: 500px
   name: FigPopDistPath
   ---
-  Exogenous stationary population distribution at periods along transition path
-  ```
-
-  ```{code-cell} ipython3
-  :tags: ["hide-input", "remove-output"]
-  import os
-  import ogcore.demographics as demog
-  import matplotlib.pyplot as plt
-  YEAR_TO_PLOT = 2023
-  plot_path = os.path.join(os.path.abspath(''), 'images')
-  fig = pp.plot_pop_growth(
-      p,
-      start_year=YEAR_TO_PLOT,
-      num_years_to_plot=150,
-      include_title=False,
-      path=None,
-  )
-  # Add average growth rate with this
-  plt.plot(
-      np.arange(YEAR_TO_PLOT, YEAR_TO_PLOT + 150),
-      np.ones(150) * np.mean(p.g_n[:150]),
-      linestyle="-",
-      linewidth=1,
-      color="red",
-  )
-  plt.xlabel(r"Model Period ($t$)")
-  plt.ylabel(r"Population Growth Rate ($g_{n,t}$)")
-  plt.savefig(os.path.join(plot_path, "population_growth_rates.png"), dpi=300)
-  plt.show()
+  Population by age (share of people aged 20–99) in 2025, 2050, 2075 and 2125, and in the steady state, from the packaged parameters. Drawn by `docs/create_doc_figures.py`.
   ```
 
   ```{figure} ./images/population_growth_rates.png
@@ -355,11 +230,10 @@ Two caveats from the library apply. Its adult-mortality set has no Asian observa
   height: 500px
   name: FigGrowthPath
   ---
-  Time path of the population growth rate $\tilde{g}_{n,t}$
+  Growth of the population aged 20–99, $\tilde{g}_{n,t}$, and its steady-state value. Drawn by `docs/create_doc_figures.py`.
   ```
 
 
-## Footnotes
 
 [^calibage_note]: Theoretically, the model works without loss of generality for $S\geq 3$. However, because we are calibrating the ages outside of the economy to be one-fourth of $S$ (e.g., ages 21 to 100 in the economy, and ages 1 to 20 outside of the economy), it is convenient for $S$ to be at least 4.
 [^houseprob_note]: The parameter $\rho_s$ is the probability that a household of age $s$ dies before age $s+1$.

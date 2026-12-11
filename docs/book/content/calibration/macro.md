@@ -1,138 +1,154 @@
 (Chap_MacroCalib)=
 # Calibration of Macroeconomic Parameters
 
+This chapter covers the economy-wide settings: the start year, growth, the conversion to GDP at market prices, the open economy, government debt and spending, the starting wealth of households and the interest rate on government debt. It ends with the calibration dashboard, the model against Philippine data, and the gaps that remain with their causes. `docs/create_doc_tables.py` writes the tables of model results from the packaged parameters and the baseline solved by `examples/run_og_phl.py`; the tables of data inputs give each source.
+
 ## Economic Assumptions
 
 ### Start year
 
-The model's initial period is **2025** (`start_year`), a calibration decision rather than a default: the start year should be the most recent year the calibration can *observe*, not a projection year. 2025 is the last complete year, and the anchors line up with it directly — the remittance level is the observed 2025 personal-remittance ratio, the sovereign-rate anchor uses FY 2024–2025 interest actuals, and `initial_debt_ratio` $= 0.60$ matches the debt ratio at the *start* of 2025 (end-2024: 60.7%, BTr), where a 2026 start would require ~0.62. The remaining data vintages (OECD taxes 2023, PWT capital 2023, FIES incomes 2023) sit one year closer to the start than they would under a 2026 start. The demographic arrays regenerate for the chosen start year via `ogphl.update_baseline_demographics`, which also rebuilds the demographics-derived remittance parameters.
+The model's first period is **2025** (`start_year`), the last year the calibration can observe: the 2025 budget outturn, the 2025 remittance ratio and end-2024 debt all line up with it. The demographic arrays are built for this start year by `ogphl.update_baseline_demographics`.
 
 ### Productivity growth
 
-As the rate of labor-augmenting technological change, $g_y$, we use 3.13% — the average annual growth rate of World Bank GDP per person employed (constant 2021 PPP dollars, `SL.GDP.PCAP.EM.KD`) for the Philippines over 2000–2019, computed by `ogphl.macro_params` and baked into the packaged parameters. The pre-pandemic window is used deliberately to avoid COVID-era volatility distorting the steady-state productivity target; the Penn World Table 11 gives 3.24% over the same window, a close cross-check.
+As the rate of labor-augmenting technological change, $g_y$ (`g_y_annual`), we use 0.030632: the mean annual log growth of World Bank GDP per person employed (constant 2021 PPP dollars, `SL.GDP.PCAP.EM.KD`) for the Philippines over 2000–2019, computed by `ogphl.macro_params`. OG-Core grows productivity by $e^{g_y}$ each year, so $g_y$ is entered as a log rate; this is 3.11% a year compounded. The pre-pandemic window avoids COVID-era swings.
 
-The series is output *per person employed*, not per capita, because $g_y$ is the growth of labor productivity: the model's demographics already generate the rising share of the population at work (the Philippine demographic dividend), so per-capita growth — 3.71%, the value this calibration previously used — counted that dividend twice. With the steady state's long-run population growth of −0.56% (UN projections), total long-run GDP growth is 2.6% a year. That is below the 6–7% the government's Medium-Term Fiscal Framework projects for the coming years; the steady state describes the long run, not the convergence decades. Long-run growth also enters the fiscal block: the debt-stabilizing primary balance at the 0.60 debt target is $-0.35\%$ of GDP.
+The series is output per person employed, not per person, because the model's demographics already generate the rising share of the population at work. With long-run population growth of −0.91% a year (UN projections to 2098), long-run GDP growth is $e^{g_y}(1+g_n) - 1 = 2.17\%$ a year: the steady state describes the long run after the demographic dividend.
 
 ### GDP at market prices
 
-Every ratio in this calibration is a share of GDP at market prices, the GDP the Philippine data are published against, and the model is scored on the same basis. That takes one conversion, because OG-Core's output $Y$ is not market-price GDP. Households pay $(1+\tau^c)$ times the producer price of consumption and the tax goes to the government, so the consumption tax is collected on top of $Y$: $Y$ is the sum of factor incomes, and GDP at market prices is $Y$ plus consumption-tax revenue. This is the standard mapping between a model with consumption taxes and the national accounts ({cite}`Prescott:2004`, following {cite}`MendozaRazinTesar:1994`, whose consumption tax rate is defined on consumption at pre-tax prices, as OG-Core's is). With consumption taxes at 7.94% of market-price GDP, market-price GDP is $1/(1-0.0794) = 1.086$ times $Y$. The 2018 social accounting matrix gives the same ratio independently: market-price GDP is 1.089 times the sum of factor incomes.
+Every ratio in this calibration is a share of GDP at market prices, the GDP the Philippine data are published against, and the model is scored on the same basis. OG-Core's output $Y$ is the sum of factor incomes: households pay $(1+\tau^c)$ times the producer price of consumption and the tax goes to the government on top of $Y$. GDP at market prices is therefore $Y$ plus consumption-tax revenue, the standard mapping between a model with consumption taxes and the national accounts ({cite}`Prescott:2004`, following {cite}`MendozaRazinTesar:1994`). Taxes on products (VAT, excises and customs) were 7.39% of market-price GDP in 2023 (OECD), so market-price GDP is $1/(1-0.0739) = 1.0798$ times $Y$ (`ogphl/targets.py`, `MODEL_PER_MARKET_GDP`).
 
-Two things follow. The dashboard in `ogphl/targets.py` divides every model ratio by $Y$ plus the consumption tax before comparing it with the data. And the parameters that OG-Core multiplies by its own $Y$ (transfers $\alpha_T$, spending $\alpha_G$, public investment $\alpha_I$, remittances $\alpha_{RM}$, the debt ratios, initial household wealth and initial public capital) are the data share times 1.086, so that each one is the published share of market-price GDP. The raw model output tables report ratios to $Y$, so they read about 8.6% above the published figures: all debt of 0.652 of $Y$ (market plus external) is the 0.60 of GDP the program anchors.
+Two things follow. The dashboard divides every model ratio by $Y$ plus the consumption tax before comparing it with the data. And the sourced parameters OG-Core multiplies by its own $Y$ (transfers $\alpha_T$, public investment $\alpha_I$, remittances $\alpha_{RM}$, external debt $\alpha_{D,ext}$, the debt ratios, initial household wealth and initial public capital, the last also net of the share of public investment that does not become capital) are the data share times 1.0798, so each one is the published share of market-price GDP; `python -m ogphl.market_basis` writes them from their sources. Government spending, $\alpha_G$, is tuned to the budget (below) and expressed the same way.
 
-This matters for the Philippines and not for OG-USA, whose consumption tax is 1%. Before the conversion every fiscal ratio in this calibration ran 7–8% below its data target on the market-price basis, the capital stock 3.32 times GDP instead of 3.59, and the capital share counted product taxes as capital income (see {ref}`Chap_FirmCalib`).
+The conversion uses today's consumption-tax share. As the population ages, consumption rises relative to output and consumption-tax collections rise from 7.3% to 8.2% of GDP with the rate fixed, so market-price GDP becomes 1.090 times $Y$ in the steady state. Long-run ratios converted at 1.0798 therefore land slightly below their targets: debt settles at 52.7% of GDP against the 53.2% anchor.
 
 ## Open Economy Parameters
 
 ### Government debt contracted abroad
 
-The Bureau of the Treasury splits National Government debt by where it was contracted: domestic debt is peso government securities sold at home, and external debt is loans from foreign lenders and bonds issued abroad. At the end of 2024 external debt was ₱5,120.9 billion, 19.4% of GDP and 31.9% of all debt ([BTr Debt Indicators, December 2025](https://www.treasury.gov.ph/wp-content/uploads/2026/03/Debt-Indicator-December-2025-wDS_2.25.2026-1.pdf)). By creditor it is half bonds (US dollar, euro, yen and peso global bonds, 50.5% at end-2025), 38.5% multilateral loans (World Bank, ADB, AIIB) and 11.0% bilateral loans (mostly JICA); by currency, 78% US dollars, 10% yen and 10% euro.
+The Bureau of the Treasury splits national-government debt by where it was contracted: domestic debt is peso government securities sold at home, and external debt is loans from foreign lenders and bonds issued abroad. At the end of 2024 external debt was ₱5,120.9 billion, 19.4% of GDP ([BTr Debt Indicators, December 2025](https://www.treasury.gov.ph/wp-content/uploads/2026/03/Debt-Indicator-December-2025-wDS_2.25.2026-1.pdf)). By creditor it is half bonds (US dollar, euro, yen and peso global bonds), 38.5% multilateral loans (World Bank, ADB, AIIB) and 11.0% bilateral loans (mostly JICA); by currency, 78% US dollars, 10% yen and 10% euro.
 
-OG-Core models this debt with `alpha_D_ext` and `r_D_ext_annual` (PSLmodels/OG-Core#1279): a stock held only by foreigners, paying its own interest rate, outside the domestic market for government bonds and households' portfolio. It enters the government budget, the spending closure and the resource constraint. It is the right home for Philippine external debt because of how OG-Core treats debt held abroad otherwise: households earn one return on a pooled portfolio of capital and government bonds, and foreign holders of market debt must be paid that same return, about 8% real, in the external accounts. Booked that way, the previous calibration, with only 20% of debt held abroad, already paid 1.0% of GDP to foreigners in 2025, at an 8.4% return, against the 0.8% the Treasury actually paid on its external debt in 2025 (₱229.3 billion); the correct share, 32%, would have paid about 1.6%.
+OG-Core models this debt with `alpha_D_ext` and `r_D_ext_annual` (PSLmodels/OG-Core#1279, included in the OG-Core build `OG-PHL` pins but not yet in a release): a stock held only by foreigners, paying its own interest rate, outside the domestic bond market and households' portfolio. It enters the government budget, the spending rule and the resource constraint.
 
-- **Stock.** `alpha_D_ext` holds the end-2024 ratio, 19.36% of GDP at market prices (0.2103 of the model's $Y$). At the 60% long-run debt anchor this is 32% of all debt, the end-2024 external share. The Philippines' borrowing mix (about 80% domestic, 20% external) and its rising peso market would lower the share slowly; we hold the level rather than project a mix the program does not publish.
-- **Rate.** `r_D_ext_annual` is 2.44% real, in units of the model's output. The Treasury's effective rate on external debt (interest paid over the average stock) was 4.60% in 2024 (₱223.5 billion) and 4.28% in 2025 (₱229.3 billion), 4.44% on average, in foreign currency terms. The real cost in pesos is that rate plus expected peso depreciation less Philippine inflation; with the real exchange rate held constant, depreciation is the inflation gap, so the real rate is the foreign-currency rate less foreign inflation, 2% for each of the three currencies' central banks.
+- **Stock.** `alpha_D_ext` is a path: 19.36% of GDP at the end of 2024, then the national government's external debt in the Budget of Expenditures and Sources of Financing (BESF) FY2027, Table D.3 (₱5,591.6 billion, ₱6,536.5 billion and ₱7,197.5 billion at the ends of 2025 to 2027) over the DBCC's nominal GDP (National Budget Memorandum No. 158): 19.96%, 21.46% and 21.66%, held at 21.66% after 2027.
+- **Rate.** `r_D_ext_annual` is 2.44% real, in units of the model's output. The Treasury's effective rate on external debt (interest paid over the average stock) was 4.60% in 2024 and 4.28% in 2025, 4.44% on average, in foreign-currency terms (Treasury data as reported by BusinessWorld and the Manila Bulletin). The real cost in pesos is that rate plus expected peso depreciation less Philippine inflation; with the real exchange rate held constant, depreciation is the inflation gap, so the real rate is the foreign-currency rate less foreign inflation, 2% for each currency's central bank. The rate includes concessional loans; new dollar bonds cost about 3–3.5% real, so the range is 2–3.5%.
 
-The stock is a path set outside the model, so in a reform all additional borrowing is market debt; the rate does not respond to debt either (the debt-elastic premium below applies to $r_{gov}$, evaluated at all debt). Exchange-rate valuation effects on the stock are not modelled.
+The stock is a path set outside the model, so in a reform all additional borrowing is market debt, and its rate does not respond to debt (the debt premium below applies to $r_{gov}$). Exchange-rate valuation effects are not modelled.
 
-### Foreign holding of market debt
+### Foreign holding of government debt in the initial period
 
-Market debt is the domestic debt: peso government securities. Non-residents held 4.2% of them at the end of 2024 and 4.8% at the end of 2025 (Bureau of the Treasury investor profile, in ADB, *Asia Bond Monitor*, March 2026, [Philippines market summary](https://asianbondsonline.adb.org/philippines/market_summary/ph_market_summary_202603.pdf)). We set `initial_foreign_debt_ratio` to 0.042, the share at the start of 2025, and $\zeta_D = 0.048$, the latest share, for the part of new market debt foreigners buy. Both are shares of market debt; external debt has its own block above. (An earlier version set both to 0.2, the Treasury's external debt as a share of GDP rather than of debt, and treated all of it as market debt.)
+OG-Core's foreign-held debt $D^f$ is the part of market debt, peso government securities, held by non-residents; debt the government contracts abroad is modelled separately (above). Non-residents held 4.2% of the national government's peso securities at the end of 2024 (Bureau of the Treasury investor profile, in ADB, *Asia Bond Monitor*, March 2026, [Philippines market summary](https://asianbondsonline.adb.org/philippines/market_summary/ph_market_summary_202603.pdf)). Model market debt is consolidated general-government debt (below), which nets out the government's holdings of its own securities, so we set `initial_foreign_debt_ratio` to 4.2% of national-government peso debt over general-government market debt: 0.0503.
+
+### Foreign purchases of newly issued debt
+
+$\zeta_D$ is the share of new market debt bought by non-residents. We set it to 0.048, their share of national-government peso securities at the end of 2025 (same source); expressed as a share of consolidated market debt it would be about 0.057, a difference of about 0.03–0.04% of GDP in payments abroad.
 
 ### Foreign holdings of excess capital
 
-We set $\zeta_K = 0.1571$. This parameter governs the share of the gap between domestically-supplied capital and the capital demanded at the world interest rate that foreign investors fill, so it is effectively the degree of openness of the capital account at the margin. It is a *marginal* fill share, not a directly measured quantity, so we calibrate it by the level it produces: it puts the foreign-owned share of the capital stock in 2025, the first year of the transition, at the Bangko Sentral ng Pilipinas International Investment Position's 20%. Like the discount factor, it is tuned to the first year rather than the steady state, because the IIP describes today's economy (see {ref}`Chap_HouseholdCalib`); in 2025 it moves only the foreign share, since domestic wealth is anchored to data, while the discount factor moves investment. The foreign share then rises to about 28% by 2040 as the return on capital climbs with the working-age population, and settles at 15% in the steady state, where an aged population owns more of the capital itself. The normalized Chinn-Ito capital-account openness index (roughly 0.4, [Chinn-Ito index](https://web.pdx.edu/~ito/Chinn-Ito_website.htm)) measures legal openness rather than this share, and is not a target. Re-validate the 2025 foreign share after any tax-side or saving-side change.
-
-It also restores a domestic-capital buffer the transition needs: at $\zeta_K = 0.9$ domestic capital ($K_d = B - D_d$) is only ~4% of the stock, so the $K_d \geq 0$ constraint binds along the path and the resource constraint fails to close; at 0.4 it clears.
+$\zeta_K$ governs the share of the gap between domestically supplied capital and the capital demanded at the world interest rate that foreign investors fill. It is a marginal fill share, not a measured quantity, so it is set by the level it produces: $\zeta_K = 0.1543$ puts the foreign-owned share of private capital in 2025 at the data's 21.3%: the foreign claims that finance private firms' capital at the end of 2024 (inward direct investment, equity US\$59.8 billion and intercompany debt US\$69.5 billion; portfolio equity, US\$37.6 billion; non-bank private loans and debt securities, US\$23.0 billion; Bangko Sentral ng Pilipinas International Investment Position as reported to the IMF), converted at the end-2024 rate of ₱58.014 per dollar, over private capital at its 2023 share of 2024 GDP (`ogphl/capital.py`; the series are in `ogphl/data/imf_external_PHL.csv`). Banks' foreign borrowing (US\$19.2 billion) is left out, because it funds government bonds and household credit as well as firms' capital. The share is gross, not net of residents' foreign assets, because household wealth in OG-Core holds only domestic capital and debt. The model gives 21.8%. The foreign share stays near 22% to 2035, then falls to 9.5% in the steady state, where an aged population owns more of the capital itself.
 
 ### World interest rate
 
-The small-open-economy block prices foreign capital and foreign debt at an exogenous world interest rate, `world_int_rate_annual`. We set it to 5% — a global risk-free rate of about 4% plus a Philippine country-risk premium of roughly 100 basis points, the Philippines being an investment-grade (BBB) sovereign. The previous 4% placeholder omits this premium, understating the supply price of foreign capital and so overstating foreign ownership of the capital stock.
+`world_int_rate_annual` is 4.5%: the expected real return, after Philippine business tax, on a foreign investor's whole claim (equity and debt) at which foreign capital is supplied. The evidence brackets it: realised direct-investment income on the inward stock (BSP via the IMF), with inflation taken off the debt part only, was 3.9–4.1% real in 2023–25; the unlevered cost of capital (Damodaran's country premium of 2.46%, equity 8.6–9.1% real, dollar debt about 3%) is 5.8–6.6%; the range is 3.5–6%.
+
+In OG-Core the world rate sets only how much capital firms would demand at that rate, computed from a capital-labor production function without public capital (OG-Core issue #801); the domestic return at which foreign capital would fall to zero is therefore lower, 2.6–3.7%. The world rate never sets what foreigners are paid: see the payments abroad below.
 
 ### Remittances as a share of GDP
 
-Personal remittance inflows to the Philippines are a substantial component of household income. The ratio of aggregate remittances to GDP is governed by two parameters: $\alpha_{RM,1}$ for the model's start period and $\alpha_{RM,T}$ for the long run / steady state. Both are set to 8.12% of GDP at market prices (0.0882 of the model's $Y$; see the GDP-at-market-prices section above), and the long-run value is calibrated to equal the current-period value so the calibration implies no remittance transition.
+$\alpha_{RM,1}$ and $\alpha_{RM,T}$ are both 8.12% of GDP at market prices (0.08768 of the model's $Y$). The level is *personal* remittances, the BPM6 measure of household income from abroad, which is the concept the model's $RM$ represents: BSP reports 2025 personal remittances of US\$39.62 billion and cash remittances of US\$35.63 billion, the latter 7.3% of GDP, so personal remittances are $0.073 \times 39.62/35.63 = 8.12\%$, inside the 8.0–9.0% band BSP research reports since 2017 {cite}`BayangosLubangco:2025`. The growth path $g_{RM}$ holds remittances at a constant share of the baseline's GDP (see {doc}`households`); in the baseline they stay between 8.03% and 8.18% of GDP.
 
-The level is *personal* remittances, the BPM6 measure of household income from abroad, which is the concept the model's $RM$ represents. Bangko Sentral ng Pilipinas (BSP) reports full-year 2025 personal remittances of US\$39.62 billion and cash remittances of US\$35.63 billion, the latter equal to 7.3% of GDP. Applying BSP's own published ratio to the personal measure gives $0.073 \times 39.62/35.63 = 8.12\%$ of GDP, using one consistent GDP denominator throughout. This sits inside the 8.0–9.0% band BSP research reports for personal remittances since 2017 {cite}`BayangosLubangco:2025`; the narrower cash series runs 7.0–8.0%, and calibrating to it understates household income from abroad by roughly a percentage point of GDP. See {doc}`households` for the measurement distinction, the growth path $g_{RM}$, and the household allocation `eta_RM`.
+### Payments abroad
+
+Foreign-owned capital is 43% of GDP in 2025. OG-Core pays it the owners' pooled return $r_p$, the same return households earn, which in 2025 is 11.6%: the firm's return on capital (7.9%), plus a rent on public capital (5.0 points; {ref}`Chap_FirmCalib`), blended with the lower rate on government debt. Peso government debt held abroad is paid $r_p$ too. The model therefore pays 5.6% of GDP abroad in 2025, against primary income payments of 2.8% in the data (World Bank, 2025).
+
+```{include} tables/payments_abroad.md
+```
+
+```{figure} ./images/payments_abroad.png
+---
+height: 300px
+name: FigPaymentsAbroadPHL
+---
+Payments abroad in 2025, model and data. If foreign capital earned the 4.5% world rate, the model would pay 2.6% of GDP abroad, the data's level. Drawn by `docs/create_doc_figures.py` from the baseline.
+```
+
+In the data, foreign investors earn about 4% real on their whole claim (above) because much of it is debt (intercompany loans, private loans and bonds) paid interest, not profit; OG-Core has no private debt, so all of it earns the return to ownership. The rent on public capital is the model's design: public infrastructure raises output, and OG-Core hands that gain to capital owners, foreign ones included (see {ref}`Chap_FirmCalib`). No parameter gives foreign capital its own return, and OG-Core's trade-by-industry change (PSLmodels/OG-Core#1310, not yet in a release) is off with one industry and does not change net exports.
+
+The money the model sends abroad has to come from somewhere: in the resource constraint it shows up as smaller net imports and lower household consumption. In 2025 the model has net exports of −7.1% of GDP against −13.7% in the data, household consumption of 72.2% against 76.4%, and a current account of −4.6% against −3.5% (World Bank, 2025). Results about the balance of payments and the level of consumption should be read with this in mind; taxes, the budget, investment and wealth are on their data.
 
 ## Government Debt, Spending and Transfers
 
-### Government Debt
+### Government debt
 
-The path of government debt is endogenous, but its initial value is exogenous. Debt is all National Government debt: market (domestic) debt, the model's $D$, plus debt contracted abroad (above). At the end of 2024 it was 60.7% of GDP at market prices: 41.3% domestic (₱10,930.4 billion) and 19.4% external, on 2024 GDP of ₱26,446.4 billion (BTr Debt Indicators, December 2025). `initial_debt_ratio` is the market part, 0.449 of the model's $Y$ (41.3% of GDP times 1.086).
+OG-Core has one government and no government assets. Its revenue targets are general government (national government, local governments and the social security institutions: GSIS, SSS and PhilHealth), so its debt is general-government debt too, consolidated: debt one part of government holds on another is netted out. General-government debt was 53.9% of GDP at the end of 2024 (FY2026 Fiscal Risks Statement, para. 53): national-government gross debt of 60.7%, less 2.8 points the national government holds on itself (the Bureau of the Treasury's sinking fund) and 4.9 points held by GSIS, SSS and PhilHealth, plus local governments' debt of 0.9 points. All the netting is peso market debt, so market debt starts at 34.5% of GDP and external debt at 19.4%. `initial_debt_ratio` is the market part, 0.3729 of the model's $Y$ (`ogphl/capital.py`).
 
-The long-run anchor is 60% of GDP for all debt, the program's ceiling. `debt_ratio_ss` refers to market debt, so it is 60% less the external debt's 19.36%: 40.64% of GDP, 0.4414 of the model's $Y$. The anchor replaces the 1.10 US-style placeholder inherited from OG-Core.
-
-```{figure} ./images/debt_ratio_ss_anchor.png
----
-height: 400px
-name: FigDebtRatioSSPHL
----
-Philippine national-government debt-to-GDP, 2000–2025 (Bureau of the Treasury). `debt_ratio_ss` is calibrated to 0.60 — at the MTFF 60% soft ceiling and equal to the current stance, within the ~45–60% band implied by the IMF general-government measure (~57%), the MTFF target, and the World Bank's prudence range. It replaces the inherited 1.10 US-style placeholder, which sat above the entire historical range (2004 peak 71.6%; 2019 trough 39.6%). The lower anchor also shrinks the share of household saving absorbed by government debt, easing the crowding-out that had inflated the foreign-owned capital share.
-```
+**The anchor.** The government's anchor is national-government debt below 60% of GDP (Medium-Term Fiscal Framework, midterm update 2025). The framework's footnote describes 60% as a threshold for general-government debt, the international benchmark, but the target the government sets and reports is national-government debt, so the calibration converts it to consolidated terms. In consolidated terms that is 60% less the 2.8 and 4.9 points held inside government plus local debt of 0.9: 53.2% of GDP (`market_basis.DEBT_ANCHOR`). As the social security funds draw down their reserves with ageing, the gap may narrow toward about 3 points, which would put the consolidated anchor at 56–57%, the range for sensitivity analysis. `debt_ratio_ss` is the market part, 53.2% less the external debt held after 2027 (21.66%): 31.54% of GDP, 0.3406 of the model's $Y$.
 
 ### Aggregate transfers
 
-Aggregate (non-Social Security) transfers to households are set as a share of GDP with the parameter $\alpha_T$. We exclude Social Security from transfers since it is modeled specifically. We set transfers to 4.48% of GDP ($\alpha_T = 0.0487$ of the model's $Y$) using World Bank World Development Indicators data for 2023. The value is computed as the product of total government expense as a share of GDP (WDI series `GC.XPN.TOTL.GD.ZS`) and the share of that expense classified as subsidies and other transfers.
+Cash transfers to households are 1.57% of GDP in 2024, built programme by programme (`ogphl/transfers.py`): social assistance of 0.89% (DSWD obligations for 4Ps less its administration, the social pension, AICS, AKAP and livelihood grants, food credits; DOLE's TUPAD; DOTr fuel subsidies) and contributory benefits other than old-age pensions of 0.68% (SSS survivor, disability, maternity, sickness, funeral and unemployment benefits, 0.41%, audited; GSIS benefits other than old-age pensions, about 0.23%; veterans' pensions, 0.04%). Old-age pensions are modelled separately ({ref}`Chap_GovCalib`); transfers to local governments and enterprises are not household income. Each benefit per eligible person is held relative to GDP per adult, so $\alpha_T$ is a path that rises from 1.57% to about 1.9% of GDP as the eligible population grows (0.01695 to 0.02054 of the model's $Y$). The split across ages and groups is in {ref}`Chap_GovCalib`.
 
 ### Government expenditures
 
-Government spending on goods and services is set as a share of GDP with the parameter $\alpha_G$. It is **not** set to the observed spending share; it is set to the level consistent with the government budget, the single most consequential discipline in the fiscal calibration. All shares below are of GDP at market prices; $\alpha_G$ itself is a share of the model's output, 1.086 times larger.
+Government consumption, $\alpha_G$, is not set to an observed spending share. It is set, year by year, to the residual of the budget at a path for the primary balance: the 2025 outturn, the government's programme for 2026–2030 and a phase-in to the budget rule for 2031–2035, given the model's revenue, transfers, pensions and public investment in each year. From 2036 (`tG1` = 11) OG-Core's budget rule takes over: each year it closes `rho_G` = 0.1 of the gap between market debt and its anchor (OG-Core's default).
 
-For debt to hold at its anchor, the government must run a primary balance $pb^* = \frac{(r_{gov} - g)\,\bar{d}_{mkt} + (r_{ext} - g)\,\bar{d}_{ext}}{1 + g}$, where $\bar{d}_{mkt}$ is market debt (`debt_ratio_ss`), $\bar{d}_{ext}$ debt contracted abroad and $g$ the model's steady-state growth rate. With $r_{gov} = 2.33\%$ on 40.6% of GDP, $r_{ext} = 2.44\%$ on 19.4%, and $g = 2.60\%$ (3.13% productivity growth and −0.56% long-run population growth), $pb^* \approx -0.14\%$ of GDP. In the steady state OG-Core makes $G$ the residual of that identity: with revenue of 19.4% of GDP, transfers of 4.48%, public investment of 5.2% and a mature pension system paying 6.98%, government consumption is 2.9% of GDP.
+**The programme.** The primary balance is the national government's deficit less interest, from the Budget of Expenditures and Sources of Financing (BESF) FY2027, Table A.2 (2025 actual, 2026–2029 programme), and for 2030 from the 193rd DBCC meeting (National Budget Memorandum No. 158), with the DBCC's nominal GDP:
 
-Along the transition $\alpha_G$ binds for the first $t_{G1} = 20$ years, so it is a path, and it follows the government's own fiscal program where the program is data:
+| Year | Deficit, ₱ billion | Interest, ₱ billion | GDP, ₱ billion | National primary balance, % of GDP | Adjustment | Model target |
+|---|---|---|---|---|---|---|
+| 2025 (actual) | 1,576.8 | 864.1 | 28,009.9 | −2.54 | +0.04 | −2.51 |
+| 2026 | 1,658.9 | 995.6 | 30,454.7 | −2.18 | +0.21 | −1.97 |
+| 2027 | 1,694.9 | 1,114.3 | 33,233.9 | −1.75 | +0.24 | −1.51 |
+| 2028 | 1,722.1 | 1,237.0 | 35,877.4 | −1.35 | +0.15 | −1.20 |
+| 2029 | 1,620.6 | 1,377.5 | 38,586.1 | −0.63 | +0.14 | −0.49 |
+| 2030 | 1,458.4 | (estimate) | 41,669.3 | +0.07 | +0.17 | +0.24 |
 
-| Years | $\alpha_G$ (% of GDP) | Anchor |
-|---|---|---|
-| 2025 | 9.5 | programmed primary balance −2.51% |
-| 2026 | 9.2 | −2.26% |
-| 2027 | 8.4 | −1.59% |
-| 2028 | 7.5 | −1.03% |
-| 2029–2044 | 6.5 | debt back at 60% of GDP in 2044 |
+Figures may not add because of rounding. The 2030 deficit is the DBCC's 3.5% of GDP; 2030 interest is not published, so it is held at its 2029 share of GDP, an estimate. Because the model has no government assets, the general government's balance adds the rest of government's net purchases of national-government debt (the sinking fund and the social security institutions hold 6.8% of GDP of it, net of local-government debt) less the interest it earns on it, $0.068 \times$ (nominal GDP growth $-$ the national government's effective interest rate on its debt, interest over the previous year's debt): the adjustment column. The IMF's general-government primary balance is higher than the national government's mainly because it counts the surpluses of the social security institutions, most of which they invest in assets other than government debt; the model has no government assets, so only their purchases of government debt reduce its consolidated debt, which is what the adjustment captures. For reference, the IMF's general-government primary balance was −2.1% of GDP in 2023 and −1.9% in 2024 (Country Report 25/333, Table 3), against national-government balances of −3.63% (a deficit of ₱1,512.1 billion less interest of ₱628.3 billion; BESF FY2025, Table A.2) and −2.81% (BESF FY2026, Table A.2). The path is in `ogphl/data/fiscal_program_PHL.csv`.
 
-The programmed primary balances are the national government's deficit less interest in the DBM Budget of Expenditures and Sources of Financing for FY 2026, Table A.2 (`ogphl/data/fiscal_program_PHL.csv`). Each year's value is the spending share that reproduces it given the model's own revenue and pension outlays on the solved transition, and the solved baseline lands on all four to within 0.001 points. From 2029, when the program ends, spending holds the level that returns all debt, market plus external, to 60% of GDP by 2044, the year before the budget rule takes over. (Holding instead the level whose average primary balance equals $pb^*$ ran surpluses early and paid debt down to 49% of GDP, because transition revenue starts high and falls.)
+**The phase-in, 2031–2035.** The programme ends in 2030 with a primary surplus. In these years the interest rate on debt is well below growth, so holding debt at the anchor needs a primary deficit, and switching straight to the budget rule would raise government consumption by about 1.4 points of GDP in 2031. The baseline therefore assumes the government eases off consolidation gradually once its programme ends: the primary balance moves in equal steps from the programme's 2030 surplus to about −1.45% of GDP in 2036, the balance the budget rule sets when it takes over (computed from the solved baseline's interest rates and growth, so the rule picks up at the same pace). This phase-in is an assumption of the baseline, not published policy. The rule starts in 2036 (`tG1` = 11).
 
-For comparison, the DBM's Budget of Expenditures and Sources of Financing implies a goods-and-services share of about 13% of GDP on a primary basis (FY 2026 disbursements of 21.5% of GDP less transfers and interest). The model's lower path is the consolidation the program itself plans and the cost of the transition's revenue dip (below): the program's deficit falls from 5.5% of GDP in 2025 to 4.3% in 2028. Two structural points matter for anyone recalibrating this block. OG-Core's steady-state closure makes $G$ the residual of the budget identity regardless of the input $\alpha_G$, so an inconsistent value only destabilizes the *transition*, where $\alpha_G$ binds and excess spending compounds into the debt-elastic premium. And revenue errors mask spending errors: an earlier calibration paired $\alpha_G \approx 0.17$ with a flat 20% income tax that over-collected by a factor of six; the two errors cancelled in the steady state while distorting every household decision in the model.
+```{include} tables/fiscal_programme.md
+```
+
+The model reproduces the target in every year. Government consumption falls from 11.8% of GDP in 2025 to 9.3% in 2030 as the programme consolidates, rises to 10.6% in 2036 over the phase-in, and then follows the rule. Debt rises to 55.5% of GDP in 2026, falls to 49.7% in 2035 and returns slowly to the anchor, slightly above it around 2075–2080 (53.3%), before settling at 52.7% in the steady state, because real GDP grows faster than the real interest rate on debt for several decades: in the 2030s growth is 4.6–5.2% a year and the rate 2.6–2.8%, so the debt ratio falls by about 1.1 points a year at a balanced primary budget.
+
+**Netting.** Non-tax revenue (Treasury income from government capital, fees and charges), the documentary stamp tax and miscellaneous taxes (the last two 0.86% of GDP) are not model taxes; they are netted against spending, so model government consumption is net of them. That is the main reason it is below the national accounts' 15.1% of GDP (World Bank, 2025).
+
+**The long run.** With tax rates held at today's collections, a mature pension system in an aged population squeezes the rest of the budget: pensions rise from 1.6% of GDP to 7.5%, and in the steady state the budget rule sets government consumption at 4.6% of GDP, against 11.8% in 2025. This is the model's answer to "current tax and pension policy, maintained in the long-run population", not a fitting error.
 
 ### Initial household wealth
 
-OG-Core's transition path historically imposed the initial distribution of household wealth as the steady-state profile rescaled so that *aggregate* initial wealth equals its steady-state level. For the Philippines that rescale factor is 1.625 — the 2026 population is young relative to the model's stationary distribution — so every initial household received a 63% wealth windfall, which short-horizon retirees rationally consumed: a 41% one-year jump in aggregate consumption, domestic investment collapsing to ~2% of its long-run level, and a spurious debt paydown to 50% of GDP. See [OG-Core issue #1188](https://github.com/PSLmodels/OG-Core/issues/1188).
+Household wealth at the start is anchored to data with `initial_wealth_ratio`, the ratio of initial aggregate household wealth to initial-period GDP (OG-Core 0.22.0 and later). In OG-Core households own the domestically owned private capital and the market debt held at home, $B(0) = K_d(0) + D_d(0)$, so the anchor is built the same way, each piece from its source (`ogphl/capital.py`):
 
-This calibration instead anchors initial wealth to data with `initial_wealth_ratio`, an OG-Core parameter since release 0.22.0. It is the target ratio of initial aggregate household wealth to *initial-period* GDP, $B(0) = $ `initial_wealth_ratio` $\times Y(0)$, and the transition solve moves $B(0)$ toward that target as it iterates, since initial GDP is itself solved for. So the parameter is the data value, 3.35 times GDP at market prices, which is 3.64 times the model's output. (An earlier version of this calibration was built against a draft of the feature, [OG-Core PR #1189](https://github.com/PSLmodels/OG-Core/pull/1189), which defined the ratio against steady-state GDP and needed a mapped value of 2.78; that draft was not merged, and under the released semantics 2.78 would have meant 2.78.) Reform runs start from the baseline's initial wealth: the initial state is history, and policy cannot change what households start with. The data target's construction, each piece from its most authoritative source:
-
-| Piece | Value | Source |
+| Piece | Value, times GDP | Source |
 |---|---|---|
-| Total capital-output ratio | 3.97 | PWT 11, 2023, current-PPP series pair |
-| less public capital stock | −0.38 | IMF ICSD/PIMA: Philippine public capital low by EM standards (~0.35–0.40 of GDP) |
-| × domestically-owned share | × 0.80 | BSP IIP: ~20% of capital foreign-owned |
-| + domestically-held government debt | +0.48 | BTr: 80% domestic share × 0.60 debt ratio |
-| **Household wealth to GDP, 2025** | **≈ 3.35** | |
+| All capital, current pesos | 2.418 | Penn World Table 11, capital detail, 2023 |
+| less public capital | −0.460 | IMF Investment and Capital Stock Dataset, government share 19.0% (2019) |
+| Private capital | 1.957 | |
+| × domestically owned share | × 0.787 | foreign-owned share 21.3% (above) |
+| + market debt held at home | + 0.328 | general-government market debt 34.5% × (1 − 0.050) |
+| **Household wealth, 2025** | **1.869** | 2.018 of the model's $Y$ |
 
-The capital-side construction is the model-consistent measure — the model forces $B(0) = K_d(0) + D_d(0)$ — and household-net-worth estimates (UBS Global Wealth Report class, ~2.3–2.6× GDP) sit below it, as expected where surveys undercount real property. The steady state holds more, 3.64 times GDP: an aged population owns more wealth relative to output (see {ref}`Chap_HouseholdCalib`).
+Household net-worth estimates that value land and dwellings at market prices would be higher; OG-Core has no land.
 
-**How the initial wealth is spread across ages.** The level alone does not set the starting point; OG-Core also needs how that wealth is divided across ages and lifetime-income groups, `initial_hhwealth_dist` (an $S \times J$ matrix of shares of aggregate wealth, available since OG-Core 0.22 and corrected in 0.24.1 to weight each cell by its population). Left unset, OG-Core stretches the steady-state age profile until the aggregate matches the anchor. The Philippine population is young, with fewer of the wealthy older households that profile is built on, so the stretch is large: every household started 1.6 times richer than its steady-state counterpart of the same age, and the older ones consumed the difference (consumption at ages 60–89 was 30–62% above its steady-state level in 2025, and the first year's consumption share 80.8% of GDP against 76.1% in the data).
+**How the initial wealth is spread across ages.** OG-Core also needs how that wealth is divided across ages and lifetime-income groups, `initial_hhwealth_dist`. `ogphl/initial_wealth.py` starts from the National Transfer Accounts' private asset income per person by age for the Philippines (2015, the latest year; prepared by Michael Abrigo), which traces wealth by age when the return on assets does not vary much with age, and splits each age across groups by the model's own steady-state pattern, since no Philippine survey reports wealth by lifetime income. The NTA credits household asset income to the household head, so it overstates the wealth of older people: in the NTA shape people 65 and over hold about 3.6 times the adult mean (65–74: 3.9), while in the BSP Consumer Finance Survey 2021 they hold at most about 1.7 times, even with all wealth credited to heads. The calibration therefore moves the shape toward the wealth households choose in their first year, as OG-ETH does: each step moves the shares of ages below 80 three-tenths of the way, and the oldest ages keep their shape, joined smoothly to age 79 (`ogphl/initial_wealth.py`), three times. They move the shape little: people 65–74 hold about 3.87 times the adult mean after them, so the starting wealth of older households remains above what the Consumer Finance Survey suggests.
 
-`ogphl/initial_wealth.py` sets the shares from data. The age shape is the National Transfer Accounts' private asset income per person by age for the Philippines, 2015 (the latest year; prepared by Michael Abrigo), which traces wealth by age when the return on assets does not vary much with age: it rises from almost nothing at 20 to a peak at 65–70 and falls after 75, where households draw their wealth down. Within each age, wealth across lifetime-income groups keeps the model's own steady-state pattern, since no Philippine survey reports wealth by lifetime income (the BSP Consumer Finance Survey 2021 reports net worth deciles by the main earner's age group, too coarse to set the shape, but consistent with it: households whose main earner is 15–24 are over-represented in the bottom net-worth deciles, 15.6% of them in the lowest, against 6.6% of those whose main earner is 65 or over). The shape alone did not remove the windfall, because the level is the data's and the steady state, then tuned to today's capital stock, held too little wealth for an aged population. Retuning the discount factor to 2025 (see {ref}`Chap_HouseholdCalib`) resolved it:
+### The transition path
 
-| | 2025 | 2030 | 2035 | 2040 | Steady state | Data |
-|---|---|---|---|---|---|---|
-| Household consumption (purchaser prices) | 75.1% | 72.3% | 70.9% | 70.5% | 78.6% | 76.1% (2024) |
-| Fixed investment, private + public | 23.8% | 26.9% | 27.2% | 26.8% | 24.4% | 23.6% (2024) |
-| Household wealth / GDP | 3.36 | 3.02 | 2.85 | 2.78 | 3.64 | 3.35 (anchor) |
-| Private capital / GDP | 3.61 | | | | 3.69 | 3.59 (PWT 2023 less public capital) |
-| Foreign share of capital | 20.1% | 24.7% | 26.8% | 27.7% | 14.4% | ~20% (IIP) |
-| Return on capital | 8.3% | 9.1% | 9.5% | 9.6% | 8.0% | |
+```{include} tables/transition.md
+```
 
-The first year now sits on the data. Over the next fifteen years the working-age population grows fast, the return on capital rises with it, investment rises above both its 2025 and its long-run share, and foreign capital fills a growing part of it while household wealth falls relative to a fast-growing GDP; as the population ages, wealth rebuilds and the foreign share falls back. That middle stretch is the model's projection of the demographic dividend, not a calibration target. Starting wealth is still older-heavy relative to the steady state at ages 40–79 (1.4–1.9 times), as the NTA profile says it is, and households in their 60s still consume about 46% more than their steady-state counterparts in 2025, which is the measured position of today's older Filipinos rather than an artifact.
+Investment rises from 23.1% of GDP in 2025 to 24.6% in 2030, as private investment rises with the young workforce (public investment falls with the programme, from 4.5% to 3.8%), then falls slowly as the population ages; the foreign share of capital holds near 22% to 2035 and then falls; household wealth relative to GDP dips to 1.81 in the mid-2030s and then rises to 2.35 in the steady state. The owners' return $r_p$ is well above the firm's return because it includes the public-capital rent ({ref}`Chap_FirmCalib`).
 
-### Fiscal paths against actuals and the program
+### Fiscal paths against actuals and the programme
 
 ```{figure} ./images/fiscal_paths_vs_program.png
 ---
 height: 500px
 name: FigFiscalPathsPHL
 ---
-Baseline model transition paths, as shares of GDP at market prices, against actuals (2023–2024) and the national government's fiscal program (2025–2028), from the DBM Budget of Expenditures and Sources of Financing, Table A.2 (FY 2025 edition for 2023, FY 2026 for 2024–2028) and, for end-2024 debt, the Bureau of the Treasury; the data are in `ogphl/data/fiscal_program_PHL.csv` and the figure is drawn by `scripts/plot_fiscal_paths.py`. The primary balance is the deficit less interest. The model lands within 0.02 points of the programmed primary balance in all four program years (−2.51, −2.26, −1.59, −1.03% of GDP); over 2029–2044 it runs between −0.17% (2029) and −1.57% (2044), and the budget rule takes over in 2045. Debt, market plus external, starts at 60.9% against the end-2024 actual of 60.7%, peaks at 63.4% in 2028, falls to a trough of 57.9% in 2038, is back at 60.0% in 2044 and holds at 60.3–60.8% after. Revenue is the program's national-government revenue plus a +3.78 point bridge to the model's general-government concept (the 2023 gap between OECD Revenue Statistics and Treasury revenue, mostly social security contributions and local taxes); the 2024 actual is high because it includes one-off non-tax transfers (2.3% of GDP of non-tax revenue, against 0.8–1.1% in other years). Model revenue starts at 19.1% of GDP in 2025 (against 19.4% in 2023) and falls to a low of 18.3% in 2041 while the program's rises to 20.1% by 2028: the program embeds tax-administration gains the calibration holds constant, and transition revenue dips as consumption falls relative to GDP during the demographic dividend (see the initial household wealth section). Public investment sits on the infrastructure program (5.3, 5.1, 5.1, 5.2% of GDP).
+Baseline transition paths, as shares of GDP at market prices, against the data in `ogphl/data/fiscal_program_PHL.csv`; drawn by `scripts/plot_fiscal_paths.py`. **Debt:** consolidated general government, 53.9% at end-2024 (FY2026 Fiscal Risks Statement); the model starts at 54.0%, peaks at 55.5% in 2026, falls to 49.7% in 2035 and returns slowly toward the 53.2% anchor. **Primary balance:** the programme for 2025 (actual) to 2030 (BESF FY2027, 193rd DBCC, plus the rest-of-government adjustment), then the baseline's phase-in to the budget rule for 2031–2035; the 2023–24 points are the IMF's general-government balance (Country Report 25/333, Table 3), shown for reference only. **Tax revenue:** the model's taxes against the 2023 OECD total of the taxes the model carries (17.0% of GDP); non-tax revenue, the documentary stamp tax and miscellaneous taxes are netted against spending. With rates fixed, collections rise as the population ages. **Public investment:** the BESF FY2027 infrastructure programme less subsidies and equity to government corporations, 4.45% of GDP in 2025 falling to 3.75% in 2029, held after.
 ```
 
 ### Interest rate on government debt
@@ -143,7 +159,7 @@ $$r_{gov,t} = \max\Big(r_{gov,scale,t} \cdot r_t - r_{gov,shift,t} + r_{gov,DY} 
 
 on its whole stock of market (domestic) debt each year, so $r_{gov,t}$ is an *average effective* rate, and its data counterpart is interest paid over the average debt stock. Debt contracted abroad pays its own rate (open-economy section above).
 
-**Slope: zero.** OG-PHL sets $r_{gov,scale} = 0$: the government's rate does not track the model's return on capital. This is an assumption, not an estimate. Government paper has captive domestic buyers (banks' liquidity holdings, GSIS and SSS), and the return on capital is partly tied to the world rate. OG-USA makes the same choice. Earlier versions (and OG-ZAF, OG-IDN, OG-BRA and OG-ETH) used 0.245, a straight line fitted through the cross-country curve of corporate on sovereign dollar bond yields in Li, Magud, Werner and Witte (2021, [IMF WP/21/155](https://www.imf.org/en/Publications/WP/Issues/2021/06/04/The-Long-Run-Impact-of-Sovereign-Yields-on-Corporate-Yields-in-Emerging-Markets-50224)) and inverted. That number is not an estimate of how the government's rate moves with the return on capital: its value depends on the range of yields the line is fitted over (0.18 to 0.91), it reverses the paper's direction (sovereign yields driving corporate yields), and it mixes nominal dollar yields with the model's real return. A slope of 1 (full arbitrage, the shift refitted) is the sensitivity case.
+**Slope: zero.** OG-PHL sets $r_{gov,scale} = 0$: the government's rate does not track the model's return on capital. This is an assumption, not an estimate. Government paper has captive domestic buyers (banks' liquidity holdings, GSIS and SSS), and the return on capital is partly tied to the world rate. OG-USA makes the same choice. Other OG-Core country models (OG-ZAF, OG-IDN, OG-BRA, OG-ETH) use 0.245, a straight line fitted through the cross-country curve of corporate on sovereign dollar bond yields in Li, Magud, Werner and Witte (2021, [IMF WP/21/155](https://www.imf.org/en/Publications/WP/Issues/2021/06/04/The-Long-Run-Impact-of-Sovereign-Yields-on-Corporate-Yields-in-Emerging-Markets-50224)) and inverted. That number is not an estimate of how the government's rate moves with the return on capital: its value depends on the range of yields the line is fitted over, it reverses the paper's direction (sovereign yields driving corporate yields), and it mixes nominal dollar yields with the model's real return. A slope of 1 (full arbitrage, the shift refitted) is the sensitivity case.
 
 **Level: a path from the government's own debt data.** The nominal effective rate on domestic debt follows a rollover: each year a share $s$ of the stock is repriced at the 364-day Treasury bill rate plus a term premium,
 
@@ -154,67 +170,53 @@ and the real rate divides by the GDP deflator, since debt relative to GDP moves 
 | Input | Value | Source |
 |---|---|---|
 | Effective rate, 2025 | 5.51% | Domestic interest ₱634.8bn over average domestic debt (BESF 2027 Tables B.17, D.3, actual) |
-| Share repriced a year, $s$ | 0.22 | New bonds plus the T-bill stock over the average stock: 21.9% (2026), 24.6% (2027), BESF 2027 Table D.4; consistent with an average time to maturity of 7.4 years plus net new borrowing |
+| Share repriced a year, $s$ | 0.22 | New bonds plus the T-bill stock over the average stock: 21.9% (2026), 24.6% (2027), BESF 2027 Table D.4; consistent with an average time to maturity of 7.4 years (Medium-Term Debt Management Strategy) plus net new borrowing |
 | 364-day bill rate | 5.5% (2026-27), 4.5% from 2028 | DBCC assumptions, 193rd meeting (National Budget Memorandum No. 158), midpoints |
 | Term premium | 1.3 points | 2015-25 average gap of the effective domestic rate over the 364-day bill (DBCC Fiscal Statistics Handbook, tables G-I); 1.1-1.3 backed out of the rollover |
-| GDP deflator | 1.43% (2025), 5.05% (2026), 3.65% (2027), then 3% | Fiscal Statistics Handbook projections, then the BSP inflation target |
+| GDP deflator | 1.43% (2025, actual), 5.05% (2026), 3.65% (2027), then 3% | PSA for 2025; Fiscal Statistics Handbook projections for 2026–27; then the BSP inflation target |
 
-The rule reproduces the budget's implied effective domestic rates for 2026 and 2027 (5.85% and 5.91%) within about 0.1 point. The real rate is 4.0% in 2025, 0.7% in 2026 (when the oil shock lifts the deflator), 2.3% in 2027 and 2.9% in 2028, and settles at about 2.7%. The long run agrees with two independent checks: the 2010-25 historical mean real effective rate against the deflator (2.8%) and real new-issue rates (2.8%). The IMF's and the Treasury's debt-sustainability paths are somewhat higher (about 3.4-4.3% real), but they cover external debt, use the previous year's stock and predate the 2026 projections. `r_gov_shift` is this path, net of the debt premium at the starting debt (below).
+The rule reproduces the budget's implied effective domestic rates for 2026 and 2027 (5.85% and 5.91%) within about 0.1 point. The real rate is 4.0% in 2025, 0.7% in 2026 (when the oil shock lifts the deflator), 2.3% in 2027 and 2.9% in 2028, and settles at about 2.7%. The long run agrees with two independent checks: the 2010-25 historical mean real effective rate against the deflator (2.8%) and real new-issue rates (2.8%). `r_gov_shift` is this path, net of the debt premium at the starting debt (below).
 
-Sensitivities: the term premium $\pm 0.5$ points (long run 2.4-3.3%); the upper end of the DBCC bill range (+0.3 to 0.45 points); a 2026 deflator at mid-range growth (1.2% real in 2026).
+Sensitivities: the term premium $\pm 0.5$ points (long run 2.2–3.2%); the upper end of the DBCC bill range (+0.3 to 0.45 points); a 2026 deflator at mid-range growth (1.2% real in 2026).
 
-With the long-run rate above steady-state growth ($g \approx 2.2\%$), the debt-stabilizing primary balance is a small surplus, about 0.3% of GDP at the 60% anchor; along the transition, growth stays well above the rate until about 2065.
+With the long-run rate above steady-state growth ($g \approx 2.2\%$), the debt-stabilizing primary balance is a small surplus, 0.2% of GDP in the solved steady state (debt 52.7%); along the transition, growth stays well above the rate for decades.
 
-**Debt premium.** The $r_{gov,DY}$ and $r_{gov,DY2}$ terms let the government's rate rise with debt, the risk channel a debt-financed reform would otherwise miss. In terms of $d_t$, all government debt (market and external) as a share of GDP at market prices, the premium is $a\, d_t + 0.04\, d_t^2$, with $a$ set so it rises 3 basis points per point of debt at the 60% anchor. Jaramillo and Weber ([2012, IMF WP/12/198](https://www.imf.org/external/pubs/ft/wp/2012/wp12198.pdf)) find about 4 basis points on local 10-year yields, and 6 when global risk aversion is high; the model's value is set lower because OG-Core reprices the whole debt stock at once, while the evidence is on new issues. OG-Core measures debt against its own output, $D_t/Y_t = 1.0798\, d_t$, so the packaged terms are $r_{gov,DY} = a/1.0798$ and $r_{gov,DY2} = 0.04/1.0798^2$. The shift nets the premium at the starting debt, so the premium moves $r_{gov,t}$ only as debt moves away from today's level: about +0.4 points for a reform that adds 12 points of debt.
+**Debt premium.** The $r_{gov,DY}$ and $r_{gov,DY2}$ terms let the government's rate rise with debt, the risk channel a debt-financed reform would otherwise miss. In terms of $d_t$, all government debt (market and external) as a share of GDP at market prices, the premium is $a\, d_t + 0.04\, d_t^2$, with $a$ set so it rises 3 basis points per point of debt at the 53.2% anchor. Jaramillo and Weber ([2012, IMF WP/12/198](https://www.imf.org/external/pubs/ft/wp/2012/wp12198.pdf)) find about 4 basis points on local 10-year yields, and 6 when global risk aversion is high; the model's value is set lower because OG-Core reprices the whole debt stock at once, while the evidence is on new issues. OG-Core measures debt against its own output, $D_t/Y_t = 1.0798\, d_t$, so the packaged terms are $r_{gov,DY} = a/1.0798$ and $r_{gov,DY2} = 0.04/1.0798^2$. The shift nets the premium at the starting debt, so the premium moves $r_{gov,t}$ only as debt moves away from today's level: about +0.4 points for a reform that adds 12 points of debt, such as the example's move to 65% of GDP.
 
 ## Validation: the calibration dashboard
 
-Most parameters are only weakly identified on their own, so the real test is whether the economy they jointly produce resembles the Philippines. The tables compare the packaged calibration (the shipped example, run from an installed copy) with Philippine data, every ratio to GDP at market prices; `examples/tune_ss.py` prints the same rows (with `--tpi` for the first year) and `ogphl/targets.py` holds the targets and their sources. Each tuned parameter has its own row. Moments describing today's economy (investment, the foreign share of capital, wealth) are scored in 2025, the first year of the transition; the fiscal instruments are scored in the steady state, where their collections and outlays are defined, and their 2025 values sit on the fiscal-path figure above.
+Most parameters are only weakly identified on their own, so the real test is whether the economy they jointly produce resembles the Philippines. The tables compare the packaged calibration, solved by `examples/run_og_phl.py`, with Philippine data, every ratio to GDP at market prices. `ogphl/targets.py` holds each target and its source, and `examples/tune_ss.py` prints the same rows (with `--tpi` for 2025).
 
-**The first year, 2025.** The discount factor and the foreign-capital share are tuned here; household wealth and capital follow from the initial-wealth anchor.
+**2025, where the calibration is set.** The data describe the Philippines today, whose population is far younger than the steady state's, so the settings that match observed quantities are scored in 2025, the first year of the transition: the six tax settings against 2023 collections, transfers, the pension phase-in against today's pensions, government consumption year by year against the programme's primary balance, patience against average investment over 2025–29 (together with the bequest weight; {ref}`Chap_HouseholdCalib`) and $\zeta_K$ against the foreign share of capital.
 
-| Moment, 2025 | Model | Data | Source |
-|---|---|---|---|
-| Fixed investment | 23.7% | 23.6% | gross fixed capital formation, World Bank WDI 2024; beta |
-| Foreign share of capital | 20.0% | 20.0% | BSP International Investment Position, inward share; zeta_K |
-| Household wealth / GDP | 3.36 | 3.35 | initial_wealth_ratio construction (anchor) |
-| Private capital / GDP | 3.70 | 3.59 | PWT 11 capital stock 2023 (3.97) less public capital ~0.38 (IMF ICSD); set by the initial wealth anchor and the foreign share |
-| Household consumption, purchaser prices | 76.1% | 76.1% | World Bank WDI 2024 (untargeted) |
-| Pension outlays | 2.28% | 2.28% | SSS, GSIS, uniformed pensions (phase-in) |
-| Primary balance | −2.51% | −2.51% | BESF FY2026 Table A.2 (spending path) |
-| Government debt, market plus external | 60.9% | 60.7% | BTr, end-2024 (initial_debt_ratio + alpha_D_ext) |
-| Interest on public debt paid abroad | 0.62% | 0.82% | BTr 2025 external interest, nominal; about 0.5% in real terms with non-residents' peso holdings (untargeted) |
+```{include} tables/dashboard_2025.md
+```
 
-**The steady state.** The fiscal instruments are tuned to their collections and outlays here.
+**2025, other moments.** Debt, the interest rate on it and remittances are data inputs the model reproduces. Consumption, net exports, payments abroad and the current account are off for the reason given under payments abroad above; government consumption is net of non-tax revenue.
 
-| Moment, steady state | Model | Data | Source |
-|---|---|---|---|
-| Personal income tax | 3.13% | 3.12% | OECD Revenue Statistics Asia-Pacific 2025, PHL 2023 |
-| Social security contributions | 2.78% | 2.78% | SSC, OECD Revenue Statistics 2025, PHL 2023 |
-| CIT + government capital income | 4.19% | 4.20% | CIT 2.90 + BTr income from government capital ~1.00 + unallocable income taxes 0.30 (OECD 2023; BESF) |
-| Consumption taxes + fees | 7.93% | 7.94% | VAT + excises + customs 7.39 (OECD 2023) + fees and charges 0.55 (BESF non-tax) |
-| Property-type taxes | 1.32% | 1.32% | property-type taxes: RPT, DST, LGU levies (OECD 'other taxes' less estate) |
-| Estate and donor taxes | 0.07% | 0.07% | estate tax collections, BIR |
-| Real rate on market (domestic) debt | 2.33% | 2.33% | BTr 2024–2025: domestic interest over average domestic debt (5.33% nominal), less ~3% expected inflation |
-| Government debt, market plus external (anchor) | 0.60 | 0.60 | MTFF program anchor: debt_ratio_ss (market, 0.406) plus alpha_D_ext (external, 0.194) |
-| Transfers | 4.48% | 4.48% | alpha_T: social transfers, DBM/BESF |
-| Public investment | 5.20% | 5.20% | alpha_I: public infrastructure program, MTFF/BESF |
-| Pension outlays (mature system) | 6.98% | 6.97% | today's 2.28% (SSS 1.06% 2023, GSIS 0.68% 2024, MUP fund 0.54% 2024 GAA) x 3.056, the rise in covered retirees per worker to the steady state (a mature system in the long-run population) |
-| Personal remittances | 8.12% | 8.12% | BSP 2025 personal remittances US$39.62bn (BPM6), the household income measure; the published 7.3% ratio is the narrower cash measure |
+```{include} tables/checks_2025.md
+```
 
-**Untargeted, steady state.**
+**The long run.** The settings that describe the long run are scored in the steady state: the mature pension system (today's 1.58% of GDP times 4.79, the rise in covered retirees per covered worker), the debt anchor, public investment held at its last programme year, remittances, and the bequest weight's target (wealth at 75 and over relative to 65–74 within a cohort; {ref}`Chap_HouseholdCalib`). The long-run real rate on government debt is a check on the data path, not a setting.
 
-| Moment | Model | Comparison |
-|---|---|---|
-| Private capital / GDP | 3.75 | 3.59 today; higher in an aged population |
-| Foreign share of capital | 14.8% | 20% today |
-| Household wealth / GDP | 3.58 | 3.35 today |
-| Fixed investment | 24.7% | 23.6% today |
-| Household consumption | 78.9% | 76.1% today |
-| Government consumption (budget residual) | 2.9% | 14.6% today |
-| Net exports (resource-constraint residual) | −6.5% | not a modelled trade sector |
-| Total revenue | 19.42% | 19.43% (sum of the instruments) |
-| Return on capital | 7.9% | open-economy latitude |
-| Labor share of output | 48.5% | ILO 2023 × 1.086, equal by construction |
+```{include} tables/dashboard_ss.md
+```
 
-Hours worked by age are scored separately in {ref}`Chap_HouseholdCalib`: the model is within 1–2% of the Labor Force Survey at every five-year band from 25 to 69.
+**Outcomes, long run and 2025.** With rates fixed at 2025 collections, revenue moves with the tax bases as the population ages: consumption taxes rise from 7.3% to 8.2% of GDP and the corporate tax falls as capital per worker rises. Government consumption is the budget's residual (see the long-run discussion above).
+
+```{include} tables/outcomes_ss.md
+```
+
+Hours worked by age are scored in {ref}`Chap_HouseholdCalib`: the model is within 1.4% of the target at every age from 22 to 73.
+
+**Gaps that remain, and why.**
+
+- *Payments abroad, net exports, the current account and household consumption*: OG-Core pays foreign capital the owners' pooled return (above).
+- *Long-run debt 52.7% against the 53.2% anchor*: long-run ratios are converted at today's consumption-tax share (above).
+- *Hours at 20 and 21 and from 75*: the disutility of work is at OG-Core's upper bound there ({ref}`Chap_HouseholdCalib`).
+- *The return to capital*: 12.9% on private capital in 2025, 11.6% blended with government debt (what households and foreign owners earn), against a realised return to foreign direct investors of about 4% and a cost of capital of 5.8–6.6% (world interest rate, above): OG-Core's return to owners includes the public-capital rent ({ref}`Chap_FirmCalib`).
+- *Smaller long-run gaps*: mature pensions (7.48% against 7.57%), public investment (3.72% against 3.75%) and remittances (8.05% against 8.12%), from the conversion of long-run ratios at today's consumption-tax share (above); and the old-age wealth ratio (1.01 against 0.98).
+- *Starting wealth of older people*: still close to the NTA shape, which credits wealth to household heads (above).
+- *Investment in 2025*: the model's 23.1% is the first year of an average set to the 2024 share (23.6%); the World Bank's figure for 2025 is 22.7%.
+
+**Resource constraint and solution.** The baseline transition's resource-constraint error is below $10^{-6}$ of output in every period but the last, where it is $2.4 \times 10^{-5}$, within OG-Core's tolerance (`RC_TPI` = $10^{-4}$); the largest error in the households' saving conditions is $5 \times 10^{-12}$.

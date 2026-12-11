@@ -130,16 +130,12 @@ def get_macro_params(
     pulled here, so a live update cannot clobber a value
     sourced elsewhere:
 
-      * alpha_T                    -- World Bank WDI (not the IMF GFS series,
-                                      which is 0 for PH)
-      * alpha_G                    -- DBM BESF FY2026, Table A2 (not an API)
-      * initial_foreign_debt_ratio, zeta_D, initial_debt_ratio -- Bureau of the
-                                      Treasury (not an API)
-      * gamma                      -- ILOSTAT-based private capital share,
-                                      frozen at the documented 0.53785
-                                      (0.588 total, less gamma_g=0.05)
-      * r_gov_shift, r_gov_scale   -- IMF / Li et al. (2021), frozen at the
-                                      recentered documented values
+      * the sourced fiscal, open-economy, capital and tax values --
+        written by ``python -m ogphl.market_basis`` (ogphl/market_basis.py,
+        ogphl/capital.py, ogphl/transfers.py, ogphl/pensions.py,
+        ogphl/informality.py)
+      * the tuned values (alpha_G, the tax settings, zeta_K, beta_annual,
+        chi_b, chi_n) -- set against ogphl/targets.py
 
     Returns:
         dict: macro-parameter overlay (only ``g_y_annual`` when

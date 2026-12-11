@@ -5,6 +5,9 @@ author                   : Marcelo LaFleur, Richard W. Evans, and Jason DeBacker
 copyright                : '2026'
 logo                     : '..//OG-PHL_logo.png'
 
+# Files included into chapters, not pages of their own
+exclude_patterns: ["content/calibration/tables/*", "content/UNtutorial/solutions/*"]
+
 ###############################################################################
 # Execution settings
 execute:

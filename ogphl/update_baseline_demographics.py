@@ -126,8 +126,10 @@ def gdp_share_g_RM(gdp_growth, g_y, g_n):
     that factor equals GDP's own detrended growth, so ``g_RM[t] =
     gdp_growth[t] * exp(g_y) * (1 + g_n[t-1]) - 1``. Beyond the stored path
     GDP per effective worker is constant (factor 1), which is
-    ``flat_share_g_RM``. In a reform remittances keep the baseline's level
-    path: they are income from abroad, not a response to Philippine policy.
+    ``flat_share_g_RM``. In a reform remittances follow the baseline's growth
+    rates until tG1 (OG-Core's get_RM), then move toward alpha_RM_T times the
+    reform's output: they are income from abroad, not a response to
+    Philippine policy.
 
     Args:
         gdp_growth (array_like): detrended GDP growth factors, t = 1, 2, ...

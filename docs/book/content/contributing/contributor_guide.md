@@ -156,8 +156,6 @@ situations, in which case other contributors are here to help.
 [TODO: Include simple usage examples.]
 
 
-(Sec_ContribFootnotes)=
-## Footnotes
 
 [^recent_python]:`OG-PHL` is currently tested to run on Python 3.12 and 3.13. You do not need to manage the Python version yourself: `uv sync` reads the project's requirements and downloads a compatible interpreter automatically.
 
