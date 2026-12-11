@@ -472,7 +472,7 @@ def get_age_shape_factor(E, S):
     workers' pay, ``domestic_labor_income``). Per hour it is flat from the
     mid-30s to the late 50s, while US pay per hour keeps rising into the
     50s; Philippine hours per person are about twice the US's after 65. The
-    factor is 2.34 at 20, 1.20 at 30, 0.91 at 55, 0.80 at 60 and 0.44 from
+    factor is 2.32 at 20, 1.19 at 30, 0.91 at 55, 0.80 at 60 and 0.44 from
     67, once both profiles are put on a common scale.
 
     Args:

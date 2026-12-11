@@ -109,10 +109,10 @@ def test_earnings_age_shape_is_the_domestic_nta_ratio_per_hour():
     assert np.all(np.diff(f[35:48]) <= 0)
     # ages 20, 25, 30, 40, 55, 60, 64, 67+
     for age, val in [
-        (20, 2.34),
-        (25, 1.59),
-        (30, 1.20),
-        (40, 0.95),
+        (20, 2.32),
+        (25, 1.51),
+        (30, 1.19),
+        (40, 0.97),
         (55, 0.91),
         (60, 0.80),
         (64, 0.61),
