@@ -4,7 +4,6 @@ Tests of the initial distribution of household wealth. No model solve.
 
 import json
 import os
-import pickle
 
 import numpy as np
 import pytest
@@ -46,16 +45,21 @@ def test_distribution_shape_and_sum():
     assert np.allclose(dist / dist.sum(axis=1, keepdims=True), 1 / 7)
 
 
-def test_packaged_distribution_matches_the_builder(packaged):
-    """The packaged matrix is what the builder produces from the shipped
-    seed and the packaged population, so it cannot drift from either."""
-    with open(initial_wealth.SEED_PATH, "rb") as f:
-        seed = pickle.load(f)
-    omega0 = np.array(packaged["omega"])[0]
-    built = initial_wealth.initial_hhwealth_dist(omega0, seed["b"], 20)
+def test_packaged_distribution_is_a_valid_start(packaged):
+    """The packaged matrix is the starting wealth by age and group: the
+    builder's shape (NTA asset income by age, split within ages by the
+    seed's savings), then damped burn-in steps toward what households
+    choose in the first period (examples/tune_ss.py --tpi, burn_in.json).
+    It holds shares of initial wealth that sum to one, and wealth per
+    person rises through the working ages."""
     shipped = np.array(packaged["initial_hhwealth_dist"])
+    omega0 = np.array(packaged["omega"])[0]
+    S = omega0.shape[0]
+    assert shipped.shape == (S, 7)
     assert shipped.sum() == pytest.approx(1.0, abs=1e-9)
-    np.testing.assert_allclose(shipped, built, atol=1e-8)
+    assert np.all(shipped >= 0)
+    per_person = shipped.sum(axis=1) / omega0.sum(axis=1)
+    assert per_person[30] > per_person[10] > per_person[2]
 
 
 def test_burn_in_moves_toward_the_period0_choice_and_joins_the_oldest():
