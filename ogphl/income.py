@@ -412,6 +412,26 @@ def hours_per_person_nta_year(iso, ages):
     return np.interp(ages, np.array(x)[order], np.array(y)[order])
 
 
+def hours_per_person_band(iso, year, band):
+    """
+    ILOSTAT hours worked per week per person in one age band ("20-24",
+    "65+"): the band's employment-to-population ratio times the mean weekly
+    hours of the employed.
+    """
+    path = os.path.join(NTA_DIR, "ilo_hours_by_age.csv")
+    with open(path, encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            if (
+                row["country"] == iso
+                and int(row["year"]) == year
+                and row["age_band"] == band
+            ):
+                return float(row["emp_pop_ratio"]) * float(
+                    row["mean_weekly_hours_employed"]
+                )
+    raise ValueError(f"No ILOSTAT hours for {iso} {year} {band}")
+
+
 def hours_per_person(iso, year, ages):
     """
     Weekly hours worked per person by single year of age: the ILOSTAT

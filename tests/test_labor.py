@@ -28,15 +28,34 @@ def test_hours_per_person_are_ilostat_lfs_values():
 
 
 def test_labor_supply_target_shape():
-    """The target is hours per person over a 112-hour week: about 0.29 at
-    prime ages, 0.11 at 67, tapering with NTA labor income beyond the
-    survey's open 65+ band and never below 2% of the time endowment."""
+    """The target is hours per person over a 112-hour week. Its level matches
+    ILOSTAT 2024 band by band (population-weighted, within 4%); its shape is
+    the Labour Force Survey's own single ages, so hours at 67-80 follow the
+    survey (about 17 a week at 67 and 7.5 at 80) rather than an
+    extrapolation; it never falls below 2% of the time endowment."""
+    import csv
+
     t = labor.labor_supply_target(20, 80)
     assert t.shape == (80,)
-    assert t[17] == pytest.approx(0.75435 * 42.94 / 112, rel=1e-6)
-    assert t[47] == pytest.approx(0.34959 * 34.51 / 112, rel=1e-6)
-    assert np.all(t[48:] <= t[47])
     assert t.min() >= labor.MIN_LABOR_SUPPLY
+    rows = list(csv.DictReader(open(labor.LFS_SHAPE_PATH, encoding="utf-8")))
+    pop = {int(r["age"]): float(r["population"]) for r in rows}
+
+    def band_mean(lo, hi):
+        w = np.array([pop[a] for a in range(lo, hi + 1)])
+        return np.average(t[lo - 20 : hi - 19] * 112, weights=w)
+
+    for lo, hi in [(30, 34), (35, 39), (40, 44), (45, 49), (50, 54), (55, 59)]:
+        ilo = income.hours_per_person_band("PHL", 2024, f"{lo}-{hi}")
+        assert band_mean(lo, hi) == pytest.approx(ilo, rel=0.02)
+    # 20-24 work more than ILOSTAT's band implies: it gives them the mean
+    # hours of all employed 15-24 year olds, which teenagers pull down
+    assert band_mean(20, 24) > income.hours_per_person_band(
+        "PHL", 2024, "20-24"
+    )
+    assert t[47] * 112 == pytest.approx(17.2, abs=0.5)
+    assert t[60] * 112 == pytest.approx(7.5, abs=0.5)
+    assert np.all(np.diff(t[42:66]) <= 1e-12)
 
 
 def test_chi_n_step_is_exact_at_the_target():

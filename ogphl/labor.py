@@ -4,8 +4,10 @@ OG-ETH's ogeth/labor.py).
 
 chi_n, the age profile of the disutility of labor, is calibrated so that
 the model's average labor supply by age matches hours worked per person in
-the Philippine Labor Force Survey (ILOSTAT, 2024). The calibration solves the
-steady state repeatedly, rescaling chi_n between solves by the ratio of
+the Philippine Labor Force Survey: ILOSTAT's 2024 level by age band, with
+the survey's own single ages (April 2016 public use file) for the shape.
+The calibration solves the steady state repeatedly, rescaling chi_n
+between solves by the ratio of
 marginal disutilities at the model's and the data's labor supply, which is
 the exact adjustment when consumption and prices are held fixed.
 
@@ -30,13 +32,13 @@ HOURS_YEAR = 2024
 # OG-USA's convention: labor supply is the share of a 16-hour waking day,
 # seven days a week
 WEEKLY_TIME_ENDOWMENT = (24 - 8) * 7
-# beyond the survey's last band (65+, at its midpoint) the target tapers with
-# the NTA per-capita labor income profile, and never below this share of the
-# time endowment
-OLDEST_SURVEY_AGE = 67
+# the target never falls below this share of the time endowment
 MIN_LABOR_SUPPLY = 0.02
-# ages over which the fit is judged; older households supply little labor
-# and their targets are extrapolated
+LFS_SHAPE_PATH = os.path.join(
+    CUR_PATH, "data", "lfs_hours_by_age_PHL_2016.csv"
+)
+# ages over which the fit is judged; beyond 80 the survey's samples are
+# small and hours are 1-3 a week
 FIT_AGES = (20, 80)
 DEFAULT_MAX_ITER = 40
 DEFAULT_TOL = 0.02
@@ -44,8 +46,7 @@ DEFAULT_TOL = 0.02
 # OG-USA profile the full step is 4-5 times at prime ages and over 100 at the
 # youngest and oldest
 STEP_DAMPING = 0.5
-# OG-Core's upper bound on chi_n; it binds only at the oldest ages, where
-# the target is an extrapolation and little labor is supplied anyway
+# OG-Core's upper bound on chi_n
 MAX_CHI_N = 10000.0
 
 
@@ -54,10 +55,52 @@ def model_ages(E, S):
     return np.arange(E, E + S)
 
 
+def hours_target_by_age(ages):
+    """
+    Hours worked per week per person by single year of age in HOURS_YEAR.
+
+    ILOSTAT gives the year's level by band (five-year employment rates, mean
+    hours of the employed by ten-year band, one 65+ band). The shape within
+    and beyond the bands is the Labour Force Survey's own single ages (April
+    2016 public use file, ``data/lfs_hours_by_age_PHL_2016.csv``): each age
+    takes its survey hours times the ratio of ILOSTAT's band value to the
+    same survey's band value, the ratio interpolated between band midpoints.
+    This keeps the survey's own old ages (hours fall from about 19 a week at
+    67 to 8 at 80 and 1-3 from 85) instead of extrapolating from labour
+    income, which would count the fall in pay per hour as a fall in hours,
+    and it gives 20-24 their own hours rather than the 15-24 average.
+
+    Args:
+        ages (array_like): ages to evaluate at
+
+    Returns:
+        numpy array: hours per person per week at each age
+    """
+    import csv
+
+    rows = list(csv.DictReader(open(LFS_SHAPE_PATH, encoding="utf-8")))
+    lfs_age = np.array([int(r["age"]) for r in rows])
+    lfs_h = np.array([float(r["hours_per_person"]) for r in rows])
+    bands = {}
+    for r in rows:
+        bands[r["ilo_style_band"]] = float(r["ilo_style_band_hours"])
+    mids, ratios = [], []
+    for name, lfs_band in bands.items():
+        lo, hi = (int(x) for x in name.split("-"))
+        ilo_label = "65+" if lo == 65 else name
+        ilo_band = income.hours_per_person_band("PHL", HOURS_YEAR, ilo_label)
+        mids.append(lo + 2 if lo < 65 else 67)
+        ratios.append(ilo_band / lfs_band)
+    order = np.argsort(mids)
+    ratio = np.interp(ages, np.array(mids)[order], np.array(ratios)[order])
+    shape = np.interp(np.minimum(ages, lfs_age.max()), lfs_age, lfs_h)
+    return shape * ratio
+
+
 def labor_supply_target(E, S, ltilde=1.0):
     """
     Average labor supply by model age, as a share of the time endowment,
-    from Labor Force Survey hours per person.
+    from Labor Force Survey hours per person (``hours_target_by_age``).
 
     Args:
         E (int): age at which agents become economically active
@@ -69,18 +112,7 @@ def labor_supply_target(E, S, ltilde=1.0):
 
     """
     ages = model_ages(E, S)
-    hours = income.hours_per_person("PHL", HOURS_YEAR, ages)
-    target = hours / WEEKLY_TIME_ENDOWMENT * ltilde
-    old = ages > OLDEST_SURVEY_AGE
-    if old.any():
-        nta = income._load_nta_profile("PHL")
-        nta = nta[max(nta)]
-        taper = (
-            nta[np.minimum(ages[old], len(nta) - 1)] / nta[OLDEST_SURVEY_AGE]
-        )
-        # the NTA profile stops at 80; beyond it the floor applies
-        taper = np.nan_to_num(taper, nan=0.0)
-        target[old] = target[ages == OLDEST_SURVEY_AGE][0] * taper
+    target = hours_target_by_age(ages) / WEEKLY_TIME_ENDOWMENT * ltilde
     return np.maximum(target, MIN_LABOR_SUPPLY * ltilde)
 
 
