@@ -118,7 +118,7 @@ markers = [
 # household retry (cherry-picked: its payroll-cap design conflicts with
 # master). Branch int/phl-pin-v1 (OG-ETH's
 # int/eth-pin-v4 plus master and the PRs after #1305 above).
-# TEST PIN to the local integration commit; to be replaced by the pushed
-# branch on marcelolafleur/OG-Core. uv-only; the PyPI requirement above stays
-# ogcore>=0.24.4 until a release includes these changes.
-ogcore = { git = "file:///Users/marcelolafleur/Projects/OG-Core", rev = "02726783bf4bc807b8e61a2a10bd67a1d1d011dc" }
+# The integration commit is on marcelolafleur/OG-Core, branch int/phl-pin-v1.
+# uv-only; the PyPI requirement above stays ogcore>=0.24.4 until a release
+# includes these changes.
+ogcore = { git = "https://github.com/marcelolafleur/OG-Core.git", rev = "02726783bf4bc807b8e61a2a10bd67a1d1d011dc" }
