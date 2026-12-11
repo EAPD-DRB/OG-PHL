@@ -11,6 +11,7 @@ securities in ADB, Asia Bond Monitor, March 2026.
 import json
 from importlib.resources import files
 
+import numpy as np
 import pytest
 
 from ogphl.targets import EXTERNAL_DEBT_SHARE, TARGETS
@@ -72,8 +73,12 @@ def test_long_run_anchor_is_all_debt(packaged):
     anchor = TARGETS["D/Y"][0]
     total = packaged["debt_ratio_ss"] + packaged["alpha_D_ext"][-1]
     assert total == pytest.approx(anchor * K_MKT, abs=1e-5)
-    vertex = -packaged["r_gov_DY"] / (2 * packaged["r_gov_DY2"])
-    assert vertex == pytest.approx(anchor * K_MKT, abs=2e-3)
+    # the premium's slope at the anchor is 3 basis points per point of debt
+    # (market-price GDP), and its curvature 0.04
+    x0 = anchor * K_MKT
+    slope_model = packaged["r_gov_DY"] + 2 * packaged["r_gov_DY2"] * x0
+    assert slope_model * K_MKT == pytest.approx(0.03, abs=1e-4)
+    assert packaged["r_gov_DY2"] * K_MKT**2 == pytest.approx(0.04, abs=1e-5)
 
 
 def test_foreign_share_of_market_debt_is_non_residents_peso_holdings(
@@ -84,3 +89,21 @@ def test_foreign_share_of_market_debt_is_non_residents_peso_holdings(
     which an earlier version used."""
     assert packaged["initial_foreign_debt_ratio"] == pytest.approx(0.042)
     assert packaged["zeta_D"] == pytest.approx([0.048])
+
+
+def test_r_gov_is_a_data_path_net_of_the_premium(packaged):
+    """r_gov is set from data, not tuned: scale 0 and a shift path from a
+    rollover of the effective rate on domestic debt (BESF, DBCC), real by the
+    GDP deflator, net of the debt premium at the starting debt, so that at
+    today's debt r_gov equals the path: 4.0% in 2025, 0.7% in 2026, about
+    2.7% in the long run."""
+    from ogphl import market_basis as mb
+
+    assert packaged["r_gov_scale"] == [0.0]
+    x0 = packaged["initial_debt_ratio"] + packaged["alpha_D_ext"][0]
+    premium = packaged["r_gov_DY"] * x0 + packaged["r_gov_DY2"] * x0**2
+    r_gov = -np.array(packaged["r_gov_shift"]) + premium
+    assert r_gov[0] == pytest.approx(0.040, abs=1e-3)
+    assert r_gov[1] == pytest.approx(0.007, abs=1e-3)
+    assert r_gov[-1] == pytest.approx(0.027, abs=1e-3)
+    assert np.allclose(r_gov, mb.r_gov_target_path(), atol=2e-5)

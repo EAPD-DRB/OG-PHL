@@ -66,10 +66,11 @@ TARGETS = {
         "since an annual tax on wealth would tax every peso saved",
     ),
     "r_gov": (
-        0.0233,
-        "rate on market (domestic) debt, BTr 2024-2025: domestic interest "
-        "P539.8bn and P634.8bn on average domestic debt of P10.47tn and "
-        "P11.52tn (5.33% nominal), less ~3% expected inflation",
+        0.027,
+        "a check, not a dial: the long-run end of the r_gov path set from "
+        "data (ogphl/market_basis.py: rollover of the effective rate on "
+        "domestic debt at the DBCC's 364-day bill rate plus a 1.3-point "
+        "premium, real at the 3% target)",
     ),
     "D/Y": (
         0.60,
@@ -183,6 +184,7 @@ def tpi_moments(tpi, t=0):
         "B/Y" + year: at("B") / Y,
         "C/Y purch." + year: (at("C") + at("cons_tax_revenue")) / Y,
         "pensions/Y" + year: at("agg_pension_outlays") / Y,
+        "r_gov" + year: at("r_gov"),
         "bequest tax/Y" + year: at("bequest_tax_revenue") / Y,
         "D/Y" + year: (at("D") + at("D_ext")) / Y,
         "D_ext/Y" + year: at("D_ext") / Y,

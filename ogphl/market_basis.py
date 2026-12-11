@@ -15,6 +15,8 @@ scale) are not here: they are set by the tuning loop against the targets.
 """
 
 import json
+
+import numpy as np
 from importlib.resources import files
 
 from ogphl import capital, informality, pensions, transfers
@@ -123,10 +125,59 @@ PUBLIC_INVESTMENT = [0.053, 0.051, 0.051, 0.052]
 # Personal remittances, BSP 2025 (BPM6), share of GDP
 REMITTANCES = 0.0812
 
-# Debt-elastic premium on r_gov: 0.04 (d - 0.60)^2 with d all government
-# debt as a share of market-price GDP (see the macro chapter)
+# Debt premium on r_gov: a d + b d^2 with d all government debt as a share
+# of market-price GDP. Its slope at the 60% anchor is 3 basis points per point
+# of debt (Jaramillo and Weber 2012, IMF WP/12/198: about 4 bp on local
+# 10-year yields, 6 bp when global risk aversion is high; set lower because
+# OG-Core reprices the whole debt stock at once, while the evidence is on
+# new issues); its curvature is 0.04. The r_gov path below nets out the
+# premium at the starting debt, so it moves r_gov only as debt moves.
 PREMIUM_CURVATURE = 0.04
+PREMIUM_SLOPE_AT_ANCHOR = 0.03
 DEBT_ANCHOR = 0.60
+
+# Real interest rate on the government's domestic market debt, a path (data,
+# not a tuned dial). r_gov is the average effective rate on the whole stock.
+# Its nominal value follows a rollover: each year a share s of the stock is
+# repriced at the 364-day Treasury bill rate plus a term premium,
+#     i_t = (1 - s) i_{t-1} + s (bill_t + premium),
+# and the real rate deflates it by the GDP deflator (debt relative to GDP
+# moves with nominal GDP), the government's projections through 2027 and the
+# BSP's 3% inflation target after.
+#   start: 5.51% in 2025, domestic interest P634.8bn over average domestic
+#     debt (BESF 2027 Tables B.17 and D.3, actual);
+#   s = 0.22: new bonds plus the T-bill stock over the average stock, 21.9%
+#     (2026) and 24.6% (2027) in BESF 2027 Table D.4; matches 1/7.4 years
+#     (average time to maturity, MTDS) plus net new borrowing;
+#   bill: the DBCC's 364-day T-bill assumption (193rd meeting, National Budget
+#     Memorandum 158), midpoints 5.5% in 2026-27 and 4.5% from 2028;
+#   premium: 1.3 points, the 2015-25 gap of the effective domestic rate over
+#     the 364-day bill (DBCC Fiscal Statistics Handbook tables G-I; range
+#     1.1-1.3 backed out of the rollover);
+#   deflator: 1.43% (2025, actual), 5.05% (2026), 3.65% (2027), Handbook.
+# It reproduces BESF 2027's implied effective rates (5.85% in 2026, 5.91%
+# in 2027) within about 0.1 point. Real: 4.0% (2025), 0.7% (2026), 2.3%
+# (2027), 2.9% (2028), about 2.7% in the long run, the same as the 2010-25
+# historical mean against the deflator (2.8%) and new-issue rates (2.8%).
+# Sensitivities: premium +-0.5 point (2.4-3.3% long run), the bill range's
+# upper end (+0.3-0.45), 2026 deflator at mid-range growth (1.2% real).
+R_GOV_NOMINAL_2025 = 0.0551
+R_GOV_ROLLOVER = 0.22
+R_GOV_BILL = {2026: 0.055, 2027: 0.055}
+R_GOV_BILL_LONG_RUN = 0.045
+R_GOV_TERM_PREMIUM = 0.013
+R_GOV_DEFLATOR = {2025: 0.0143, 2026: 0.0505, 2027: 0.0365}
+INFLATION_TARGET = 0.03
+R_GOV_PATH_YEARS = 60
+# OG-Core's r_gov = scale x r - shift + premium. scale is 0: the government
+# rate does not track the model's return on capital. This is an assumption
+# (government paper has captive domestic buyers, and r is partly tied to the
+# world rate; OG-USA also uses 0). The 0.245 the template carried was a
+# straight line fitted through Li, Magud, Werner and Witte's (IMF WP/21/155)
+# cross-country curve of corporate on sovereign dollar yields, which depends
+# on the range of the fit and estimates the reverse relationship. Run scale 1
+# (full arbitrage, shift refitted) as the sensitivity.
+R_GOV_SCALE = 0.0
 
 # Peso scale. OG-Core sets its factor so that the model's average income
 # per person (labour plus capital income, everyone aged 20 and over) equals
@@ -153,6 +204,46 @@ def reproducible_capital_share():
     )
 
 
+def premium_slope_coefficient():
+    """Linear premium coefficient (market units) giving the slope
+    PREMIUM_SLOPE_AT_ANCHOR at DEBT_ANCHOR with curvature
+    PREMIUM_CURVATURE."""
+    return PREMIUM_SLOPE_AT_ANCHOR - 2 * PREMIUM_CURVATURE * DEBT_ANCHOR
+
+
+def debt_premium(d):
+    """The debt premium at total government debt d (share of market-price
+    GDP), in the model's r_gov."""
+    return premium_slope_coefficient() * d + PREMIUM_CURVATURE * d**2
+
+
+def r_gov_target_path():
+    """Real r_gov by year from 2025: the nominal rollover of the effective
+    rate on domestic debt, deflated by the GDP deflator (see above)."""
+    years = 2025 + np.arange(R_GOV_PATH_YEARS)
+    nominal = [R_GOV_NOMINAL_2025]
+    for y in years[1:]:
+        bill = R_GOV_BILL.get(int(y), R_GOV_BILL_LONG_RUN)
+        nominal.append(
+            (1 - R_GOV_ROLLOVER) * nominal[-1]
+            + R_GOV_ROLLOVER * (bill + R_GOV_TERM_PREMIUM)
+        )
+    deflator = np.array(
+        [R_GOV_DEFLATOR.get(int(y), INFLATION_TARGET) for y in years]
+    )
+    return (1 + np.array(nominal)) / (1 + deflator) - 1
+
+
+def r_gov_shift_path():
+    """OG-Core's r_gov is scale x r - shift + premium(debt). With scale 0 the
+    shift nets the premium at the starting debt (all government debt at the
+    start of 2025), so r_gov equals the data path at today's debt and moves
+    with the premium as debt moves. Returned as target - premium; the
+    caller flips the sign."""
+    d0 = DOMESTIC_DEBT_SHARE + EXTERNAL_DEBT_SHARE
+    return r_gov_target_path() - debt_premium(d0)
+
+
 def model_parameters(packaged=None):
     """Packaged values implied by the data shares, in OG-Core's units.
 
@@ -175,7 +266,9 @@ def model_parameters(packaged=None):
         "initial_debt_ratio": round(DOMESTIC_DEBT_SHARE * k, 6),
         "debt_ratio_ss": round((DEBT_ANCHOR - EXTERNAL_DEBT_SHARE) * k, 6),
         "r_gov_DY2": round(PREMIUM_CURVATURE / k**2, 6),
-        "r_gov_DY": round(-2 * PREMIUM_CURVATURE * DEBT_ANCHOR / k, 6),
+        "r_gov_DY": round(premium_slope_coefficient() / k, 6),
+        "r_gov_scale": [R_GOV_SCALE],
+        "r_gov_shift": [round(-float(x), 6) for x in r_gov_shift_path()],
         "gamma": [round(reproducible_capital_share(), 5)],
         "world_int_rate_annual": [WORLD_RATE],
         "r_D_ext_annual": [EXTERNAL_DEBT_RATE],
