@@ -100,21 +100,23 @@ def test_earnings_age_shape_is_the_domestic_nta_ratio_per_hour():
     """The US earnings curves are reshaped by the ratio of Philippine
     domestic labour income per hour (NTA 2015 less overseas workers' pay)
     to US NTA labour income per hour (nearest year, 2011), each divided by
-    that year's ILOSTAT hours per person, normalised over ages 20-64 and
-    held flat from 67."""
+    hours per person at fine ages (Philippine Labour Force Survey single
+    ages, US Current Population Survey five-year bands), normalised over
+    ages 20-64 and held flat from 67. It falls steadily from 55 to 67."""
     f = income.get_age_shape_factor(20, 80)
     assert f.shape == (80,)
     assert np.all(f[47:] == f[47])
+    assert np.all(np.diff(f[35:48]) <= 0)
     # ages 20, 25, 30, 40, 55, 60, 64, 67+
     for age, val in [
-        (20, 2.46),
-        (25, 1.54),
-        (30, 1.22),
-        (40, 0.97),
+        (20, 2.34),
+        (25, 1.59),
+        (30, 1.20),
+        (40, 0.95),
         (55, 0.91),
-        (60, 0.73),
-        (64, 0.47),
-        (67, 0.36),
+        (60, 0.80),
+        (64, 0.61),
+        (67, 0.44),
     ]:
         assert f[age - 20] == pytest.approx(val, abs=0.01)
     phl = income._load_nta_profile("PHL")

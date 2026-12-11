@@ -292,6 +292,8 @@ OFW_TOTALS_2015 = {  # PHP, PIDS DP 2018-43 Table 1B
     (25, 65): 2870e9,
     (65, 111): 6e9,
 }
+# ages over which the scaling moves from one broad age group to the next
+OFW_BLEND_AGES = ((22, 28), (58, 68))
 
 
 def _load_nta_profile(iso):
@@ -342,6 +344,11 @@ def ofw_earnings_per_person(year=2015):
     Overseas workers' pay per person by single year of age 0-110 in ``year``
     (PHP): NTA's 2011 profile shifted ``OFW_AGE_SHIFT`` years older and
     scaled to the 2015 totals by broad age (see ``OFW_TOTALS_2015``).
+
+    The scaling differs by broad age (the 2011 shape puts more pay at 65+
+    than the 2015 total), so it moves smoothly between the bands, over
+    ``OFW_BLEND_AGES``, with each band's total kept: a separate scale per
+    band would put a step in domestic income at the band edges.
     """
     path = os.path.join(NTA_DIR, "nta_ofw_earnings_PHL_2011.csv")
     shape = np.zeros(111)
@@ -354,10 +361,21 @@ def ofw_earnings_per_person(year=2015):
                 )
     shape[:15] = 0.0  # no overseas workers below 15
     pop = _load_nta_population(year)
-    out = shape.copy()
-    for (lo, hi), total in OFW_TOTALS_2015.items():
-        out[lo:hi] *= total / np.sum(shape[lo:hi] * pop[lo:hi])
-    return out
+    ages = np.arange(111)
+    # one weight per band: 1 inside it, linear across each blend range
+    (a1, b1), (a2, b2) = OFW_BLEND_AGES
+    up1 = np.clip((ages - a1) / (b1 - a1), 0, 1)
+    up2 = np.clip((ages - a2) / (b2 - a2), 0, 1)
+    basis = [1 - up1, up1 - up2, up2]
+    bands = list(OFW_TOTALS_2015.items())
+    A = np.array(
+        [
+            [np.sum((shape * pop * f)[lo:hi]) for f in basis]
+            for (lo, hi), _ in bands
+        ]
+    )
+    coef = np.linalg.solve(A, np.array([t for _, t in bands]))
+    return shape * sum(c * f for c, f in zip(coef, basis))
 
 
 def domestic_labor_income(year=2015):
@@ -366,6 +384,32 @@ def domestic_labor_income(year=2015):
     labour income earned in the Philippines (PHP, ages 0-110).
     """
     return _load_nta_profile("PHL")[year] - ofw_earnings_per_person(year)
+
+
+def hours_per_person_nta_year(iso, ages):
+    """
+    Weekly hours worked per person by age in the NTA year used for the age
+    shape (PHL 2015, USA 2011), at finer ages than ILOSTAT's bands
+    (``data/hours_by_age_nta_years.csv``): Philippine single ages from the
+    Labour Force Survey, US five-year bands from the Current Population
+    Survey. ILOSTAT reports hours by ten-year band and a single 65+ band:
+    placed at their midpoints they understate hours at 20-24 and at 67 in
+    both countries, by different amounts. Populations count overseas
+    workers, as NTA's does.
+    """
+    path = os.path.join(NTA_DIR, "hours_by_age_nta_years.csv")
+    x, y = [], []
+    with open(path, encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            if row["country"] == iso:
+                lo, hi = int(row["age_lo"]), int(row["age_hi"])
+                mid = lo if lo == hi else (lo + min(hi, 84)) / 2
+                x.append(mid)
+                y.append(float(row["hours_per_person"]))
+    if not x:
+        raise ValueError(f"No NTA-year hours for {iso}")
+    order = np.argsort(x)
+    return np.interp(ages, np.array(x)[order], np.array(y)[order])
 
 
 def hours_per_person(iso, year, ages):
@@ -408,7 +452,7 @@ def get_age_shape_factor(E, S):
     workers' pay, ``domestic_labor_income``). Per hour it is flat from the
     mid-30s to the late 50s, while US pay per hour keeps rising into the
     50s; Philippine hours per person are about twice the US's after 65. The
-    factor is 2.46 at 20, 1.22 at 30, 0.91 at 55, 0.73 at 60 and 0.36 from
+    factor is 2.34 at 20, 1.20 at 30, 0.91 at 55, 0.80 at 60 and 0.44 from
     67, once both profiles are put on a common scale.
 
     Args:
@@ -426,10 +470,10 @@ def get_age_shape_factor(E, S):
     all_ages = np.arange(len(phl[phl_year]))
     # Labour income and hours both per person counting OFWs (NTA and
     # ILOSTAT populations include them), with OFW pay taken out of income.
-    p = domestic_labor_income(phl_year) / hours_per_person(
-        "PHL", phl_year, all_ages
+    p = domestic_labor_income(phl_year) / hours_per_person_nta_year(
+        "PHL", all_ages
     )
-    u = usa[usa_year] / hours_per_person("USA", usa_year, all_ages)
+    u = usa[usa_year] / hours_per_person_nta_year("USA", all_ages)
 
     lo, hi = NORMALISE_AGES
     p_norm = p / np.nanmean(p[lo:hi])

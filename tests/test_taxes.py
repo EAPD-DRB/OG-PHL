@@ -129,7 +129,7 @@ def test_cit_is_statutory_rate_with_collections_adjustment(packaged):
 
 def test_wealth_tax_captures_property_type_taxes(packaged):
     """The wealth tax is the instrument for OECD 'other taxes' less estate
-    (property taxes, DST, LGU levies, 1.32% of GDP): near-flat effective rate
+    (property taxes, DST, LGU levies, 1.35% of GDP): near-flat effective rate
     p_wealth on wealth (m_wealth tiny), zero at zero wealth. With household
     wealth about 2.2 times GDP in the steady state the rate is about 0.6% a
     year."""
@@ -152,7 +152,8 @@ def test_zeta_k_is_level_validated_against_iip(packaged):
 
 
 def test_bequest_tax_is_effective_not_statutory(packaged):
-    """Statutory estate tax is 6%; effective collections are ~0.07% of GDP.
+    """Statutory estate tax is 6%; effective estate and donor's tax
+    collections are ~0.04% of GDP.
     Guards against reverting to the statutory rate (which over-collected
     17x)."""
     assert packaged["tau_bq"][0] < 0.01

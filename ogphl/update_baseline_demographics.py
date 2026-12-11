@@ -53,7 +53,7 @@ _DERIVED_ETA = "eta"
 # bounds give 0.03/0.09/0.15/0.12/0.19/0.34/0.09 and 0.28/0.18/0.17/0.10/
 # 0.12/0.13/0.02. The earlier FIES 2000-06 split (Ang, Sugiyarto & Jha, ADB
 # WP 188: top quintile 72%) no longer holds: on that paper's own method FIES
-# 2023 gives the top quintile 53%.
+# 2023 gives the top quintile 52%.
 RM_GROUP_LAMBDAS = [0.25, 0.25, 0.20, 0.10, 0.10, 0.09, 0.01]
 RM_GROUP_SHARES = [0.066, 0.141, 0.185, 0.127, 0.184, 0.248, 0.049]
 

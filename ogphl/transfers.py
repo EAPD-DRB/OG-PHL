@@ -27,7 +27,8 @@ transfers to people 65+ change sign across 2000-2015, because the part
 within households follows who heads the household; the part between
 households is small and stable, about 3-14% of the consumption of people
 65+ (0.2-0.4% of GDP); LSAHP's cash flows net of money given back and of
-money from children abroad (already in remittances) are 2-7%. phi_FT is
+money from children abroad (already in remittances) are 2-7% of
+consumption. phi_FT is
 also a fixed lump sum, so it could not shrink when public pensions grow,
 as Philippine private support does (Cox, Hansen and Jimenez 2004).
 """
