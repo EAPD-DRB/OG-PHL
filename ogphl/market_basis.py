@@ -80,13 +80,41 @@ PUBLIC_CAPITAL_OUTPUT_SHARE = 0.12
 # perceived infrastructure quality. Midpoint 0.28.
 INFRA_LEAKAGE = 0.28
 
-# World interest rate: the real return foreign capital requires, measured
-# as what it earns. Direct-investment income paid abroad over the inward
-# stock (BSP data via the IMF: 5.4% nominal in 2025, 5.5% average 2015-24;
-# OECD investors' own reports 6.3-6.5% in 2022-24), less 2% foreign
-# inflation: 3.4-4.8% real. Required return on Philippine equity
-# (Damodaran) 7.5-9% real and the sovereign's 3-3.5% bracket it.
+# World interest rate: the expected real return, after Philippine business
+# tax, on the foreign investor's whole claim (equity and debt), at which
+# foreign capital is supplied. Evidence: realised direct-investment income
+# on the inward stock (BSP via the IMF), with inflation taken off the debt
+# part only, 3.9-4.1% real in 2023-25; unlevered cost of capital (Damodaran
+# country premium 2.46%, equity 8.6-9.1% real; dollar debt about 3%) 5.8-6.6%;
+# range 3.5-6%. In OG-Core it only sets capital demand at the world rate,
+# computed from a capital-labour production function without public capital
+# (OG-Core issue #801), so the domestic return at which foreign capital would
+# be zero is lower, 2.6-3.7%; it never sets what foreigners are paid.
 WORLD_RATE = 0.045
+
+# Real rate on government debt contracted abroad, OG-Core's r_D_ext: the
+# Treasury's effective rate on external debt, 4.60% (2024) and 4.28% (2025)
+# nominal (interest over average stock; BusinessWorld and Manila Bulletin
+# citing BTr, secondary), less 2% foreign inflation, for foreign-currency debt
+# at a stable real exchange rate. It includes concessional official loans; new
+# dollar bonds cost about 3-3.5% real. Range 2-3.5%.
+EXTERNAL_DEBT_RATE = 0.0244
+
+# Frisch elasticity of labour supply: 0.25, the meta-analysis value for total
+# hours (Elminejad, Havranek, Horvath and Irsova 2023, corrected for
+# publication bias; as OG-ETH). There is no Philippine estimate; the
+# McNelis et al. (2009) BSP model calibrated, not estimated, its value.
+# Range 0.15-0.4.
+FRISCH = 0.25
+
+# Fiscal closure: government consumption adjusts from model year TG1 to move
+# market debt toward debt_ratio_ss, closing RHO_G of the gap a year. TG1 = 20
+# (2045) is a choice about how reforms are financed (debt for two decades,
+# then spending), not data: starting the rule when the programme data end
+# (2029) would raise spending as consolidation ends, since debt is then below
+# the anchor. RHO_G 0.1 is OG-Core's default (judgment).
+TG1 = 20
+RHO_G = 0.1
 
 # Public investment program, % of GDP 2025-2028 (DBM BESF FY2026 Table A.2,
 # infrastructure program disbursements)
@@ -150,6 +178,10 @@ def model_parameters(packaged=None):
         "r_gov_DY": round(-2 * PREMIUM_CURVATURE * DEBT_ANCHOR / k, 6),
         "gamma": [round(reproducible_capital_share(), 5)],
         "world_int_rate_annual": [WORLD_RATE],
+        "r_D_ext_annual": [EXTERNAL_DEBT_RATE],
+        "frisch": FRISCH,
+        "tG1": TG1,
+        "rho_G": RHO_G,
         "gamma_g": [PUBLIC_CAPITAL_OUTPUT_SHARE],
         "infra_investment_leakage_rate": INFRA_LEAKAGE,
         "mean_income_data": round(GDP_PER_ADULT_2023 * MODEL_INCOME_TO_GDP),
