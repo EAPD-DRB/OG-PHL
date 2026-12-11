@@ -11,9 +11,10 @@ between solves by the ratio of
 marginal disutilities at the model's and the data's labor supply, which is
 the exact adjustment when consumption and prices are held fixed.
 
-    python -m ogphl.labor
+    python -m ogphl.labor [overrides.json] [--warm SS.pkl] [--out chi_n.json]
 
-runs it and writes chi_n into the packaged parameters.
+runs it and writes chi_n into the packaged parameters (or, with --out, into
+a separate file, for fits at other parameter values).
 """
 
 import copy
@@ -349,7 +350,19 @@ def main():
 
     ap = argparse.ArgumentParser()
     ap.add_argument(
+        "overrides",
+        nargs="?",
+        default=None,
+        help="JSON of parameters to set on top of the packaged ones",
+    )
+    ap.add_argument(
         "--warm", default=None, help="SS_vars.pkl to start the first solve"
+    )
+    ap.add_argument(
+        "--out",
+        default=None,
+        help="write {'chi_n': [...]} to this JSON instead of the packaged "
+        "parameters",
     )
     args = ap.parse_args()
 
@@ -358,6 +371,9 @@ def main():
     p = Specifications(baseline=True, num_workers=num_workers)
     with open(JSON_PATH, encoding="utf-8") as f:
         p.update_specifications(json.load(f))
+    if args.overrides:
+        with open(args.overrides, encoding="utf-8") as f:
+            p.update_specifications(json.load(f))
     warm = safe_read_pickle(args.warm) if args.warm else None
     chi_n, target, history = estimate_chi_n(p, client=client, warm=warm)
     client.close()
@@ -365,9 +381,15 @@ def main():
     print(f"{'ages':8s} {'target':>7s} {'model':>7s} {'hours':>6s} {'':>6s}")
     for band, t, m, th, mh in fit_table(target, last["n_model"], p.E, p.S):
         print(f"{band:8s} {t:7.3f} {m:7.3f} {th:6.1f} {mh:6.1f}")
+    chi_n = [round(float(v), 4) for v in chi_n]
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump({"chi_n": chi_n}, f)
+        print(f"wrote chi_n to {args.out}")
+        return
     with open(JSON_PATH, encoding="utf-8") as f:
         params = json.load(f)
-    params["chi_n"] = [round(float(v), 4) for v in chi_n]
+    params["chi_n"] = chi_n
     with open(JSON_PATH, "w", encoding="utf-8") as f:
         json.dump(params, f, indent=4)
         f.write("\n")
