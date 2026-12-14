@@ -108,7 +108,13 @@ def test_foreign_share_of_market_debt_is_non_residents_peso_holdings(
         / (packaged["initial_debt_ratio"] / K_MKT),
         abs=1e-3,
     )
-    assert packaged["zeta_D"] == pytest.approx([0.048])
+    # new issues: 4.8% at end-2025, on the same consolidated basis
+    assert packaged["zeta_D"][0] == pytest.approx(
+        0.048
+        * (DOMESTIC_2024 / GDP_2024)
+        / (packaged["initial_debt_ratio"] / K_MKT),
+        abs=1e-3,
+    )
 
 
 def test_r_gov_is_a_data_path_net_of_the_premium(packaged):

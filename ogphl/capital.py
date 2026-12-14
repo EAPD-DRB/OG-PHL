@@ -112,6 +112,13 @@ NONRESIDENT_HOLDINGS_2024 = 0.042 * NG_DOMESTIC_DEBT_2024
 NONRESIDENT_SHARE_OF_MARKET_DEBT = (
     NONRESIDENT_HOLDINGS_2024 / DOMESTIC_DEBT_SHARE_2024
 )
+# The foreign share of new issues, OG-Core's zeta_D: non-residents' share of
+# national-government peso securities at the end of 2025 (4.8%, same
+# source, Asia Bond Monitor), on the same consolidated basis.
+NONRESIDENT_SHARE_2025 = 0.048
+NONRESIDENT_SHARE_OF_NEW_DEBT = (
+    NONRESIDENT_SHARE_2025 * NG_DOMESTIC_DEBT_2024 / DOMESTIC_DEBT_SHARE_2024
+)
 
 
 def total_capital_ratio():
@@ -183,6 +190,7 @@ def model_parameters():
         "initial_foreign_debt_ratio": round(
             NONRESIDENT_SHARE_OF_MARKET_DEBT, 4
         ),
+        "zeta_D": [round(NONRESIDENT_SHARE_OF_NEW_DEBT, 4)],
         "initial_wealth_ratio": round(
             initial_wealth_ratio() * MODEL_PER_MARKET_GDP, 6
         ),

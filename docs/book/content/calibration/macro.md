@@ -42,7 +42,7 @@ OG-Core's foreign-held debt $D^f$ is the part of market debt, peso government se
 
 ### Foreign purchases of newly issued debt
 
-$\zeta_D$ is the share of new market debt bought by non-residents. We set it to 0.048, their share of national-government peso securities at the end of 2025 (same source); expressed as a share of consolidated market debt it would be about 0.057, a difference of about 0.03–0.04% of GDP in payments abroad.
+$\zeta_D$ is the share of new market debt bought by non-residents. Non-residents held 4.8% of national-government peso securities at the end of 2025 (same source); on the same consolidated basis, $\zeta_D$ is 0.0575.
 
 ### Foreign holdings of excess capital
 
