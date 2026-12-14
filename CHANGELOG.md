@@ -31,7 +31,7 @@ A full recalibration of the Philippine baseline to current data, documented chap
 
 ### Known gaps
 
-- Household consumption (78.3% of GDP in 2025 against 76.4%), net exports and the current account: government consumption is net of non-tax revenue, and the model has no foreign assets owned by Filipinos.
+- Household consumption (78.7% of GDP in 2025 against 76.4%), net exports and the current account: government consumption is net of non-tax revenue, and the model has no foreign assets owned by Filipinos.
 - The domestic owners' return includes OG-Core's public-capital rent (13.4% in 2025), and peso government debt held abroad is paid it.
 - Hours worked at 20 and 21 and from 75 sit above the survey, where OG-Core's bound on the disutility of work binds.
 

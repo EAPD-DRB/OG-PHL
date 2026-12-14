@@ -21,7 +21,7 @@ Personal income taxes use the Gouveia-Strauss (GS) functional form (`tax_func_ty
 
 The statutory schedule applied to every peso of model income would collect about one and a half times actual collections, so what keeps collections below it is modelled as **non-compliance by lifetime-income group** (OG-Core's `labor_income_tax_noncompliance_rate`). The informal groups, the bottom half of lifetime income, which draw no pension, pay no tax on their labor income; the third group is half covered; the covered groups pay a share of their statutory liability on labor income, one setting tuned to collections: 0.568, reflecting exemptions, under-reporting and withholding gaps; capital income pays the full statutory rate. The resulting non-compliance rates are [1, 1, 0.72, 0.43, 0.43, 0.43, 0.43] by group.
 
-Tax functions are evaluated in pesos through OG-Core's `factor`, which sets the model's average income per person aged 20 and over equal to `mean_income_data`, ₱265,586: GDP per adult in 2023 (₱24.31 trillion over 70.87 million people aged 20 and over) times the model's own ratio of that income to GDP at market prices in the steady state (0.774). The 2025 income tax is 3.18% of GDP against 3.12% in the data.
+Tax functions are evaluated in pesos through OG-Core's `factor`, which sets the model's average income per person aged 20 and over equal to `mean_income_data`, ₱265,586: GDP per adult in 2023 (₱24.31 trillion over 70.87 million people aged 20 and over) times the model's own ratio of that income to GDP at market prices in the steady state (0.774). The 2025 income tax is 3.16% of GDP against 3.12% in the data.
 
 ## Taxes on saving
 

@@ -56,7 +56,7 @@ The evidence is realised income on exactly the claims behind the foreign-owned s
 
 ### Remittances as a share of GDP
 
-$\alpha_{RM,1}$ and $\alpha_{RM,T}$ are both 8.12% of GDP at market prices (0.08768 of the model's $Y$). The level is *personal* remittances, the BPM6 measure of household income from abroad, which is the concept the model's $RM$ represents: BSP reports 2025 personal remittances of US\$39.62 billion and cash remittances of US\$35.63 billion, the latter 7.3% of GDP, so personal remittances are $0.073 \times 39.62/35.63 = 8.12\%$, inside the 8.0–9.0% band BSP research reports since 2017 {cite}`BayangosLubangco:2025`. The growth path $g_{RM}$ holds remittances at a constant share of the baseline's GDP (see {doc}`households`); in the baseline they stay between 8.07% and 8.13% of GDP.
+$\alpha_{RM,1}$ and $\alpha_{RM,T}$ are both 8.12% of GDP at market prices (0.08768 of the model's $Y$). The level is *personal* remittances, the BPM6 measure of household income from abroad, which is the concept the model's $RM$ represents: BSP reports 2025 personal remittances of US\$39.62 billion and cash remittances of US\$35.63 billion, the latter 7.3% of GDP, so personal remittances are $0.073 \times 39.62/35.63 = 8.12\%$, inside the 8.0–9.0% band BSP research reports since 2017 {cite}`BayangosLubangco:2025`. The growth path $g_{RM}$ holds remittances at a constant share of the baseline's GDP (see {doc}`households`); in the baseline they stay between 8.07% and 8.12% of GDP.
 
 ### Payments abroad
 
@@ -75,7 +75,7 @@ Payments abroad in 2025, model and data, and what the model would pay without th
 
 The model pays 2.2% of GDP abroad in 2025 against 2.8% in the data. The data are in current prices, so their interest includes compensation for inflation, about 0.75% of GDP on the foreign-owned claims and on government debt; without it they are about 2.0%. On foreign-owned capital alone the model pays 1.46% of GDP and the data, in real terms, about 1.4%. Peso government debt held abroad is paid the domestic owners' return, 13.4% in 2025, so the model pays it 0.23% of GDP, more than it earns.
 
-Household consumption is 78.3% of GDP in 2025 against 76.4% in the data, net exports −10.8% against −13.7%, and the current account −4.9% against −3.5% (World Bank, 2025). Part of the gap is government consumption, which is net of non-tax revenue in the model (below), and the model has no foreign assets owned by Filipinos, so it receives no investment income from abroad.
+Household consumption is 78.7% of GDP in 2025 against 76.4% in the data, net exports −10.9% against −13.7%, and the current account −4.9% against −3.5% (World Bank, 2025). Part of the gap is government consumption, which is net of non-tax revenue in the model (below), and the model has no foreign assets owned by Filipinos, so it receives no investment income from abroad.
 
 ## Government Debt, Spending and Transfers
 
@@ -132,7 +132,15 @@ Household wealth at the start is anchored to data with `initial_wealth_ratio`, t
 
 Household net-worth estimates that value land and dwellings at market prices would be higher; OG-Core has no land.
 
-**How the initial wealth is spread across ages.** OG-Core also needs how that wealth is divided across ages and lifetime-income groups, `initial_hhwealth_dist`. `ogphl/initial_wealth.py` takes the age shape from the BSP Consumer Finance Survey 2021, the one Philippine survey of household wealth. It has no table of wealth by age, but two of its tables give mean net worth by the age of the household's decision maker (Appendix Tables VII.D-2 and VII.D-3), and spread over everyone of that age, net worth per person relative to the mean for adults is about 0.13 at 21–24, 0.75 at 25–44, 1.4 at 45–64 and 1.7 at 65 and over. Who counts as owning a household's wealth is the main uncertainty: crediting it to the registered head, often the elderly owner of the home, raises 65 and over to about 2.2. Within each band, wealth follows the age gradient of the National Transfer Accounts' private asset income per person (2005, 2010 and 2015, prepared by Michael Abrigo). The NTA alone would put people 65 and over at 2.4–3.6 times the adult mean, but it measures asset income, and older people earn more on what they own (land rents, family businesses). Each age is split across groups by the model's own steady-state pattern; the survey's split by current income (0.75, 0.88 and 1.41 times the mean for the bottom 30, middle 40 and top 30 percent) is close to it.
+**How the initial wealth is spread across ages.** OG-Core also needs how that wealth is divided across ages and lifetime-income groups, `initial_hhwealth_dist`. `ogphl/initial_wealth.py` takes it from the BSP Consumer Finance Survey 2021, the one Philippine survey of household wealth. It has no table of wealth by age, but two of its tables give mean net worth by the age of the household's decision maker (Appendix Tables VII.D-2 and VII.D-3), and spread over everyone of that age, net worth per person relative to the mean for adults is about 0.13 at 21–24, 0.75 at 25–44, 1.4 at 45–64 and 1.7 at 65 and over. Who counts as owning a household's wealth is the main uncertainty: crediting it to the registered head, often the elderly owner of the home, raises 65 and over to about 2.2. Wealth at single ages is the smoothest curve with those band averages, with people 75 and over holding on average what people 65–74 hold, as in the National Transfer Accounts and home ownership by age (LSAHP 2018). The NTA's private asset income by age would put people 65 and over at 2.4–3.6 times the adult mean, but it measures income, and older people earn more on what they own (land rents, family businesses). Each age is split across groups by the model's own steady-state pattern; the survey's split by current income (0.75, 0.88 and 1.41 times the mean for the bottom 30, middle 40 and top 30 percent) is close to it.
+
+```{figure} ./images/wealth_by_age.png
+---
+height: 300px
+name: FigWealthByAgePHL
+---
+Starting wealth per person by age, relative to the adult mean, against the Consumer Finance Survey's age bands and the NTA's asset income by age. Drawn by `docs/create_doc_figures.py` from the packaged parameters.
+```
 
 ### The transition path
 
@@ -147,7 +155,7 @@ name: FigMacroPathsPHL
 The baseline's main macro paths, 2025–2075, with the 2025 data as open circles. Drawn by `docs/create_doc_figures.py` from the baseline.
 ```
 
-Investment rises from 20.6% of GDP in 2025 to 23.3% in 2030, as private investment rises with the young workforce, from 16.1% to 19.5% (public investment falls with the programme, from 4.5% to 3.8%), then falls slowly as the population ages; the foreign share of capital rises to about 23.5% and holds there into the 2040s, then falls; household wealth relative to GDP dips to 1.69 around 2040 and then rises to 1.93 in the steady state. The owners' return $r_p$ is well above the firm's return because it includes the public-capital rent and what domestic owners keep from foreign-owned capital above the world rate ({ref}`Chap_FirmCalib`).
+Investment rises from 20.3% of GDP in 2025 to 23.2% in 2030, as private investment rises with the young workforce, from 15.8% to 19.5% (public investment falls with the programme, from 4.5% to 3.8%), then falls slowly as the population ages; the foreign share of capital rises to about 23.5% and holds there into the 2040s, then falls; household wealth relative to GDP dips to 1.69 around 2040 and then rises to 1.93 in the steady state. The owners' return $r_p$ is well above the firm's return because it includes the public-capital rent and what domestic owners keep from foreign-owned capital above the world rate ({ref}`Chap_FirmCalib`).
 
 ### Fiscal paths against actuals and the programme
 
@@ -234,4 +242,4 @@ Hours worked by age are scored in {ref}`Chap_HouseholdCalib`: the model is withi
 - *Hours at 20 and 21 and from 75*: the disutility of work is at OG-Core's upper bound there ({ref}`Chap_HouseholdCalib`).
 - *Smaller long-run gaps*: public investment (3.73% against 3.75%) and remittances (8.07% against 8.12%), from the conversion of long-run ratios at today's consumption-tax share (above); mature pensions (7.46% against 7.57%), about half from that conversion and half because the benefit scale, set before this retune, now pays slightly less; and the old-age wealth ratio (1.05 against 0.98).
 
-**Resource constraint and solution.** The baseline transition's resource-constraint error is below $10^{-6}$ of output in every period but the last, where it is $1.6 \times 10^{-5}$, within OG-Core's tolerance (`RC_TPI` = $10^{-4}$); the largest error in the households' saving conditions is $5 \times 10^{-12}$.
+**Resource constraint and solution.** The baseline transition's resource-constraint error is below $10^{-6}$ of output in every period but the last, where it is $1.6 \times 10^{-5}$, within OG-Core's tolerance (`RC_TPI` = $10^{-4}$); the largest error in the households' saving conditions is $3 \times 10^{-12}$.
