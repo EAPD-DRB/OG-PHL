@@ -196,36 +196,33 @@ def payments_abroad(out_dir):
     tau_b = float(np.ravel(np.asarray(p.tau_b, dtype=float))[0])
     gamma_g = float(np.ravel(np.asarray(p.gamma_g, dtype=float))[0])
     rent = (1 - tau_b) * gamma_g * at("Y") / at("K") * at("K_f") / Y
-    on_k = at("r_p") * at("K_f") / Y
+    # without the option, foreign capital and peso debt held abroad earn the
+    # pooled return on all capital and market debt
+    assets = at("D") + at("K")
+    pooled = (at("r_p") * (assets - at("K_f")) + world * at("K_f")) / assets
+    debt_pooled = (pooled * at("D_f") + at("debt_service_ext")) / Y
     data = 0.0277  # WDI 2025: primary income payments over GDP
     rows = [
         ("Data, 2025\n(primary income paid abroad)", 0, 0, 0, data),
         (
-            "Model: foreign capital\npaid the owners' return "
-            f"({100 * at('r_p'):.1f}%)",
-            debt,
-            on_k - rent,
-            rent,
-            0,
-        ),
-        (
-            "If foreign capital earned\nthe firm return "
-            f"({100 * at('r'):.1f}%)",
-            debt,
-            at("r") * at("K_f") / Y,
-            0,
-            0,
-        ),
-        (
-            f"If foreign capital earned\nthe world rate ({100 * world:.1f}%)",
+            "Model: foreign capital paid\n"
+            f"the world rate ({100 * world:.1f}%)",
             debt,
             world * at("K_f") / Y,
             0,
             0,
         ),
+        (
+            "Without that option: paid the\n"
+            f"pooled return ({100 * pooled:.1f}%)",
+            debt_pooled,
+            pooled * at("K_f") / Y - rent,
+            rent,
+            0,
+        ),
     ]
     y = np.arange(len(rows))[::-1]
-    fig, ax = plt.subplots(figsize=(8, 3.8))
+    fig, ax = plt.subplots(figsize=(8, 3.4))
     d = np.array([r[1:] for r in rows]) * 100
     ax.barh(y, d[:, 3], color=GRAY, height=0.55, label="data")
     ax.barh(
@@ -259,7 +256,13 @@ def payments_abroad(out_dir):
     ax.set_yticks(y)
     ax.set_yticklabels([r[0] for r in rows], fontsize=8)
     ax.set_xlabel("% of GDP, 2025")
-    ax.legend(frameon=False, fontsize=7.5, loc="lower right")
+    ax.legend(
+        frameon=False,
+        fontsize=7.5,
+        loc="upper center",
+        bbox_to_anchor=(0.45, -0.22),
+        ncol=4,
+    )
     tidy(ax)
     save(fig, "payments_abroad.png")
 

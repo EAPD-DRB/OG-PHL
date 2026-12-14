@@ -401,15 +401,16 @@ def main(out_dir):
         ("**Total**", pct(m25["paid abroad/Y[2025]"])),
     ]
     if r_f != at("r_p"):
+        # without the option, foreign capital and peso debt held abroad
+        # earn the pooled return on all capital and market debt
+        assets = at("D") + at("K")
+        pooled = (at("r_p") * (assets - at("K_f")) + r_f * at("K_f")) / assets
         rows.append(
             (
-                "Total if foreign capital earned the owners' return "
-                f"({100 * at('r_p'):.1f}%)",
+                "Total if foreign capital earned the pooled return "
+                f"({100 * pooled:.1f}%)",
                 pct(
-                    (
-                        at("r_p") * (at("K_f") + at("D_f"))
-                        + at("debt_service_ext")
-                    )
+                    (pooled * (at("K_f") + at("D_f")) + at("debt_service_ext"))
                     / Y0
                 ),
             )
