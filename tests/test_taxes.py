@@ -145,8 +145,8 @@ def test_wealth_tax_captures_taxes_on_property_held(packaged):
     tax, other LGU taxes, stock transaction tax: 0.485% of GDP); documentary
     stamp tax is a duty on documents, netted against spending, not an annual
     tax on wealth. Near-flat effective rate p_wealth on wealth (m_wealth
-    tiny), zero at zero wealth: about 0.2% a year with household wealth
-    about 2.2 times GDP in the steady state."""
+    tiny), zero at zero wealth: about 0.26% a year with household wealth
+    about 1.9 times GDP in the steady state."""
     from ogphl.targets import TRANSITION_TARGETS
 
     assert TRANSITION_TARGETS["wealth tax/Y[2025]"][0] == pytest.approx(
@@ -180,7 +180,7 @@ def test_bequest_tax_is_effective_not_statutory(packaged):
 
 def test_tau_c_covers_all_indirect_taxes(packaged):
     """tau_c is tuned so collections match VAT + excises + customs (7.39% of
-    GDP) on the model's consumption at producer prices: about 9.7%, below
+    GDP) on the model's consumption at producer prices: about 10.3%, below
     the 12% statutory VAT rate (exemptions, zero-rating, informal sales)."""
     assert 0.08 < packaged["tau_c"][0][0] < 0.12
 
@@ -258,7 +258,7 @@ def test_patience_and_bequest_weight_are_set_together(packaged):
     weight so the old keep about the wealth they held at 65-74, the
     within-cohort ratio of wealth at 75+ to 65-74 of about 0.98 in the NTA
     asset-income profiles (0.74-1.22 across years, realised cohort growth).
-    A weight of 3 to 15 fits that band. The starting wealth by age is the
+    The starting wealth by age is the
     CFS 2021 shape (ogphl/initial_wealth.py).
     The long-run firm return (about 7.9%) stays above the 3.5% world rate.
     The earlier pair (0.83, 80) had the bequest motive standing in for

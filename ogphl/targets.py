@@ -152,7 +152,7 @@ TRANSITION_TARGETS = {
         "(DBM BESF FY2027 Table A.2), plus the rest of government's net "
         "purchases of national-government debt less the interest they "
         "earn, +0.04 (ogphl/data/fiscal_program_PHL.csv); alpha_G, year by "
-        "year to 2030",
+        "year to 2035 (with the phase-in)",
     ),
     "pensions/Y[2025]": (
         0.0158,

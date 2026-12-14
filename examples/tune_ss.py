@@ -59,7 +59,7 @@ def main():
     args = ap.parse_args()
     if args.warm and args.tpi:
         # --warm solves only the steady state; reading TPI_vars.pkl after it
-        # would score (and burn in from) an earlier run's transition
+        # would score an earlier run's transition
         ap.error("--warm solves the steady state only; drop it to use --tpi")
 
     num_workers = min(multiprocessing.cpu_count(), 7)
