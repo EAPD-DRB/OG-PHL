@@ -20,6 +20,9 @@ Steps (docs: calibration/multi_industry.md):
    first year, and goods units that keep the single model's preferences;
 5. government consumption, infrastructure and capital goods by industry,
    import shares of final demand and the export mix.
+
+The rebalanced table ships as data/SAM_PHL_2025.csv, the table ogclews-link
+reads for electricity's cost share in each industry.
 """
 
 import json
@@ -38,6 +41,7 @@ __all__ = [
     "accounts",
     "national_accounts",
     "rebalance",
+    "write_table",
     "io_rows",
     "budget_and_taxes",
     "capital_shares",
@@ -48,7 +52,13 @@ __all__ = [
 
 CUR_DIR = os.path.dirname(os.path.realpath(__file__))
 DATA = os.path.join(CUR_DIR, "data")
-SAM_PATH = os.path.join(DATA, "IFPRI_SAM_PHL_2023_SAM.csv")
+# IFPRI's 2023 SAM as published (CC BY 4.0, doi:10.7910/DVN/WQXUQW); its
+# file name leaves out "SAM" so that ogclews-link, which reads the first
+# data/*SAM*.csv, reads the rebalanced table the calibration uses
+# (TABLE_PATH, written by build), whose electricity cells are the checked
+# ones.
+SAM_PATH = os.path.join(DATA, "IFPRI_PHL_2023_social_accounting_matrix.csv")
+TABLE_PATH = os.path.join(DATA, "SAM_PHL_2025.csv")
 BASE_JSON = os.path.join(CUR_DIR, "ogphl_default_parameters.json")
 OVERLAY_JSON = os.path.join(CUR_DIR, "ogphl_multi_industry_parameters.json")
 YEAR = 2025
@@ -631,6 +641,22 @@ def _relative(scale, weights):
     return x / np.exp((w * np.log(x)).sum() / w.sum())
 
 
+def write_table(s, path=TABLE_PATH):
+    """Write the rebalanced table in IFPRI's layout (a label column, then
+    the account codes), billions of pesos."""
+    raw = pd.read_csv(SAM_PATH, index_col=1, thousands=",")
+    labels = raw.iloc[:, 0].reindex(s.index).fillna("")
+    out = s.round(6)
+    out.insert(0, "Code", out.index)
+    out.insert(
+        0,
+        "2025 Social Accounting Matrix for the Philippines (IFPRI 2023, "
+        "rebalanced to PSA's 2025 accounts by ogphl/input_output.py)",
+        labels.values,
+    )
+    out.to_csv(path, index=False, lineterminator="\n")
+
+
 def table():
     """The rebalanced 2025 table and its accounts."""
     s = rebalance(read_sam(), national_accounts())
@@ -708,6 +734,7 @@ def build(write=True):
     if write:
         with open(OVERLAY_JSON, "w") as fh:
             json.dump(overlay, fh, indent=1)
+        write_table(s)
     return overlay
 
 

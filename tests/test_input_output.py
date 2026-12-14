@@ -171,3 +171,31 @@ def test_parameters_load(specs):
     examples/run_og_phl_multi_industry.py)."""
     assert not specs.errors
     assert specs.io_matrix.shape == (specs.I, specs.M)
+
+
+def test_packaged_table_reproduces(table):
+    """data/SAM_PHL_2025.csv is the rebalanced table the builder writes."""
+    s = table[0]
+    packaged = io.read_sam(io.TABLE_PATH)
+    assert list(packaged.index) == list(s.index)
+    np.testing.assert_allclose(packaged.values, s.values, atol=1e-6)
+
+
+def test_link_reads_the_rebalanced_table(table):
+    """ogclews-link reads the first data/*SAM*.csv with
+    pd.read_csv(index_col=1, thousands=","): that is the rebalanced table,
+    and its electricity cells are the calibration's."""
+    import glob
+    import os
+
+    import pandas as pd
+
+    hits = glob.glob(os.path.join(io.DATA, "*SAM*.csv"))
+    assert min(hits) == io.TABLE_PATH
+    link = pd.read_csv(min(hits), index_col=1, thousands=",").fillna(0)
+    s, a, _, _, _ = table
+    np.testing.assert_allclose(
+        link.loc["celec", a].astype(float).values,
+        s.loc["celec", a].values,
+        atol=1e-6,
+    )

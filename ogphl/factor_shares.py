@@ -3,12 +3,12 @@ Factor shares by industry, built from the same pieces as the single-industry
 capital share (``market_basis.reproducible_capital_share``), so the
 multi-industry calibration aggregates back to the single-industry one.
 
-Starting point: the IFPRI 2018 Social Accounting Matrix's factor payments by
+Starting point: a social accounting matrix's factor payments by
 activity: labour (employees, three skill accounts), agricultural land and
 capital. Outside crops the SAM's labour accounts hold employee pay only, and
 the self-employed's mixed income sits in its capital account; in crops the
 labour accounts already include family labour (labour 49% of crop value
-added).
+added in IFPRI's 2018 table).
 
 For every activity a (shares of the activity's value added):
 
