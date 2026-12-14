@@ -16,9 +16,10 @@ A full recalibration of the Philippine baseline to current data, documented chap
 - **Taxes scored on today's collections.** Every tax setting is tuned so 2025 collections match the 2023 OECD revenue statistics (each within about 3%). Income-tax compliance is set by income group (the informal half of households pays no tax on labour income); capital income faces a flat 8% marginal tax; the wealth tax carries only taxes on property held; the documentary stamp tax and non-tax revenue are netted against spending.
 - **Transfers and pensions from programme rules.** Cash transfers (1.57% of GDP) are built programme by programme and follow the eligible population. Old-age pensions follow the SSS rules with coverage and the salary-credit ceiling by group, cost 1.6% of GDP in 2025 (1.58% in the data) and mature to about 7.5%.
 - **Capital on one price basis.** The capital stock and depreciation come from the Penn World Table at current pesos; the capital share counts only reproducible capital (net of land rents and profits); public capital's output share is 0.12 from the literature, with 28% of public investment lost (IMF PIMA).
-- **Households.** Patience and the bequest weight are set together, to average investment in 2025-29 and to how much wealth old people keep; hours by age are fitted to the Labor Force Survey; earnings by age use domestic labour income; remittances are shared by income group from FIES 2023; starting wealth by age comes from the National Transfer Accounts, adjusted toward the wealth households choose in the first year.
+- **Households.** Patience and the bequest weight are set together, to average private investment in 2025-29 (PSA national accounts) and to how much wealth old people keep; starting wealth by age follows the BSP Consumer Finance Survey 2021; hours by age are fitted to the Labor Force Survey; earnings by age use domestic labour income; remittances are shared by income group from FIES 2023; starting wealth by age comes from the National Transfer Accounts, adjusted toward the wealth households choose in the first year.
 - **Demographics** run on UN projections to 2098, with fertility and mortality differing by income group (DHS 2022 and the Demographic-Gradients library).
 - **Growth** is World Bank GDP per person employed, entered as a log rate.
+- **Foreign-owned capital is paid the world rate**, 3.5%, the realised real return on the foreign-owned claims in 2023-25, instead of the households' pooled return (OG-Core's `foreign_capital_paid_world_rate`, PSLmodels/OG-Core#1279): payments abroad are 2.2% of GDP in 2025, against 2.8% in the data in current prices (about 2.0% without the inflation part of interest).
 - **GDP at market prices.** Every share is scored against market-price GDP, the basis the data are published on.
 - **Needs an unreleased OG-Core build**, pinned in `pyproject.toml`: an integration branch combining OG-Core master with the open pull requests the calibration uses. Released OG-Core cannot load the packaged parameters.
 
@@ -30,9 +31,9 @@ A full recalibration of the Philippine baseline to current data, documented chap
 
 ### Known gaps
 
-- OG-Core pays foreign-owned capital the owners' pooled return (11.6% in 2025), so the model pays 5.6% of GDP abroad against 2.8% in the data; net exports and household consumption are off as a result.
+- Household consumption (78.3% of GDP in 2025 against 76.4%), net exports and the current account: government consumption is net of non-tax revenue, and the model has no foreign assets owned by Filipinos.
+- The domestic owners' return includes OG-Core's public-capital rent (13.4% in 2025), and peso government debt held abroad is paid it.
 - Hours worked at 20 and 21 and from 75 sit above the survey, where OG-Core's bound on the disutility of work binds.
-- Older people's starting wealth follows the National Transfer Accounts' head-of-household shape (people 65-74 at about 3.9 times the adult mean), above what the Consumer Finance Survey suggests.
 
 ## [0.1.1] - 2026-07-27 12:00:00
 

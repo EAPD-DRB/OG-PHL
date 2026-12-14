@@ -173,8 +173,8 @@ TRANSITION_TARGETS = {
         "estate (0.015) and donor's (0.027) taxes, OECD Revenue Statistics "
         "Asia-Pacific, PHL 2023 (codes 4310, 4320; 0.042 in 2024); OG-Core "
         "has no gifts, so its bequests stand for all transfers between "
-        "generations. Scored in 2025: bequests rise from about 5% to 7% of "
-        "output as the population ages, so a rate fitted to the steady "
+        "generations. Scored in 2025: bequests rise from about 3% to 6% of "
+        "GDP as the population ages, so a rate fitted to the steady "
         "state would miss today's collections; tau_bq",
     ),
     "K_f/K[2025]": (

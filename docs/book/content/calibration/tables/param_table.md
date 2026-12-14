@@ -9,7 +9,7 @@
 | $I$ | Number of different consumption goods | 1 |
 | $\lambda_{j}$ | Lifetime income group percentages | Too large to report here, see default parameters JSON |
 | $e_{j,s,t}$ | Deterministic ability process | Too large to report here, see default parameters JSON |
-| $\beta_{j,ann}$ | Annual rate of time preference for households | [0.965...0.965] |
+| $\beta_{j,ann}$ | Annual rate of time preference for households | [0.938...0.938] |
 | $\sigma$ | Coefficient of constant relative risk aversion | 1.500 |
 | $\alpha_i$ | Share parameters for each good in the composite consumption good | [1.000...1.000] |
 | $c_{min,i}$ | Minimum consumption levels for each good in the composite consumption good | [0.000...0.000] |
@@ -24,14 +24,14 @@
 | $\delta_{M,ann}$ | Annual rate of economic depreciation of capital | 0.052 |
 | $\delta_{g,ann}$ | Annual rate of economic depreciation of public capital | 0.021 |
 | $\tilde{l}$ | Maximum hours of labor supply | 1.000 |
-| $r^*_t$ | Exogenous annual world interest rate | [0.045...0.045] |
+| $r^*_t$ | Exogenous annual world interest rate | [0.035...0.035] |
 | $D_{f,0}$ | Share of government debt held by foreigners in initial period | 0.050 |
-| $\zeta_{D,t}$ | Share of new debt issues purchased by foreigners | [0.048...0.048] |
-| $\zeta_{K,t}$ | Share of excess capital demand satisfied by foreigners | [0.154...0.154] |
+| $\zeta_{D,t}$ | Share of new debt issues purchased by foreigners | [0.058...0.058] |
+| $\zeta_{K,t}$ | Share of excess capital demand satisfied by foreigners | [0.117...0.117] |
 | $T_{G1}$ | Model period in which budget closure rule starts | 11 |
 | $T_{G2}$ | Model period in which budget closure rule ends | 256 |
 | $\alpha^{T}_{t}$ | Transfers as a share of GDP | [0.017...0.021] |
-| $\alpha^{G}_{t}$ | Government spending as a share of GDP | [0.127...0.112] |
+| $\alpha^{G}_{t}$ | Government spending as a share of GDP | [0.129...0.113] |
 | $\alpha^{I}_{t}$ | Exogenous fraction of GDP for infrastructure investment | [0.048...0.040] |
 | $\phi_g$ | Infrastructure investment leakage rate | 0.280 |
 | $\alpha^{BS}_{T,t}$ | Proportional adjustment to government transfers relative to baseline amount when baseline_spending is True | [1.000...1.000] |
@@ -56,9 +56,9 @@
 | $H$ | Coefficient on linear term in wealth tax function | [1.000...1.000] |
 | $M$ | Constant in wealth tax function | [0.001...0.001] |
 | $P$ | Coefficient on level term in wealth tax function | [0.003...0.003] |
-| $\tau^{BQ}_{t}$ | Bequest (estate) tax rate | [0.009...0.009] |
+| $\tau^{BQ}_{t}$ | Bequest (estate) tax rate | [0.014...0.014] |
 | $\tau^{p}_{j,s,t}$ | Payroll tax rate | Too large to report here, see default parameters JSON |
-| $\chi^{b}_{j}$ | Utility of bequests level parameters | [4.800...4.800] |
+| $\chi^{b}_{j}$ | Utility of bequests level parameters | [3.800...3.800] |
 | $\chi^{n}_{s,t}$ | Disutility of labor level parameters | Too large to report here, see default parameters JSON |
 | $\eta_{j,s,t}$ | Distribution of transfers | Too large to report here, see default parameters JSON |
 | $\eta_{RM,j,s,t}$ | Distribution of remittances | Too large to report here, see default parameters JSON |
