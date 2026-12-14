@@ -53,11 +53,13 @@ ACTIVITY_ISIC = {
             "amaiz",
             "arice",
             "aocer",
+            "apuls",
             "aoils",
             "aroot",
             "avege",
             "asugr",
             "atoba",
+            "acott",
             "afrui",
             "acoff",
             "aocrp",
@@ -98,15 +100,19 @@ ACTIVITY_ISIC = {
     "aheal": "Q",
     "aosrv": "S",
 }
+# crop activities of the 2018 and 2023 tables (2023 splits pulses and cotton
+# out of other cereals)
 CROPS = [
     "amaiz",
     "arice",
     "aocer",
+    "apuls",
     "aoils",
     "aroot",
     "avege",
     "asugr",
     "atoba",
+    "acott",
     "afrui",
     "acoff",
     "aocrp",
@@ -123,17 +129,18 @@ NO_PROFIT = CROPS + [
     "aheal",
 ]
 
-# Employment by status and ISIC section, Philippines 2018, thousands
+
+# Employment by status and ISIC section, Philippines, thousands
 # (ILOSTAT EMP_TEMP_SEX_STE_ECO_NB, from the Labor Force Survey):
 # ICSE-93 1 employees, 2 employers, 3 own-account, 5 contributing family.
-STATUS_DATA = files("ogphl").joinpath(
-    "data", "ilo_status_by_industry_PHL_2018.csv"
-)
-
-
+# The single model uses 2018 (the 2018 table); the multi-industry build 2025
+# (scripts/fetch_ilo_status_by_industry.py).
 def load_status_ratios(year="2018"):
-    """m by ISIC section from the packaged ILOSTAT extract."""
-    with STATUS_DATA.open() as f:
+    """m by ISIC section from the packaged ILOSTAT extract for ``year``."""
+    path = files("ogphl").joinpath(
+        "data", f"ilo_status_by_industry_PHL_{year}.csv"
+    )
+    with path.open() as f:
         return status_ratios(csv.DictReader(f), year)
 
 
@@ -195,8 +202,10 @@ def industry_shares(sam, m_by_section, prod_dict, rho=None):
     df = activity_factor_income(sam, acts)
     total = df["VA"].sum()
     k = MODEL_PER_MARKET_GDP
+    crops = [a for a in CROPS if a in acts]
+    no_profit = [a for a in NO_PROFIT if a in acts]
     m = pd.Series({a: m_by_section.get(ACTIVITY_ISIC[a], 0.0) for a in acts})
-    m[CROPS] = 0.0
+    m[crops] = 0.0
 
     def labour(r):
         lab = df["L"] * (1 + r * m)
@@ -217,14 +226,14 @@ def industry_shares(sam, m_by_section, prod_dict, rho=None):
 
     # rents, in pesos of the SAM's total factor income (= model output)
     rents = pd.Series(0.0, index=acts)
-    rents[CROPS] = df.loc[CROPS, "N"]
+    rents[crops] = df.loc[crops, "N"]
     rents["amine"] = mb.RESOURCE_RENT * k * total
     rents["areal"] = mb.URBAN_LAND_RENT * k * total
     rents = np.minimum(rents, cap_income)
 
     after_rent = cap_income - rents
     base = after_rent.copy()
-    base[NO_PROFIT] = 0.0
+    base[no_profit] = 0.0
     profits = mb.PROFIT_SHARE * k * total * base / base.sum()
 
     repro = cap_income - rents - profits

@@ -4,7 +4,6 @@ import os
 import json
 import time
 import copy
-import numpy as np
 import importlib.resources
 import matplotlib.pyplot as plt
 from ogcore.parameters import Specifications
@@ -12,6 +11,9 @@ from ogcore import output_tables as ot
 from ogcore import output_plots as op
 from ogcore.execute import runner
 from ogcore.utils import safe_read_pickle
+from ogphl import warm_start
+from ogphl.market_basis import EXTERNAL_DEBT_PATH
+from ogphl.targets import MODEL_PER_MARKET_GDP
 
 # Use a custom matplotlib style file for plots
 plt.style.use("ogcore.OGcorePlots")
@@ -20,12 +22,14 @@ plt.style.use("ogcore.OGcorePlots")
 def main():
     # Define parameters to use for multiprocessing
     num_workers = min(multiprocessing.cpu_count(), 7)
-    client = Client(n_workers=num_workers, threads_per_worker=1)
+    client = Client(
+        n_workers=num_workers, processes=True, threads_per_worker=1
+    )
     print("Number of workers = ", num_workers)
 
     # Directories to save data
     CUR_DIR = os.path.dirname(os.path.realpath(__file__))
-    save_dir = os.path.join(CUR_DIR, "OG-PHL-MultiExample")
+    save_dir = os.path.join(CUR_DIR, "OG-PHL-MultiIndustry")
     base_dir = os.path.join(save_dir, "OUTPUT_BASELINE")
     reform_dir = os.path.join(save_dir, "OUTPUT_REFORM")
 
@@ -47,70 +51,54 @@ def main():
     ) as file:
         defaults = json.load(file)
     p.update_specifications(defaults)
-    p.M = 2  # 7
-    p.I = 2  # 5
-    # Update parameters for two-industry model
-    informal_spec = {
-        "M": 2,
-        "I": 2,
-        "gamma_g": [
-            0.02,
-            0.02,
-        ],  # need to set production function params to for two industries
-        "epsilon": [1.0, 1.0],
-        # assumption (first sector is informal): informal has lower
-        # capital-labor ratio
-        "gamma": [
-            0.30,
-            0.38,
-        ],
-        "cit_rate": [[0.00], [0.22]],  # no CIT for informal
-        "tau_c": [[0.00], [0.12]],  # no VAT for informal
-        "alpha_c": [
-            0.7,
-            0.3,
-        ],  # 36\% of GDP on average https://documents1.worldbank.org/curated/en/099435011152325553/pdf/IDU025ef01630fdd504ae5085e90437dc8b1c171.pdf
-        "io_matrix": np.eye(2),
-        "initial_guess_r_SS": 0.044,
-        # I don't know why multiplying initial_guess_TR_SS by 0.2 makes the
-        # steady-state solve more easily, but it does.
-        "initial_guess_TR_SS": 0.123 * 0.2,
-        "initial_guess_factor_SS": 337283.0,
-    }
-    p.update_specifications(informal_spec)
+    # then the multi-industry overlay (ogphl/input_output.py): only what
+    # differs from the single-industry model (industries, goods, io_matrix,
+    # alpha_c, gamma, Z, tau_c by good, trade by industry); goods are
+    # measured so that the composite price carries no units constant, so
+    # preferences need no conversion
+    with importlib.resources.open_text(
+        "ogphl", "ogphl_multi_industry_parameters.json"
+    ) as file:
+        multi = json.load(file)
+    p.update_specifications(multi)
+    # The packaged JSON is the calibration: the run makes no live data calls,
+    # so online and offline runs of the same commit give the same results.
+    # To refresh the data behind it, follow "Updating the calibration" in
+    # the README: the API-sourced values, then everything built on them.
+
+    # Seed the steady state from the shipped solved state
+    # (ogphl/warm_start.py); without a seed it cold-starts.
+    if warm_start.enable():
+        print("Warm start enabled (ogphl/data/ss_warm_start.pkl).")
+    else:
+        print("No warm-start seed found; cold-starting the steady state.")
 
     # Run model
     start_time = time.time()
     runner(p, time_path=True, client=client)
     print("run time = ", time.time() - start_time)
-    client.close()
 
     """
     ---------------------------------------------------------------------------
     Run reform policy
     ---------------------------------------------------------------------------
     """
-    client = Client(n_workers=num_workers, threads_per_worker=1)
 
     # create new Specifications object for reform simulation
     p2 = copy.deepcopy(p)
     p2.baseline = False
     p2.output_base = reform_dir
 
-    # Parameter change for the reform run: shock TFP for manufacturing
+    # Parameter change for the reform run: corporate income tax rate cut
     updated_params_ref = {
-        "Z": [
-            [1.0, 1.0],
-            [1.0, 1.01],
-            [1.0, 1.02],
-            [1.0, 1.03],
-            [1.0, 1.04],
-            [1.0, 1.05],
-            [1.0, 1.06],
-            [1.0, 1.07],
-            [1.0, 1.08],
-            [1.0, 1.09],
-        ],
+        "cit_rate": [[0.20]],
+        # raise the long-run debt ratio to 65% of GDP at market prices
+        # (the baseline anchor is 53.2%); debt_ratio_ss is market debt, so
+        # the long-run external debt is taken off, and the model's GDP
+        # excludes the consumption tax, so convert as the packaged debt
+        # ratios are (see ogphl/market_basis.py)
+        "debt_ratio_ss": (0.65 - EXTERNAL_DEBT_PATH[-1])
+        * MODEL_PER_MARKET_GDP,
     }
     p2.update_specifications(updated_params_ref)
 
@@ -148,12 +136,12 @@ def main():
     op.plot_all(
         base_dir,
         reform_dir,
-        os.path.join(save_dir, "OG-PHL_MultiExample_plots"),
+        os.path.join(save_dir, "OG-PHL_multi_industry_plots"),
     )
 
     print("Percentage changes in aggregates:", ans)
     # save percentage change output to csv file
-    ans.to_csv(os.path.join(save_dir, "OG-PHL_MultiExample_output.csv"))
+    ans.to_csv(os.path.join(save_dir, "OG-PHL_multi_industry_output.csv"))
 
 
 if __name__ == "__main__":

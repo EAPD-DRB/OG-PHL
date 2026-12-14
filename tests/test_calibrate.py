@@ -55,14 +55,11 @@ class TestOfflineMode:
         assert c.io_matrix is None
 
     @patch("ogphl.calibrate.macro_params")
-    @patch("ogphl.calibrate.io")
-    def test_no_external_calls(self, mock_io, mock_macro):
+    def test_no_external_calls(self, mock_macro):
         p = _make_mock_p(I=5, M=4)
         Calibration(p, update_from_api=False)
 
         mock_macro.get_macro_params.assert_not_called()
-        mock_io.get_alpha_c.assert_not_called()
-        mock_io.get_io_matrix.assert_not_called()
 
 
 class TestOnlinePartialFailure:
@@ -86,22 +83,18 @@ class TestOnlinePartialFailure:
         assert "g_y_annual" not in d
         assert "initial_debt_ratio" not in d
 
-    @patch("ogphl.calibrate.io")
     @patch("ogphl.calibrate.macro_params")
-    def test_sam_failure_warns_and_omits(self, mock_macro, mock_io):
+    def test_multi_industry_keeps_the_overlay(self, mock_macro):
+        """Online, a multi-industry Calibration leaves alpha_c and
+        io_matrix to the overlay."""
         mock_macro.get_macro_params.return_value = {"g_y_annual": 0.01}
-        mock_io.get_alpha_c.side_effect = RuntimeError("SAM unavailable")
-        mock_io.get_io_matrix.side_effect = RuntimeError("SAM unavailable")
 
-        p = _make_mock_p(I=5, M=4)
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter("always")
-            with patch("ogcore.demographics.get_pop_objs") as mock_demog:
-                mock_demog.side_effect = RuntimeError("skip")
+        p = _make_mock_p(I=6, M=8)
+        with patch("ogcore.demographics.get_pop_objs") as mock_demog:
+            mock_demog.side_effect = RuntimeError("skip")
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
                 c = Calibration(p, update_from_api=True)
-
-        assert len([x for x in w if "alpha_c" in str(x.message)]) == 1
-        assert len([x for x in w if "io_matrix" in str(x.message)]) == 1
 
         d = c.get_dict()
         assert "alpha_c" not in d

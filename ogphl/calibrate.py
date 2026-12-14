@@ -1,5 +1,4 @@
 from ogphl import macro_params, income
-from ogphl import input_output as io
 import os
 import warnings
 import numpy as np
@@ -62,23 +61,9 @@ class Calibration:
         except Exception as exc:
             warnings.warn(f"Macro params update failed: {exc}", stacklevel=2)
 
-        # io matrix and alpha_c
-        if p.I > 1:
-            try:
-                alpha_c_dict = io.get_alpha_c()
-                # check that model dimensions are consistent with alpha_c
-                assert p.I == len(list(alpha_c_dict.keys()))
-                self.alpha_c = np.array(list(alpha_c_dict.values()))
-            except Exception as exc:
-                warnings.warn(f"alpha_c update failed: {exc}", stacklevel=2)
-        if p.M > 1:
-            try:
-                io_df = io.get_io_matrix()
-                # check that model dimensions are consistent with io_matrix
-                assert p.M == len(list(io_df.keys()))
-                self.io_matrix = io_df.values
-            except Exception as exc:
-                warnings.warn(f"io_matrix update failed: {exc}", stacklevel=2)
+        # A multi-industry model takes alpha_c and io_matrix from its
+        # overlay (ogphl_multi_industry_parameters.json, built by
+        # ogphl/input_output.py), never from live data.
 
         # Demographics and income are atomic because e depends on demography.
         try:
