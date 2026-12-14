@@ -60,7 +60,7 @@ $\alpha_{RM,1}$ and $\alpha_{RM,T}$ are both 8.12% of GDP at market prices (0.08
 
 ### Payments abroad
 
-Foreign-owned capital is 42% of GDP in 2025. By default OG-Core pays it the households' pooled return on capital and government debt, 11.6% in 2025 at this calibration: the firm's return on capital (7.9%) plus a rent on public capital (5.0 points; {ref}`Chap_FirmCalib`), blended with the lower rate on government debt. That would send 5.5% of GDP abroad, twice the data. OG-PHL instead sets `foreign_capital_paid_world_rate` (PSLmodels/OG-Core#1279, in the OG-Core build `OG-PHL` pins): foreign owners are paid the 3.5% world rate, close to what they earn in the data (above), and domestic owners keep the rest. Peso government debt held abroad is still paid the households' return, and external government debt its own rate.
+Foreign-owned capital is 42% of GDP in 2025. By default OG-Core pays it the households' pooled return on capital and government debt, 11.6% in 2025 at this calibration: the firm's return on capital (7.9%) plus a rent on public capital (5.0 points; {ref}`Chap_FirmCalib`), blended with the lower rate on government debt. That would send 5.5% of GDP abroad, twice the data. OG-PHL instead sets `foreign_capital_paid_world_rate` (PSLmodels/OG-Core#1279, in the OG-Core build `OG-PHL` pins): foreign owners are paid the 3.5% world rate, close to what they earn in the data (above), and domestic owners keep the rest. Peso government debt held abroad is paid the domestic owners' return (13.4% in 2025, below), and external government debt its own rate.
 
 ```{include} tables/payments_abroad.md
 ```
