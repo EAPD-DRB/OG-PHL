@@ -106,7 +106,8 @@ markers = [
 
 [tool.uv.sources]
 # OG-Core master (ogcore 0.25.3) plus open pull requests on PSLmodels/OG-Core:
-# #1279 (government debt contracted abroad, needed to load the parameters),
+# #1279 (government debt contracted abroad, and the option to pay
+# foreign-owned capital the world rate; both needed to load the parameters),
 # #1293 (hold the population from a later period), #1297 (transfer and
 # remittance shares by year), #1298 (net family transfers), #1305 (a NaN
 # distance is not converged), #1316 (pause Dask's memory manager while
@@ -116,11 +117,9 @@ markers = [
 # multi-industry set OG-ETH uses (#1299, #1306, #1307, #1309, #1310), which
 # leave single-industry results unchanged, and from #1313 only its fresh-start
 # household retry (cherry-picked: its payroll-cap design conflicts with
-# master). Branch int/phl-pin-v1 (OG-ETH's
-# int/eth-pin-v4 plus master and the PRs after #1305 above).
-# The integration commit is on marcelolafleur/OG-Core, branch int/phl-pin-v1.
+# master). The integration commit is on marcelolafleur/OG-Core, branch
+# int/phl-pin-v2: int/phl-pin-v1 (OG-ETH's int/eth-pin-v4 plus master and the
+# PRs after #1305 above) plus the world-rate option from #1279.
 # uv-only; the PyPI requirement above stays ogcore>=0.24.4 until a release
 # includes these changes.
-# TEST PIN: int/phl-pin-v1 plus the option to pay foreign-owned capital the
-# world rate (local commit daf65be1, branch feature/foreign-capital-world-rate)
-ogcore = { git = "file:///Users/marcelolafleur/Projects/OG-Core", rev = "daf65be1" }
+ogcore = { git = "https://github.com/marcelolafleur/OG-Core.git", rev = "daf65be1f20c75e29bac0c03c63d21dd23a016fa" }
