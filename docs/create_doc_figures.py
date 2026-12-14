@@ -476,8 +476,9 @@ def hours_by_age(out_dir):
 
 def wealth_by_age():
     """Starting wealth per person by age, relative to the adult mean: the
-    packaged start against the CFS 2021 band levels and the NTA asset-income
-    shape it takes its gradient from."""
+    packaged start against the CFS 2021 band levels (scaled, as the builder
+    does, so the adult mean is one) and, for comparison, the NTA's asset
+    income by age."""
     from ogphl import initial_wealth
 
     p = packaged_specs()
@@ -500,8 +501,15 @@ def wealth_by_age():
         ls="--",
         label=f"NTA asset income, {years[0]}-{years[-1]} average",
     )
+    # the band levels on the builder's basis: an adult mean of one
+    shares = []
+    for lo, hi, _ in initial_wealth.CFS_BANDS:
+        band = (ages >= lo) & (ages <= (ages.max() if hi is None else hi))
+        shares.append(pop[band].sum() / pop.sum())
+    scale = 1 / np.dot(shares, [b[2] for b in initial_wealth.CFS_BANDS])
     for k, (lo, hi, level) in enumerate(initial_wealth.CFS_BANDS):
         hi = ages.max() if hi is None else hi
+        level = level * scale
         ax.plot(
             [lo, hi],
             [level, level],

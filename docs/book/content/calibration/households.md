@@ -52,7 +52,7 @@ Hours worked per person by age: the Labor Force Survey target, the model's stead
 
 The weights are about 450–650 at ages 30–54 (higher in the late twenties, where the shift of school leaving lowers hours). At 20–22 and from 74 the weights sit at the bound. The target is still met at 22 and 74 (within 2.5%), but not at the other ages: the model works 65% more than the target at 20 and 28% more at 21, and from 75 about three times the target on average (11.1 hours a week against 3.7). OG-Core's bound is kept. Two limits remain: hours per person mix the decision to work with hours conditional on working, which one intensive margin governs; and $\chi^n_s$ has no lifetime-income dimension in OG-Core, so differences in hours between formal and informal workers cannot be represented.
 
-The fit is in the steady state, where the hours target describes a settled population; in 2025 the model's hours are within 7% of the target at ages 25–54 and close at 65–69 (17.2 hours against 17.3). The earnings profile uses the same survey's hours ({ref}`Chap_LfEarn`), so hours are not counted twice, once in productivity and again in labor supply.
+The fit is in the steady state, where the hours target describes a settled population; in 2025 the model's hours are within about 7% of the target at ages 25–54 and close at 65–69 (17.2 hours against 17.3). The earnings profile uses the same survey's hours ({ref}`Chap_LfEarn`), so hours are not counted twice, once in productivity and again in labor supply.
 
 ### Frisch elasticity of labor supply
 

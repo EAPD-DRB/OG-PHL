@@ -38,7 +38,8 @@ NTA_PATH = os.path.join(CUR_PATH, "data", "nta_private_asset_income_PHL.csv")
 SEED_PATH = os.path.join(CUR_PATH, "data", "ss_warm_start.pkl")
 
 
-# NTA years averaged for the age gradient: the three latest
+# NTA years averaged for the comparison line of the wealth-by-age figure:
+# the three latest
 NTA_YEARS = (2005, 2010, 2015)
 
 

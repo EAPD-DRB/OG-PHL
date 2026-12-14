@@ -139,7 +139,7 @@ Household net-worth estimates that value land and dwellings at market prices wou
 height: 300px
 name: FigWealthByAgePHL
 ---
-Starting wealth per person by age, relative to the adult mean, against the Consumer Finance Survey's age bands and the NTA's asset income by age. Drawn by `docs/create_doc_figures.py` from the packaged parameters.
+Starting wealth per person by age, relative to the adult mean, against the Consumer Finance Survey's age bands (scaled up about 5% so the adult mean is one, as in the model's start) and the NTA's asset income by age. Drawn by `docs/create_doc_figures.py` from the packaged parameters.
 ```
 
 ### The transition path
