@@ -8,8 +8,9 @@ the arrays the model actually uses (population, mortality and immigration by
 year, age and lifetime-income group; earnings ability by age and group).
 Fertility is not stored in the packaged parameters, so its figure reads the
 UN rates OG-Core starts from (online, or from the EAPD-DRB Population-Data
-archive). With a solved baseline, the script also draws the payments-abroad
-figure of the macro chapter. Tables are written by docs/create_doc_tables.py
+archive). With a solved baseline, the script also draws the macro
+chapter's payments-abroad figure, the 2025 fit and the baseline's macro
+paths. Tables are written by docs/create_doc_tables.py
 and the fiscal-path figure by scripts/plot_fiscal_paths.py.
 """
 
@@ -267,10 +268,173 @@ def payments_abroad(out_dir):
     save(fig, "payments_abroad.png")
 
 
+def fit_2025(out_dir):
+    """The 2025 targets: model as a percentage of the data."""
+    from ogcore.utils import safe_read_pickle
+
+    from ogphl.targets import TRANSITION_TARGETS, tpi_moments
+
+    tpi = safe_read_pickle(os.path.join(out_dir, "TPI", "TPI_vars.pkl"))
+    p = safe_read_pickle(os.path.join(out_dir, "model_params.pkl"))
+    m = tpi_moments(tpi, 0, p)
+    rows = [
+        ("PIT/Y[2025]", "Personal income tax"),
+        ("payroll/Y[2025]", "Social security contributions"),
+        ("CIT/Y[2025]", "Corporate income tax"),
+        ("cons tax/Y[2025]", "Consumption taxes"),
+        ("wealth tax/Y[2025]", "Taxes on property held"),
+        ("bequest tax/Y[2025]", "Estate and donor's taxes"),
+        ("TR/Y[2025]", "Cash transfers"),
+        ("pensions/Y[2025]", "Old-age pensions"),
+        ("primary balance/Y[2025]", "Primary balance"),
+        ("I/Y[2025-29]", "Private investment, 2025-29"),
+        ("K_f/K[2025]", "Foreign-owned share of capital"),
+        ("B/Y[2025]", "Household wealth / GDP"),
+    ]
+    rows = [(k, n) for k, n in rows if k in TRANSITION_TARGETS]
+    y = np.arange(len(rows))[::-1]
+    fig, ax = plt.subplots(figsize=(7.5, 4.2))
+    ax.axvspan(98, 102, color="#eeeeee", zorder=0)
+    ax.axvline(100, color=GRAY, lw=0.8, zorder=1)
+    for yi, (k, name) in zip(y, rows):
+        model, data = m[k], TRANSITION_TARGETS[k][0]
+        ax.scatter(100 * model / data, yi, s=34, color=BLUE, zorder=3, lw=0)
+        scale = 1 if k == "B/Y[2025]" else 100
+        unit = "" if k == "B/Y[2025]" else "%"
+        ax.text(
+            106.2,
+            yi,
+            f"{scale * model:.2f}{unit} / {scale * data:.2f}{unit}",
+            va="center",
+            fontsize=7.5,
+            color=DARK,
+        )
+    ax.set_yticks(y)
+    ax.set_yticklabels([n for _, n in rows], fontsize=8)
+    ax.set_xlim(94, 106)
+    ax.set_xlabel(
+        "Model as % of the data, 2025 (shaded: within 2%); "
+        "model / data at right"
+    )
+    tidy(ax)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+    save(fig, "fit_2025.png")
+
+
+def macro_paths(out_dir, last_year=2075):
+    """The baseline's main macro paths, 2025 to ``last_year``, with the
+    2025 data where they exist."""
+    from ogcore.utils import safe_read_pickle
+
+    from ogphl.targets import tpi_moments
+
+    tpi = safe_read_pickle(os.path.join(out_dir, "TPI", "TPI_vars.pkl"))
+    p = safe_read_pickle(os.path.join(out_dir, "model_params.pkl"))
+    n = last_year - 2025 + 1
+    years = 2025 + np.arange(n)
+    ms = [tpi_moments(tpi, t, p) for t in range(n)]
+
+    def series(key):
+        tag = lambda t: "[2025]" if t == 0 else f"[t={t}]"  # noqa: E731
+        return np.array([ms[t][key + tag(t)] for t in range(n)])
+
+    def at(key):
+        return np.squeeze(tpi[key])[: n + 1]
+
+    gdp = at("Y") + at("cons_tax_revenue")
+    g_n = np.asarray(p.g_n)[1 : n + 1]
+    growth = gdp[1:] / gdp[:-1] * np.exp(p.g_y) * (1 + g_n) - 1
+    world = np.ravel(np.asarray(p.world_int_rate, dtype=float))[:n]
+    panels = [
+        (
+            "Real GDP growth, % a year",
+            [(100 * growth[:n], "GDP growth", BLUE)],
+            [],
+        ),
+        (
+            "Consumption and investment, % of GDP",
+            [
+                (100 * series("C/Y purch."), "household consumption", BLUE),
+                (100 * series("I/Y"), "private investment", ORANGE),
+            ],
+            [(76.4, BLUE), (17.9, ORANGE)],
+        ),
+        (
+            "External accounts, % of GDP",
+            [
+                (100 * series("NX/Y"), "net exports", BLUE),
+                (100 * series("current account/Y"), "current account", ORANGE),
+                (100 * series("paid abroad/Y"), "paid abroad", GRAY),
+            ],
+            [(-13.7, BLUE), (-3.5, ORANGE), (2.77, GRAY)],
+        ),
+        (
+            "Foreign-owned share of private capital, %",
+            [(100 * series("K_f/K"), "foreign-owned share", BLUE)],
+            [(21.3, BLUE)],
+        ),
+        (
+            "Wealth and capital, times GDP",
+            [
+                (series("B/Y"), "household wealth", BLUE),
+                (series("K/Y"), "private capital", ORANGE),
+            ],
+            [(1.869, BLUE), (1.957, ORANGE)],
+        ),
+        (
+            "Returns, % a year",
+            [
+                (100 * series("r"), "firm return", BLUE),
+                (100 * np.squeeze(tpi["r_p"])[:n], "domestic owners", ORANGE),
+                (100 * world, "world rate", GRAY),
+                (100 * series("r_gov"), "government debt", LBLUE),
+            ],
+            [],
+        ),
+    ]
+    fig, axes = plt.subplots(2, 3, figsize=(11, 6.2))
+    for ax, (title, lines, data) in zip(axes.ravel(), panels):
+        for vals, label, color in lines:
+            ax.plot(years, vals, color=color, lw=2, label=label)
+        for val, color in data:
+            ax.scatter(
+                2025,
+                val,
+                s=30,
+                color="white",
+                edgecolor=color,
+                lw=1.5,
+                zorder=4,
+            )
+        ax.set_title(title, fontsize=9, loc="left")
+        ax.tick_params(labelsize=8)
+        if title.startswith("Returns"):
+            ax.set_ylim(0, 20)
+            ax.legend(frameon=False, fontsize=7, loc="upper right", ncol=2)
+        elif len(lines) > 1:
+            ax.legend(frameon=False, fontsize=7)
+        tidy(ax)
+    fig.text(
+        0.01,
+        0.005,
+        "Baseline, solved by examples/run_og_phl.py; open circles: 2025 data "
+        "(WDI, PSA, BSP IIP, capital and debt data). Paid abroad in the data "
+        "is in current prices.",
+        fontsize=7,
+        color=DARK,
+    )
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(os.path.join(PLOT_PATH, "macro_paths.png"), dpi=200)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     p = packaged_specs()
     demographics(p)
     earnings(p)
     if len(sys.argv) > 1:
         payments_abroad(sys.argv[1])
+        fit_2025(sys.argv[1])
+        macro_paths(sys.argv[1])
     print(f"figures written to {PLOT_PATH}")

@@ -139,6 +139,14 @@ Household net-worth estimates that value land and dwellings at market prices wou
 ```{include} tables/transition.md
 ```
 
+```{figure} ./images/macro_paths.png
+---
+height: 480px
+name: FigMacroPathsPHL
+---
+The baseline's main macro paths, 2025–2075, with the 2025 data as open circles. Drawn by `docs/create_doc_figures.py` from the baseline.
+```
+
 Investment rises from 20.6% of GDP in 2025 to 23.3% in 2030, as private investment rises with the young workforce, from 16.1% to 19.5% (public investment falls with the programme, from 4.5% to 3.8%), then falls slowly as the population ages; the foreign share of capital rises to about 23.5% and holds there into the 2040s, then falls; household wealth relative to GDP dips to 1.69 around 2040 and then rises to 1.93 in the steady state. The owners' return $r_p$ is well above the firm's return because it includes the public-capital rent and what domestic owners keep from foreign-owned capital above the world rate ({ref}`Chap_FirmCalib`).
 
 ### Fiscal paths against actuals and the programme
@@ -190,6 +198,14 @@ Most parameters are only weakly identified on their own, so the real test is whe
 **2025, where the calibration is set.** The data describe the Philippines today, whose population is far younger than the steady state's, so the settings that match observed quantities are scored in 2025, the first year of the transition: the six tax settings against 2023 collections, transfers, the pension phase-in against today's pensions, government consumption year by year against the programme's primary balance, patience against average private investment over 2025–29 (together with the bequest weight; {ref}`Chap_HouseholdCalib`) and $\zeta_K$ against the foreign share of capital.
 
 ```{include} tables/dashboard_2025.md
+```
+
+```{figure} ./images/fit_2025.png
+---
+height: 330px
+name: FigFit2025PHL
+---
+The 2025 targets: the model as a percentage of the data, with both values at right. Drawn by `docs/create_doc_figures.py` from the baseline.
 ```
 
 **2025, other moments.** Debt, the interest rate on it and remittances are data inputs the model reproduces. Payments abroad, consumption, net exports and the current account are discussed under payments abroad above; government consumption is net of non-tax revenue, and total investment is below the data in 2025 because private investment starts low and rises over 2025–29 (its average is the target).
