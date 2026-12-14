@@ -248,7 +248,7 @@ R_GOV_SCALE = 0.0
 # million (PSA) over 70.87 million people aged 20 and over (World Bank
 # population by age), and the ratio from the latest solved steady state.
 GDP_PER_ADULT_2023 = 24_313_563e6 / 70.87e6
-MODEL_INCOME_TO_GDP = 0.756397
+MODEL_INCOME_TO_GDP = 0.774138
 
 # End-2024 national government domestic debt over 2024 GDP (BTr)
 DOMESTIC_DEBT_SHARE = capital.DOMESTIC_DEBT_SHARE_2024

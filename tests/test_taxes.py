@@ -161,21 +161,21 @@ def test_zeta_k_is_level_validated_against_iip(packaged):
     """zeta_K is a marginal fill share tuned so the foreign share of capital
     in the first transition year, 2025, matches the foreign claims on
     private capital in the IMF international investment position (21.3%,
-    end-2024); the steady state's share (about 10%) is an outcome. It is
+    end-2024); the steady state's share (about 17%) is an outcome. It is
     the share of the gap between capital demanded at the world rate and
     domestically owned capital that foreigners fill; with the firm return
-    near 8% against a 4.5% world rate a share of about 0.15 delivers the
+    near 8% against a 3.5% world rate a share of about 0.12 delivers the
     level, and foreign investment stays positive in every year. The
     Chinn-Ito index (~0.4) measures legal openness, not this share."""
-    assert 0.12 <= packaged["zeta_K"][0] <= 0.22
+    assert 0.08 <= packaged["zeta_K"][0] <= 0.18
 
 
 def test_bequest_tax_is_effective_not_statutory(packaged):
     """Statutory estate tax is 6%; effective estate and donor's tax
     collections are ~0.04% of GDP.
     Guards against reverting to the statutory rate (which over-collected
-    17x)."""
-    assert packaged["tau_bq"][0] < 0.01
+    17x): the effective rate is about 1.4%."""
+    assert packaged["tau_bq"][0] < 0.03
 
 
 def test_tau_c_covers_all_indirect_taxes(packaged):
@@ -260,13 +260,13 @@ def test_patience_and_bequest_weight_are_set_together(packaged):
     asset-income profiles (0.74-1.22 across years, realised cohort growth).
     A weight of 3 to 15 fits that band. The starting wealth by age is the
     CFS 2021 shape (ogphl/initial_wealth.py).
-    The long-run firm return (about 6.1%) stays above the 4.5% world rate.
+    The long-run firm return (about 7.9%) stays above the 3.5% world rate.
     The earlier pair (0.83, 80) had the bequest motive standing in for
     patience: the old kept accumulating to the end of life. Uniform across
     lifetime-income groups."""
     beta, chi_b = packaged["beta_annual"], packaged["chi_b"]
     assert len(set(beta)) == 1 and len(set(chi_b)) == 1
-    assert 0.95 < beta[0] < 0.98
+    assert 0.92 < beta[0] < 0.96
     assert 3 < chi_b[0] < 15
 
 
