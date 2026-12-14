@@ -199,3 +199,21 @@ def test_link_reads_the_rebalanced_table(table):
         s.loc["celec", a].values,
         atol=1e-6,
     )
+
+
+def test_warm_start_guesses_fit_the_multi_industry_model(specs):
+    """The shipped warm start gives the multi-industry steady state as many
+    guesses as OG-Core's own start (the extra unknowns included)."""
+    from ogcore import SS
+
+    from ogphl import warm_start
+
+    original = SS.SS_initial_guesses
+    try:
+        cold, _, _ = original(specs)
+        assert warm_start.enable()
+        warm, b, n = SS.SS_initial_guesses(specs)
+    finally:
+        SS.SS_initial_guesses = original
+    assert len(warm) == len(cold)
+    assert b.shape == (specs.S, specs.J) and n.shape == (specs.S, specs.J)
