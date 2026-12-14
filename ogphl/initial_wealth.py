@@ -10,16 +10,15 @@ and the older ones consumed the windfall.
 
 The age shape is the BSP Consumer Finance Survey 2021, the one Philippine
 survey of household wealth: net worth per person, relative to the mean for
-adults 21 and over, is about 0.75 at ages 25-44, 1.4 at 45-64 and 1.7 at 65 and
-over, and about 0.13 at 21-24 (``CFS_BANDS``). Across ages, wealth follows the
-age gradient of the National Transfer Accounts' private asset income per
-person, averaged over 2005, 2010 and 2015 (``asset_income_by_age``), times a
-multiplier that varies smoothly with age and brings each band to its CFS
-level (``age_shape``). Within each
-age, wealth across lifetime-income groups keeps the model's own steady-state
-pattern (from the shipped warm-start seed): the CFS split by current income
-(0.75, 0.88 and 1.41 times the mean for the bottom 30, middle 40 and top 30
-percent) is close to it. The level stays with ``initial_wealth_ratio``.
+adults 21 and over, is about 0.13 at ages 21-24, 0.75 at 25-44, 1.4 at 45-64
+and 1.7 at 65 and over (``CFS_BANDS``). Wealth by single age is the smoothest
+curve with those band averages (``age_shape``), with wealth at 75 and over
+equal on average to wealth at 65-74, as in the National Transfer Accounts and
+home ownership by age (LSAHP 2018). Within each age, wealth across
+lifetime-income groups keeps the model's own steady-state pattern (from the
+shipped warm-start seed): the CFS split by current income (0.75, 0.88 and
+1.41 times the mean for the bottom 30, middle 40 and top 30 percent) is close
+to it. The level stays with ``initial_wealth_ratio``.
 
     python -m ogphl.initial_wealth
 
@@ -45,7 +44,8 @@ NTA_YEARS = (2005, 2010, 2015)
 
 def asset_income_by_age(ages, path=NTA_PATH, years=NTA_YEARS):
     """
-    NTA private asset income per person (smooth mean) at single ages, the
+    NTA private asset income per person (smooth mean) at single ages (the
+    comparison line of the wealth-by-age figure), the
     average of ``years``, each relative to its own mean. Ages
     beyond the last reported age take its value; negative values (net
     debtors among the young) are set to zero.
@@ -95,19 +95,24 @@ CFS_BANDS = (
 )
 
 
-def age_shape(omega_age, E, iterations=200):
+# Wealth at 75 and over equals wealth at 65-74 on average: the NTA asset
+# income profiles and home ownership by age (LSAHP 2018) are about flat
+# after 65
+OLD_AGE_SPLIT = 75
+
+
+def age_shape(omega_age, E):
     """
-    Wealth per person by model age, relative to the adult mean: the NTA age
-    gradient times a multiplier that varies smoothly with age (linear
-    between the band midpoints, flat beyond them), set so that each CFS 2021
-    band averages its level. Scaling each band on its own would leave steps
-    at the band edges, where the NTA gradient is steep.
+    Wealth per person by model age, relative to the adult mean: the
+    smoothest curve (least squared second differences) whose
+    population-weighted band averages are the CFS 2021 levels, rescaled so
+    the adult mean is one, with wealth at ``OLD_AGE_SPLIT`` and over equal on
+    average to wealth from 65 to just below it.
 
     Args:
         omega_age (Numpy array): population by model age in the first
             period, size S
         E (int): age at which households become economically active
-        iterations (int): fixed-point steps for the multiplier
 
     Returns:
         shape (Numpy array): wealth per person by model age, size S, with
@@ -115,27 +120,32 @@ def age_shape(omega_age, E, iterations=200):
     """
     S = len(omega_age)
     ages = np.arange(E + 1, E + S + 1)
-    # row s holds the savings carried into the first period: age s + 1
-    nta, _ = asset_income_by_age(ages + 1)
-    bands, levels = [], []
+    pop = np.asarray(omega_age, dtype=float)
+
+    def mean_row(mask):
+        return np.where(mask, pop, 0.0) / pop[mask].sum()
+
+    rows, levels, shares = [], [], []
     for lo, hi, level in CFS_BANDS:
-        bands.append(
-            (ages >= lo) & (ages <= (hi if hi is not None else ages.max()))
-        )
+        band = (ages >= lo) & (ages <= (hi if hi is not None else ages.max()))
+        rows.append(mean_row(band))
         levels.append(level)
-    mids = np.array([np.average(ages[b], weights=omega_age[b]) for b in bands])
-    knots = np.ones(len(bands))
-    floor = 0.05 * np.average(nta, weights=omega_age)
-    base = np.maximum(nta, floor)
-    for _ in range(iterations):
-        shape = base * np.interp(ages, mids, knots)
-        shape = shape / np.average(shape, weights=omega_age)
-        means = np.array(
-            [np.average(shape[b], weights=omega_age[b]) for b in bands]
-        )
-        knots = knots * (np.array(levels) / means)
-    shape = base * np.interp(ages, mids, knots)
-    return shape / np.average(shape, weights=omega_age)
+        shares.append(pop[band].sum() / pop.sum())
+    levels = np.array(levels) / np.dot(shares, levels)  # adult mean one
+    old_lo = CFS_BANDS[-1][0]
+    rows.append(
+        mean_row((ages >= old_lo) & (ages < OLD_AGE_SPLIT))
+        - mean_row(ages >= OLD_AGE_SPLIT)
+    )
+    A = np.array(rows)
+    b = np.concatenate([levels, [0.0]])
+    D = np.diff(np.eye(S), 2, axis=0)
+    m = A.shape[0]
+    kkt = np.block([[2 * D.T @ D, A.T], [A, np.zeros((m, m))]])
+    shape = np.linalg.solve(kkt, np.concatenate([np.zeros(S), b]))[:S]
+    if shape.min() <= 0:
+        raise ValueError("starting wealth by age is not positive")
+    return shape / np.average(shape, weights=pop)
 
 
 def initial_hhwealth_dist(omega0, b_ss, E):

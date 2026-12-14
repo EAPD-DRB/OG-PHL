@@ -35,6 +35,7 @@ BLUE, LBLUE, ORANGE, GRAY, DARK = (
     "#9c9c9c",
     "#3d3d3d",
 )
+AQUA = "#00b894"  # third categorical series (blue, orange, aqua)
 
 
 def tidy(ax):
@@ -365,9 +366,9 @@ def macro_paths(out_dir, last_year=2075):
             [
                 (100 * series("NX/Y"), "net exports", BLUE),
                 (100 * series("current account/Y"), "current account", ORANGE),
-                (100 * series("paid abroad/Y"), "paid abroad", GRAY),
+                (100 * series("paid abroad/Y"), "paid abroad", AQUA),
             ],
-            [(-13.7, BLUE), (-3.5, ORANGE), (2.77, GRAY)],
+            [(-13.7, BLUE), (-3.5, ORANGE), (2.77, AQUA)],
         ),
         (
             "Foreign-owned share of private capital, %",
@@ -387,8 +388,8 @@ def macro_paths(out_dir, last_year=2075):
             [
                 (100 * series("r"), "firm return", BLUE),
                 (100 * np.squeeze(tpi["r_p"])[:n], "domestic owners", ORANGE),
+                (100 * series("r_gov"), "government debt", AQUA),
                 (100 * world, "world rate", GRAY),
-                (100 * series("r_gov"), "government debt", LBLUE),
             ],
             [],
         ),
@@ -396,7 +397,8 @@ def macro_paths(out_dir, last_year=2075):
     fig, axes = plt.subplots(2, 3, figsize=(11, 6.2))
     for ax, (title, lines, data) in zip(axes.ravel(), panels):
         for vals, label, color in lines:
-            ax.plot(years, vals, color=color, lw=2, label=label)
+            ls = "--" if color == GRAY and label == "world rate" else "-"
+            ax.plot(years, vals, color=color, lw=2, ls=ls, label=label)
         for val, color in data:
             ax.scatter(
                 2025,
@@ -429,12 +431,100 @@ def macro_paths(out_dir, last_year=2075):
     plt.close(fig)
 
 
+def hours_by_age(out_dir):
+    """Hours worked per person by age: the steady state and 2025 against
+    the Labor Force Survey target the disutility of work is fitted to."""
+    from ogcore.utils import safe_read_pickle
+
+    from ogphl import labor
+
+    ss = safe_read_pickle(os.path.join(out_dir, "SS", "SS_vars.pkl"))
+    tpi = safe_read_pickle(os.path.join(out_dir, "TPI", "TPI_vars.pkl"))
+    p = safe_read_pickle(os.path.join(out_dir, "model_params.pkl"))
+    ages = labor.model_ages(p.E, p.S)
+    hours = labor.WEEKLY_TIME_ENDOWMENT / p.ltilde
+    target = labor.labor_supply_target(p.E, p.S, p.ltilde) * hours
+    om = np.asarray(p.omega_SS)
+    model_ss = labor.average_labor_supply(np.asarray(ss["n"]), om) * hours
+    om0 = np.asarray(p.omega)[0]
+    if om0.ndim == 1:
+        om0 = om0[:, None] * np.ravel(p.lambdas)[None, :]
+    model_25 = labor.average_labor_supply(np.asarray(tpi["n"])[0], om0) * hours
+    chi = np.ravel(np.asarray(p.chi_n)[0] if np.ndim(p.chi_n) > 1 else p.chi_n)
+    at_bound = chi >= 0.999 * chi.max()
+    fig, ax = plt.subplots(figsize=(7.2, 3.6))
+    ax.plot(
+        ages, target, color=DARK, lw=2, label="target (Labor Force Survey)"
+    )
+    ax.plot(ages, model_ss, color=BLUE, lw=2, label="model, steady state")
+    ax.plot(ages, model_25, color=ORANGE, lw=1.5, label="model, 2025")
+    ax.scatter(
+        ages[at_bound],
+        model_ss[at_bound],
+        s=14,
+        color="white",
+        edgecolor=BLUE,
+        zorder=3,
+        label="disutility of work at OG-Core's bound",
+    )
+    ax.set_xlabel("Age")
+    ax.set_ylabel("Hours a week per person")
+    ax.legend(frameon=False, fontsize=7.5)
+    tidy(ax)
+    save(fig, "hours_by_age.png")
+
+
+def wealth_by_age():
+    """Starting wealth per person by age, relative to the adult mean: the
+    packaged start against the CFS 2021 band levels and the NTA asset-income
+    shape it takes its gradient from."""
+    from ogphl import initial_wealth
+
+    p = packaged_specs()
+    om0 = np.asarray(p.omega)[0]
+    pop = om0 if om0.ndim == 1 else om0.sum(axis=1)
+    dist = np.asarray(p.initial_hhwealth_dist)
+    start = dist.sum(axis=1) / pop
+    start = start / np.average(start, weights=pop)
+    E = int(p.E)
+    ages = np.arange(E + 1, E + 1 + len(pop))
+    nta, years = initial_wealth.asset_income_by_age(ages + 1)
+    nta = nta / np.average(nta, weights=pop)
+    fig, ax = plt.subplots(figsize=(7.2, 3.6))
+    ax.plot(ages, start, color=BLUE, lw=2, label="model start")
+    ax.plot(
+        ages,
+        nta,
+        color=GRAY,
+        lw=1.5,
+        ls="--",
+        label=f"NTA asset income, {years[0]}-{years[-1]} average",
+    )
+    for k, (lo, hi, level) in enumerate(initial_wealth.CFS_BANDS):
+        hi = ages.max() if hi is None else hi
+        ax.plot(
+            [lo, hi],
+            [level, level],
+            color=ORANGE,
+            lw=3,
+            label="Consumer Finance Survey 2021" if k == 0 else None,
+        )
+    ax.axhline(1, color=GRAY, lw=0.6)
+    ax.set_xlabel("Age")
+    ax.set_ylabel("Wealth per person / adult mean")
+    ax.legend(frameon=False, fontsize=7.5, loc="upper left")
+    tidy(ax)
+    save(fig, "wealth_by_age.png")
+
+
 if __name__ == "__main__":
     p = packaged_specs()
     demographics(p)
     earnings(p)
+    wealth_by_age()
     if len(sys.argv) > 1:
         payments_abroad(sys.argv[1])
         fit_2025(sys.argv[1])
         macro_paths(sys.argv[1])
+        hours_by_age(sys.argv[1])
     print(f"figures written to {PLOT_PATH}")

@@ -23,9 +23,9 @@ def packaged():
 
 
 def test_asset_income_averages_the_nta_profiles():
-    """The gradient within the CFS age bands is NTA private asset income per
-    person, the average of 2005, 2010 and 2015, rising through working life
-    and held at its last reported age."""
+    """NTA private asset income per person, the comparison line of the
+    wealth-by-age figure, is the average of 2005, 2010 and 2015, rising
+    through working life and held at its last reported age."""
     income, years = initial_wealth.asset_income_by_age([20, 40, 60, 95, 100])
     assert years == [2005, 2010, 2015]
     assert income[0] < income[1] < income[2]
@@ -48,6 +48,14 @@ def test_start_matches_the_cfs_age_bands(packaged):
         assert np.average(pp[band], weights=pop[band]) == pytest.approx(
             level, rel=0.06
         )
+    # smooth: wealth per person rises with age to the old-age plateau, and
+    # 75+ holds on average what 65-74 holds
+    assert np.all(np.diff(pp[ages <= 70]) > 0)
+    old = (ages >= 65) & (ages < initial_wealth.OLD_AGE_SPLIT)
+    oldest = ages >= initial_wealth.OLD_AGE_SPLIT
+    assert np.average(pp[old], weights=pop[old]) == pytest.approx(
+        np.average(pp[oldest], weights=pop[oldest]), rel=1e-3
+    )
 
 
 def test_distribution_shape_and_sum():
@@ -65,9 +73,9 @@ def test_distribution_shape_and_sum():
 
 def test_packaged_distribution_is_a_valid_start(packaged):
     """The packaged matrix is the starting wealth by age and group: the
-    builder's shape (CFS 2021 bands with the NTA gradient, split within ages
-    by the seed's savings). It holds shares of initial wealth that sum to
-    one, and wealth per person rises through the working ages."""
+    builder's shape (the smoothest curve through the CFS 2021 bands, split
+    within ages by the seed's savings). It holds shares of initial wealth
+    that sum to one, and wealth per person rises through the working ages."""
     shipped = np.array(packaged["initial_hhwealth_dist"])
     omega0 = np.array(packaged["omega"])[0]
     S = omega0.shape[0]
