@@ -185,13 +185,36 @@ TRANSITION_TARGETS = {
 }
 
 
-def tpi_moments(tpi, t=0):
+def foreign_capital_return(r_p, p, t=None):
+    """
+    The return paid on foreign-owned capital: the world rate when the run
+    set ``foreign_capital_paid_world_rate``, otherwise the households'
+    return.
+
+    Args:
+        r_p (float): the households' return in the period scored
+        p (Specifications or None): the run's parameters
+            (``model_params.pkl``); None for the households' return
+        t (int or None): model period, None for the steady state
+
+    Returns:
+        r_f (float): the return paid on foreign-owned capital
+    """
+    if p is None or not getattr(p, "foreign_capital_paid_world_rate", False):
+        return r_p
+    world = np.asarray(p.world_int_rate)
+    return float(world[-1] if t is None else world[t])
+
+
+def tpi_moments(tpi, t=0, p=None):
     """
     Transition moments in period t, as shares of GDP at market prices.
 
     Args:
         tpi (dict): a solved ``TPI_vars.pkl``
         t (int): model period, 0 for the start year
+        p (Specifications or None): the run's parameters, for the return
+            paid on foreign-owned capital (``foreign_capital_return``)
 
     Returns:
         m (dict): moments keyed like ``TRANSITION_TARGETS``, plus untargeted
@@ -207,7 +230,11 @@ def tpi_moments(tpi, t=0):
     Y = at("Y") + at("cons_tax_revenue")
     year = "[2025]" if t == 0 else f"[t={t}]"
     nx = at("Y") - at("C") - at("I_total") - at("I_g") - at("G")
-    abroad = at("r_p") * (at("K_f") + at("D_f")) + at("debt_service_ext")
+    abroad = (
+        foreign_capital_return(at("r_p"), p, t) * at("K_f")
+        + at("r_p") * at("D_f")
+        + at("debt_service_ext")
+    )
     m = {
         "PIT/Y" + year: at("iit_revenue") / Y,
         "payroll/Y" + year: at("payroll_tax_revenue") / Y,

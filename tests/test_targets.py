@@ -96,6 +96,42 @@ def test_transition_targets_have_model_moments():
         assert name in moments, name
 
 
+def test_payments_abroad_use_the_return_paid_on_foreign_capital():
+    """Payments abroad count foreign-owned capital at the world rate when
+    the run set foreign_capital_paid_world_rate, and at the households'
+    return otherwise; government debt held abroad earns the households'
+    return either way."""
+    from types import SimpleNamespace
+
+    keys = SS_KEYS + [
+        "total_primary_government_outlays",
+        "r_p",
+        "debt_service_ext",
+        "D_ext",
+    ]
+    tpi = {k: np.ones(5) for k in keys}
+    tpi.update(
+        r_p=np.full(5, 0.12),
+        K_f=np.full(5, 2.0),
+        D_f=np.full(5, 0.5),
+        debt_service_ext=np.zeros(5),
+    )
+    Y = tpi["Y"][0] + tpi["cons_tax_revenue"][0]
+    on = SimpleNamespace(
+        foreign_capital_paid_world_rate=True,
+        world_int_rate=np.full(5, 0.045),
+    )
+    off = SimpleNamespace(
+        foreign_capital_paid_world_rate=False,
+        world_int_rate=np.full(5, 0.045),
+    )
+    paid_on = tpi_moments(tpi, 0, on)["paid abroad/Y[2025]"]
+    assert np.isclose(paid_on, (0.045 * 2.0 + 0.12 * 0.5) / Y)
+    for p in (off, None):
+        paid = tpi_moments(tpi, 0, p)["paid abroad/Y[2025]"]
+        assert np.isclose(paid, 0.12 * 2.5 / Y)
+
+
 def test_wealth_rundown_is_one_when_wealth_is_flat_within_cohorts():
     """With no growth and the same wealth at every age, a cohort keeps its
     wealth: the within-cohort ratio is one; with growth, the ratio adds the

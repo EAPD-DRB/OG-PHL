@@ -101,7 +101,7 @@ def main():
     client.close()
     if args.tpi:
         tpi = safe_read_pickle(os.path.join(out, "TPI", "TPI_vars.pkl"))
-        tm = tpi_moments(tpi)
+        tm = tpi_moments(tpi, 0, p)
         print(f"\n{'2025 moment':22s} {'model':>8s} {'data':>8s}")
         for k, (target, src) in TRANSITION_TARGETS.items():
             print(f"{k:22s} {tm[k]:8.4f} {target:8.4f}  {src}")
@@ -146,7 +146,7 @@ def main():
         json.dump(
             {
                 "model": model,
-                "transition": tpi_moments(tpi) if args.tpi else None,
+                "transition": tpi_moments(tpi, 0, p) if args.tpi else None,
                 "rc": rc,
                 "seconds": secs,
                 "overrides": overrides,

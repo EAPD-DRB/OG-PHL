@@ -19,6 +19,7 @@ from ogcore.utils import safe_read_pickle
 
 from ogphl import labor
 from ogphl.targets import (
+    foreign_capital_return,
     TARGETS,
     TRANSITION_TARGETS,
     WEALTH_RUNDOWN,
@@ -181,7 +182,7 @@ def main(out_dir):
         files("ogphl").joinpath("ogphl_default_parameters.json").read_text()
     )
     os.makedirs(OUT, exist_ok=True)
-    m25 = tpi_moments(tpi, 0)
+    m25 = tpi_moments(tpi, 0, p)
     mss = ss_moments(ss)
 
     # 1. the 2025 dashboard: what each tuned setting is set to
@@ -386,9 +387,9 @@ def main(out_dir):
         return float(np.squeeze(tpi[key])[0]) if key in tpi else 0.0
 
     Y0 = at("Y") + at("cons_tax_revenue")
-    world = float(np.ravel(np.asarray(p.world_int_rate, dtype=float))[0])
+    r_f = foreign_capital_return(at("r_p"), p, 0)
     rows = [
-        ("On foreign-owned private capital", pct(at("r_p") * at("K_f") / Y0)),
+        ("On foreign-owned private capital", pct(r_f * at("K_f") / Y0)),
         (
             "On peso government debt held abroad",
             pct(at("r_p") * at("D_f") / Y0),
@@ -398,20 +399,22 @@ def main(out_dir):
             pct(at("debt_service_ext") / Y0),
         ),
         ("**Total**", pct(m25["paid abroad/Y[2025]"])),
-        (
-            "Total if foreign capital earned the world rate "
-            f"({100 * world:.1f}%)",
-            pct(
-                (
-                    world * at("K_f")
-                    + at("r_p") * at("D_f")
-                    + at("debt_service_ext")
-                )
-                / Y0
-            ),
-        ),
-        ("Data: primary income paid abroad (WDI 2025)", "2.77"),
     ]
+    if r_f != at("r_p"):
+        rows.append(
+            (
+                "Total if foreign capital earned the owners' return "
+                f"({100 * at('r_p'):.1f}%)",
+                pct(
+                    (
+                        at("r_p") * (at("K_f") + at("D_f"))
+                        + at("debt_service_ext")
+                    )
+                    / Y0
+                ),
+            )
+        )
+    rows.append(("Data: primary income paid abroad (WDI 2025)", "2.77"))
     write(
         "payments_abroad.md",
         table(["Payments abroad, 2025", "% of GDP"], rows),
