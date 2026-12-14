@@ -83,23 +83,21 @@ PUBLIC_CAPITAL_OUTPUT_SHARE = 0.12
 # perceived infrastructure quality. About the midpoint (28.5%): 0.28.
 INFRA_LEAKAGE = 0.28
 
-# World interest rate: the expected real return, after Philippine business
-# tax, on the foreign investor's whole claim (equity and debt), at which
-# foreign capital is supplied. Evidence: realised direct-investment income
-# on the inward stock (BSP via the IMF), with inflation taken off the debt
-# part only, 3.9-4.1% real in 2023-25; unlevered cost of capital (Damodaran
-# country premium 2.46%, equity 8.6-9.1% real; dollar debt about 3%) 5.8-6.6%;
-# range 3.5-6%. In OG-Core it only sets capital demand at the world rate,
-# computed from a capital-labour production function without public capital
-# (OG-Core issue #801), so the domestic return at which foreign capital would
-# be zero is lower, 2.6-3.7%; it never sets what foreigners are paid.
-WORLD_RATE = 0.045
-# Foreign-owned capital is paid the world rate, the return at which it is
-# supplied in OG-Core's open-economy block, rather than the households'
-# pooled return (11.6% in 2025, which includes the rent on public capital):
-# realised income on inward direct investment was about 3.2% real in 2024
-# and 3.9-4.1% across all foreign claims, so the world rate matches what
-# foreign owners earn. The difference stays with domestic owners.
+# World interest rate: the real return foreign owners earn on the capital
+# they own here, the rate OG-Core pays them (foreign_capital_paid_world_rate)
+# and at which foreign capital is supplied. Realised income on exactly the
+# claims behind the foreign-owned share (capital.py: direct investment
+# equity and intercompany debt, portfolio equity, non-bank private loans and
+# bonds), IMF BOP and IIP, with US inflation taken off the interest part:
+# 3.07, 3.41 and 3.67% real in 2023, 2024 and 2025, about 3.4% (non-bank
+# interest estimated as the stock times the BOP average rate on other debt;
+# the World Bank IDS rate gives about 0.2 points more). Direct investment
+# alone earned 3.9-4.2%. The ex-ante cost of capital (about 6% real, with a
+# risk premium these claims have not earned) is the upper bound; range
+# 3.2-3.8%.
+WORLD_RATE = 0.035
+# Foreign-owned capital is paid the world rate rather than the households'
+# pooled return, which includes the rent on public capital.
 FOREIGN_CAPITAL_PAID_WORLD_RATE = True
 
 # Real rate on government debt contracted abroad, OG-Core's r_D_ext: the

@@ -253,13 +253,13 @@ def test_alpha_i_is_the_mtff_infrastructure_program(packaged):
 
 def test_patience_and_bequest_weight_are_set_together(packaged):
     """beta_annual and chi_b are tuned (not sourced), together, because each
-    moves both targets: patience so investment averages the national
-    accounts' 23.6% of GDP (World Bank, 2024) over 2025-29, the bequest
+    moves both targets: patience so private investment averages the national
+    accounts' 17.7% of GDP (PSA, 2022-25) over 2025-29, the bequest
     weight so the old keep about the wealth they held at 65-74, the
     within-cohort ratio of wealth at 75+ to 65-74 of about 0.98 in the NTA
     asset-income profiles (0.74-1.22 across years, realised cohort growth).
-    A weight of 3 to 15 fits that band. The starting wealth by age is burned
-    in toward the households' first-year choices (ogphl/initial_wealth.py).
+    A weight of 3 to 15 fits that band. The starting wealth by age is the
+    CFS 2021 shape (ogphl/initial_wealth.py).
     The long-run firm return (about 6.1%) stays above the 4.5% world rate.
     The earlier pair (0.83, 80) had the bequest motive standing in for
     patience: the old kept accumulating to the end of life. Uniform across

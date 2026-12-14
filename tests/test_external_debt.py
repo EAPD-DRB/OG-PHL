@@ -137,9 +137,8 @@ def test_r_gov_is_a_data_path_net_of_the_premium(packaged):
 
 def test_foreign_capital_is_paid_the_world_rate(packaged):
     """Foreign-owned capital earns the world rate (OG-Core's
-    foreign_capital_paid_world_rate), the return at which it is supplied
-    and close to what foreign direct investors earn (about 3-4% real), not
-    the households' pooled return; the difference stays with domestic
-    owners."""
+    foreign_capital_paid_world_rate), the realised real return on the
+    foreign-owned claims (about 3.4% in 2023-25), not the households'
+    pooled return; the difference stays with domestic owners."""
     assert packaged["foreign_capital_paid_world_rate"] is True
-    assert packaged["world_int_rate_annual"] == [0.045]
+    assert packaged["world_int_rate_annual"] == [0.035]

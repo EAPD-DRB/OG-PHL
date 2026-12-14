@@ -18,10 +18,9 @@ nearby parameters instead; use it while moving parameters far from the
 seed's. --tpi also solves the baseline transition path and prints the
 2025 moments the taxes, transfers, spending path, pension phase-in,
 foreign-capital share and patience are tuned to (ogphl/targets.py,
-TRANSITION_TARGETS; patience to the 2025-29 average investment), and
-writes the next damped burn-in step of the initial wealth distribution
-to burn_in.json (ogphl/initial_wealth.py), for the next round's
-overrides.
+TRANSITION_TARGETS; patience to the 2025-29 average private investment),
+and how far the households' first-year wealth is from the data start
+(ogphl/initial_wealth.py).
 """
 
 import argparse
@@ -107,22 +106,13 @@ def main():
             print(f"{k:22s} {tm[k]:8.4f} {target:8.4f}  {src}")
         for k in sorted(set(tm) - set(TRANSITION_TARGETS)):
             print(f"{k:22s} {tm[k]:8.4f}")
-        # next burn-in step of the initial wealth distribution
-        # (ogphl/initial_wealth.py); a round folds it into its overrides
+        # how far the first-year choices are from the data start
+        # (ogphl/initial_wealth.py)
         omega0 = np.asarray(p.omega)[0]
         print(
             "initial wealth shape gap (period-0 choice vs start) "
             f"{initial_wealth.shape_gap(tpi, omega0):.3f}"
         )
-        with open(os.path.join(out, "burn_in.json"), "w") as f:
-            json.dump(
-                {
-                    "initial_hhwealth_dist": initial_wealth.burn_in_dist(
-                        tpi, omega0, E=int(p.E)
-                    ).tolist()
-                },
-                f,
-            )
 
     model = ss_moments(ss)
     model["wealth 75+/65-74"] = wealth_rundown(ss, p)

@@ -67,9 +67,9 @@ ROWS_2025 = {
         "BESF FY2027 (actual)",
         "alpha_G (path)",
     ),
-    "(I+I_g)/Y[2025-29]": (
-        "Investment, private + public, 2025-29 average",
-        "WDI 2024",
+    "I/Y[2025-29]": (
+        "Private investment, 2025-29 average",
+        "PSA, 2022-25",
         "beta",
     ),
     "K_f/K[2025]": (

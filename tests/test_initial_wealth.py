@@ -22,14 +22,32 @@ def packaged():
         return json.load(f)
 
 
-def test_asset_income_is_the_latest_nta_profile():
-    """The age shape is NTA private asset income per person, 2015, rising
-    through working life and held at its last reported age (80)."""
-    income, year = initial_wealth.asset_income_by_age([20, 40, 60, 80, 95])
-    assert year == 2015
+def test_asset_income_averages_the_nta_profiles():
+    """The gradient within the CFS age bands is NTA private asset income per
+    person, the average of 2005, 2010 and 2015, rising through working life
+    and held at its last reported age."""
+    income, years = initial_wealth.asset_income_by_age([20, 40, 60, 95, 100])
+    assert years == [2005, 2010, 2015]
     assert income[0] < income[1] < income[2]
     assert income[4] == income[3]
     assert np.all(income >= 0)
+
+
+def test_start_matches_the_cfs_age_bands(packaged):
+    """Wealth per person in the packaged start, relative to the adult mean,
+    is the CFS 2021 level in each band (0.75 at 25-44, 1.4 at 45-64, 1.7 at
+    65+), up to the small rescaling that keeps the adult mean at one."""
+    dist = np.array(packaged["initial_hhwealth_dist"])
+    omega0 = np.array(packaged["omega"])[0]
+    pop = omega0.sum(axis=1)
+    pp = dist.sum(axis=1) / pop
+    pp = pp / np.average(pp, weights=pop)
+    ages = np.arange(21, 21 + len(pop))
+    for lo, hi, level in initial_wealth.CFS_BANDS[1:]:
+        band = (ages >= lo) & (ages <= (hi or ages.max()))
+        assert np.average(pp[band], weights=pop[band]) == pytest.approx(
+            level, rel=0.06
+        )
 
 
 def test_distribution_shape_and_sum():
@@ -47,11 +65,9 @@ def test_distribution_shape_and_sum():
 
 def test_packaged_distribution_is_a_valid_start(packaged):
     """The packaged matrix is the starting wealth by age and group: the
-    builder's shape (NTA asset income by age, split within ages by the
-    seed's savings), then damped burn-in steps toward what households
-    choose in the first period (examples/tune_ss.py --tpi, burn_in.json).
-    It holds shares of initial wealth that sum to one, and wealth per
-    person rises through the working ages."""
+    builder's shape (CFS 2021 bands with the NTA gradient, split within ages
+    by the seed's savings). It holds shares of initial wealth that sum to
+    one, and wealth per person rises through the working ages."""
     shipped = np.array(packaged["initial_hhwealth_dist"])
     omega0 = np.array(packaged["omega"])[0]
     S = omega0.shape[0]
@@ -60,28 +76,3 @@ def test_packaged_distribution_is_a_valid_start(packaged):
     assert np.all(shipped >= 0)
     per_person = shipped.sum(axis=1) / omega0.sum(axis=1)
     assert per_person[30] > per_person[10] > per_person[2]
-
-
-def test_burn_in_moves_toward_the_period0_choice_and_joins_the_oldest():
-    """One burn-in step moves life-cycle ages BURN_IN_STEP of the way to the
-    period-0 choice; the oldest ages keep their shape but continue from the
-    last life-cycle age, so wealth per person has no step at the cutoff
-    (ported from OG-ETH)."""
-    S, J, E = 80, 3, 20
-    rng = np.random.default_rng(0)
-    omega0 = rng.uniform(0.5, 1.5, (S, J))
-    omega0 /= omega0.sum()
-    start = rng.uniform(0.5, 1.5, (S, J))
-    start[59:] *= 3.0  # a step at age 80
-    chosen = rng.uniform(0.5, 1.5, (S, J))
-    tpi = {"b_sp1_preTP": start, "b_sp1": chosen[np.newaxis]}
-    dist = initial_wealth.burn_in_dist(tpi, omega0, E=E)
-    assert np.isclose(dist.sum(), 1.0)
-    pp = dist / omega0
-    last = initial_wealth.BURN_IN_MAX_AGE - E - 2  # age 79
-    assert np.allclose(pp[last + 1], pp[last])
-    old = start[last + 1 :] / start[last + 1]
-    assert np.allclose(pp[last + 1 :] / pp[last + 1], old)
-    # a start that already equals the choice is a fixed point
-    tpi_fixed = {"b_sp1_preTP": chosen, "b_sp1": chosen[np.newaxis]}
-    assert initial_wealth.shape_gap(tpi_fixed, omega0) == pytest.approx(0.0)

@@ -6,8 +6,9 @@ compute the matching model moments from a solved ``SS_vars.pkl`` and
 Two tables. ``TRANSITION_TARGETS`` are scored in 2025, the first transition
 year, because the data describe the Philippines today, whose population is
 far younger than the steady state's: every tax, transfers, the primary
-balance, pensions paid today, investment (the 2025-29 average, which sets
-patience), the foreign-owned share of capital and the initial wealth.
+balance, pensions paid today, private investment (the 2025-29 average,
+which sets patience), the foreign-owned share of capital and the initial
+wealth.
 ``TARGETS`` are the long-run settings scored in the steady state: the mature
 pension system, the debt anchor, public investment, remittances and the
 government's interest rate. Every target carries its source. Revenue shares
@@ -94,6 +95,15 @@ TARGETS = {
 # foreign-capital fill share and patience are tuned to these rather than to
 # steady-state ratios: the data describe the Philippines today, and its
 # population is far younger than the steady state's.
+# Private investment, % of GDP at current prices, 2022-2025: gross fixed
+# capital formation (PSA OpenStat 0042B5BEXA4: 23.3, 23.6, 23.6, 22.7) less
+# general-government construction (0572B5BCNA4, its share of construction
+# times construction's share of GDP: 5.73, 5.90, 6.14, 4.84)
+PRIVATE_INVESTMENT_2022_25 = (0.1757, 0.1770, 0.1746, 0.1786)
+PRIVATE_INVESTMENT = round(
+    sum(PRIVATE_INVESTMENT_2022_25) / len(PRIVATE_INVESTMENT_2022_25), 4
+)
+
 TRANSITION_TARGETS = {
     # Revenue by instrument, rates fixed at these: in the long run the
     # collections move with the tax bases as the population ages
@@ -149,10 +159,14 @@ TRANSITION_TARGETS = {
         "old-age pensions paid in 2024 (ogphl/pensions.py); the phase-in "
         "start of the benefit scale",
     ),
-    "(I+I_g)/Y[2025-29]": (
-        0.236,
-        "gross fixed capital formation, World Bank WDI 2024, as the 2025-29 "
-        "average; beta, set together with chi_b (WEALTH_RUNDOWN)",
+    "I/Y[2025-29]": (
+        PRIVATE_INVESTMENT,
+        "private investment: gross fixed capital formation less general-"
+        "government construction, PSA national accounts, 2022-25 average "
+        "(17.6, 17.7, 17.5, 17.9; it may hold up to 0.5 points of government "
+        "equipment), as the model's 2025-29 average; public investment "
+        "follows the fiscal programme; beta, set together with chi_b "
+        "(WEALTH_RUNDOWN)",
     ),
     "bequest tax/Y[2025]": (
         0.00043,
@@ -248,6 +262,7 @@ def tpi_moments(tpi, t=0, p=None):
         "paid abroad/Y" + year: abroad / Y,
         "current account/Y" + year: (nx + at("RM") - abroad) / Y,
         "(I+I_g)/Y" + year: (at("I_total") + at("I_g")) / Y,
+        "I/Y" + year: at("I_total") / Y,
         "K_f/K" + year: at("K_f") / at("K"),
         "K/Y" + year: at("K") / Y,
         "B/Y" + year: at("B") / Y,
@@ -277,9 +292,9 @@ def tpi_moments(tpi, t=0, p=None):
             def a(key):
                 return float(np.squeeze(tpi[key])[k]) if key in tpi else 0.0
 
-            return (a("I_total") + a("I_g")) / (a("Y") + a("cons_tax_revenue"))
+            return a("I_total") / (a("Y") + a("cons_tax_revenue"))
 
-        m["(I+I_g)/Y[2025-29]"] = float(np.mean([inv(k) for k in range(n)]))
+        m["I/Y[2025-29]"] = float(np.mean([inv(k) for k in range(n)]))
     return m
 
 
