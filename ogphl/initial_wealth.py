@@ -11,10 +11,11 @@ and the older ones consumed the windfall.
 The age shape is the BSP Consumer Finance Survey 2021, the one Philippine
 survey of household wealth: net worth per person, relative to the mean for
 adults 21 and over, is about 0.75 at ages 25-44, 1.4 at 45-64 and 1.7 at 65 and
-over, and about 0.13 at 21-24 (``CFS_BANDS``). Within each band, wealth
-follows the age gradient of the National Transfer Accounts' private asset
-income per person, averaged over 2005, 2010 and 2015
-(``asset_income_by_age``). Within each
+over, and about 0.13 at 21-24 (``CFS_BANDS``). Across ages, wealth follows the
+age gradient of the National Transfer Accounts' private asset income per
+person, averaged over 2005, 2010 and 2015 (``asset_income_by_age``), times a
+multiplier that varies smoothly with age and brings each band to its CFS
+level (``age_shape``). Within each
 age, wealth across lifetime-income groups keeps the model's own steady-state
 pattern (from the shipped warm-start seed): the CFS split by current income
 (0.75, 0.88 and 1.41 times the mean for the bottom 30, middle 40 and top 30
@@ -94,15 +95,19 @@ CFS_BANDS = (
 )
 
 
-def age_shape(omega_age, E):
+def age_shape(omega_age, E, iterations=200):
     """
-    Wealth per person by model age, relative to the adult mean: the CFS 2021
-    band levels with the NTA age gradient within each band.
+    Wealth per person by model age, relative to the adult mean: the NTA age
+    gradient times a multiplier that varies smoothly with age (linear
+    between the band midpoints, flat beyond them), set so that each CFS 2021
+    band averages its level. Scaling each band on its own would leave steps
+    at the band edges, where the NTA gradient is steep.
 
     Args:
         omega_age (Numpy array): population by model age in the first
             period, size S
         E (int): age at which households become economically active
+        iterations (int): fixed-point steps for the multiplier
 
     Returns:
         shape (Numpy array): wealth per person by model age, size S, with
@@ -112,14 +117,24 @@ def age_shape(omega_age, E):
     ages = np.arange(E + 1, E + S + 1)
     # row s holds the savings carried into the first period: age s + 1
     nta, _ = asset_income_by_age(ages + 1)
-    shape = nta.copy()
+    bands, levels = [], []
     for lo, hi, level in CFS_BANDS:
-        band = (ages >= lo) & (ages <= (hi if hi is not None else ages.max()))
-        mean = np.average(nta[band], weights=omega_age[band])
-        if mean > 0:
-            shape[band] = nta[band] * level / mean
-        else:
-            shape[band] = level
+        bands.append(
+            (ages >= lo) & (ages <= (hi if hi is not None else ages.max()))
+        )
+        levels.append(level)
+    mids = np.array([np.average(ages[b], weights=omega_age[b]) for b in bands])
+    knots = np.ones(len(bands))
+    floor = 0.05 * np.average(nta, weights=omega_age)
+    base = np.maximum(nta, floor)
+    for _ in range(iterations):
+        shape = base * np.interp(ages, mids, knots)
+        shape = shape / np.average(shape, weights=omega_age)
+        means = np.array(
+            [np.average(shape[b], weights=omega_age[b]) for b in bands]
+        )
+        knots = knots * (np.array(levels) / means)
+    shape = base * np.interp(ages, mids, knots)
     return shape / np.average(shape, weights=omega_age)
 
 
