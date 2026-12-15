@@ -240,16 +240,17 @@ SINGLE_YEAR0 = {"Y": 0.315425, "K": 0.667016, "L": 0.265363, "K_g": 0.112909}
 # 1.6 times the rescale, as the wage moves with them; OG-ETH); divided by
 # their value-added-weighted geometric mean, so the economy's productivity
 # level is unchanged. Stale after any change here or in the single model.
-# Round 1 (run of 775e12c, first-year p_m 0.977 to 1.041).
+# Round 1 (run of 775e12c, first-year p_m 0.977 to 1.041); round 2 (run of
+# 7e22008, 0.969 to 1.015).
 BASE_YEAR_Z_SCALE = [
-    0.985376,
-    1.023253,
-    1.020967,
-    1.02514,
-    0.989227,
-    0.997123,
-    0.99614,
-    0.9997,
+    0.987174,
+    1.018796,
+    1.018353,
+    1.005057,
+    0.998172,
+    1.006253,
+    0.989609,
+    0.997907,
 ]
 # Dials tuned in the multi-industry model to the single model's 2025 targets
 # (ogphl/targets.py): the business tax adjustment and the consumption tax
@@ -259,10 +260,10 @@ BASE_YEAR_Z_SCALE = [
 # demand at a wage from the last industry's production function (capital
 # and labour only), not the single model's, so the same zeta_K gives a
 # different foreign-owned share (13.1% of private capital in 2025 at the
-# single model's 0.117, against 21.3% measured). Set to the measured share
-# from the first-year excess demand, K_f = zeta_K (K_open - K_d), with
-# K_open 1.143 and K_d 0.501 (run of 775e12c).
-MULTI_DIALS = {"cit_scale": 1.0, "tau_c_scale": 1.0, "zeta_K": 0.211}
+# single model's 0.117, against 21.3% measured). Fitted to the measured
+# share: 0.211 gave 19.7% (run of 7e22008); interpolated between the two
+# runs, 0.234.
+MULTI_DIALS = {"cit_scale": 1.0, "tau_c_scale": 1.0, "zeta_K": 0.234}
 # The lowest private capital share an industry may take (capital share less
 # gamma_g).
 GAMMA_FLOOR = 0.03
