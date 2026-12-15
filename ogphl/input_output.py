@@ -576,12 +576,16 @@ def io_rows(s, a, c, h, f):
 
 def budget_and_taxes(s, a, c, h):
     """Budget shares at purchasers' prices (home consumption included) and
-    the product-tax rate on each good's household purchases."""
+    the product-tax rate on each good's household purchases: the table's
+    rate on each commodity's sales (taxes over sales before tax), except
+    electricity, whose VAT the rebalancing books on households' purchases
+    only (ELECTRICITY_VAT; producers credit it)."""
     mk = s.loc[c, h].sum(axis=1)
     home = _home_by_commodity(s, a, c, h)
     T = s[c].sum()
     tax = s.loc[["mtax", "stax"], c].sum()
     rate = tax / (T - tax)
+    rate["celec"] = ELECTRICITY_VAT
     hh_tax = mk * rate / (1 + rate)
     w = good_weights()
     spend, taxes = {}, {}

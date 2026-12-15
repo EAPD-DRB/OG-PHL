@@ -94,6 +94,19 @@ def test_electricity_cells(table):
     )
     assert business == pytest.approx(expected, rel=1e-9)
     assert s.loc["celec", "row"] == 0
+    # the VAT booked on households' electricity is the 12% rate on it
+    vat = s.loc["stax", "celec"]
+    assert vat == pytest.approx(
+        s.loc["celec", h].sum() * io.ELECTRICITY_VAT / (1 + io.ELECTRICITY_VAT)
+    )
+
+
+def test_electricity_tax_rate(table):
+    """Households pay the electricity VAT; the tax-by-good step gives
+    electricity the 12% rate, not the VAT spread over every buyer."""
+    s, a, c, h, _ = table
+    _, tau_rel, _ = io.budget_and_taxes(s, a, c, h)
+    assert tau_rel["Electricity"] == pytest.approx(io.ELECTRICITY_VAT)
 
 
 def test_capital_shares_aggregate_to_the_single_model(built, table):
