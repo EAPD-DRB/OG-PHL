@@ -242,16 +242,17 @@ SINGLE_YEAR0 = {"Y": 0.315425, "K": 0.667016, "L": 0.265363, "K_g": 0.112909}
 # their value-added-weighted geometric mean, so the economy's productivity
 # level is unchanged. Stale after any change here or in the single model.
 # Round 1 (run of 775e12c, first-year p_m 0.977 to 1.041); round 2 (run of
-# 7e22008, 0.969 to 1.015); round 3 (run of 44d64f8, 0.981 to 1.008).
+# 7e22008, 0.969 to 1.015); round 3 (run of 44d64f8, 0.981 to 1.008);
+# round 4, with import shares by good (run of 70a5f50, 0.989 to 1.021).
 BASE_YEAR_Z_SCALE = [
-    0.988702,
-    1.01535,
-    1.015732,
-    0.993112,
-    1.002953,
-    1.010757,
-    0.986338,
-    0.997273,
+    1.00185,
+    1.008994,
+    1.008579,
+    0.996202,
+    1.00572,
+    1.015786,
+    0.991998,
+    0.996294,
 ]
 # Dials tuned in the multi-industry model to the single model's 2025 targets
 # (ogphl/targets.py): the business tax adjustment and the consumption tax
@@ -262,9 +263,10 @@ BASE_YEAR_Z_SCALE = [
 # and labour only), not the single model's, so the same zeta_K gives a
 # different foreign-owned share (13.1% of private capital in 2025 at the
 # single model's 0.117, against 21.3% measured). Fitted to the measured
-# share: 0.211 gave 19.7% (run of 7e22008); interpolated between the two
-# runs, 0.234.
-MULTI_DIALS = {"cit_scale": 1.0, "tau_c_scale": 1.0, "zeta_K": 0.234}
+# share: 0.211 gave 19.7% (run of 7e22008) and 0.234 gave 21.3% (e7d459c);
+# with import shares by good 0.234 gave 20.9% (70a5f50), so 0.240 at the
+# slope of the first two.
+MULTI_DIALS = {"cit_scale": 1.0, "tau_c_scale": 1.0, "zeta_K": 0.240}
 # The lowest private capital share an industry may take (capital share less
 # gamma_g).
 GAMMA_FLOOR = 0.03
