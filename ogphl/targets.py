@@ -228,7 +228,10 @@ def tpi_moments(tpi, t=0, p=None):
         tpi (dict): a solved ``TPI_vars.pkl``
         t (int): model period, 0 for the start year
         p (Specifications or None): the run's parameters, for the return
-            paid on foreign-owned capital (``foreign_capital_return``)
+            paid on foreign-owned capital (``foreign_capital_return``) and,
+            with several industries, to value consumption, government
+            consumption and infrastructure at their prices and take net
+            exports from the trade flows
 
     Returns:
         m (dict): moments keyed like ``TRANSITION_TARGETS``, plus untargeted
@@ -241,9 +244,25 @@ def tpi_moments(tpi, t=0, p=None):
             return 0.0
         return float(np.squeeze(tpi[key])[t])
 
+    def priced(key, price):
+        x = np.asarray(tpi[key], dtype=float)
+        if price in tpi:
+            x = x * np.asarray(tpi[price], dtype=float)
+        x = x.reshape(x.shape[0], -1).sum(axis=1) if x.ndim > 1 else x
+        return float(x[t])
+
     Y = at("Y") + at("cons_tax_revenue")
     year = "[2025]" if t == 0 else f"[t={t}]"
-    nx = at("Y") - at("C") - at("I_total") - at("I_g") - at("G")
+    multi = p is not None and getattr(p, "M", 1) > 1
+    # with several industries the goods are valued at their prices (with
+    # one, every price is one and C is the consumption of the one good)
+    C = priced("C_i", "p_i") if multi else at("C")
+    G = priced("G", "p_g") if multi else at("G")
+    I_g = priced("I_g", "p_Ig") if multi else at("I_g")
+    if multi and getattr(p, "trade_by_industry", False):
+        nx = at("X") - at("imports")
+    else:
+        nx = at("Y") - C - at("I_total") - I_g - G
     abroad = (
         foreign_capital_return(at("r_p"), p, t) * at("K_f")
         + at("r_p") * at("D_f")
@@ -256,17 +275,17 @@ def tpi_moments(tpi, t=0, p=None):
         "cons tax/Y" + year: at("cons_tax_revenue") / Y,
         "wealth tax/Y" + year: at("wealth_tax_revenue") / Y,
         "TR/Y" + year: at("TR") / Y,
-        "G/Y" + year: at("G") / Y,
+        "G/Y" + year: G / Y,
         "NX/Y" + year: nx / Y,
         "RM/Y" + year: at("RM") / Y,
         "paid abroad/Y" + year: abroad / Y,
         "current account/Y" + year: (nx + at("RM") - abroad) / Y,
-        "(I+I_g)/Y" + year: (at("I_total") + at("I_g")) / Y,
+        "(I+I_g)/Y" + year: (at("I_total") + I_g) / Y,
         "I/Y" + year: at("I_total") / Y,
         "K_f/K" + year: at("K_f") / at("K"),
         "K/Y" + year: at("K") / Y,
         "B/Y" + year: at("B") / Y,
-        "C/Y purch." + year: (at("C") + at("cons_tax_revenue")) / Y,
+        "C/Y purch." + year: (C + at("cons_tax_revenue")) / Y,
         "pensions/Y" + year: at("agg_pension_outlays") / Y,
         "r_gov" + year: at("r_gov"),
         "bequest tax/Y" + year: at("bequest_tax_revenue") / Y,
