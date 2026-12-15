@@ -235,13 +235,34 @@ INDUSTRIAL_ELECTRICITY_USERS = [
 SINGLE_YEAR0 = {"Y": 0.315425, "K": 0.667016, "L": 0.265363, "K_g": 0.112909}
 # Rescales of each industry's Z that bring every industry's price to one in
 # the multi-industry baseline's first year (TPI_vars p_m at t = 0), found by
-# solving it; divided by their value-added-weighted geometric mean, so the
-# economy's productivity level is unchanged. Stale after any change here or
-# in the single model.
-BASE_YEAR_Z_SCALE = [1.0] * 8
+# solving it (examples/run_og_phl_multi_industry.py) and multiplying by the
+# first-year p_m to the power 0.625, round by round (prices respond about
+# 1.6 times the rescale, as the wage moves with them; OG-ETH); divided by
+# their value-added-weighted geometric mean, so the economy's productivity
+# level is unchanged. Stale after any change here or in the single model.
+# Round 1 (run of 775e12c, first-year p_m 0.977 to 1.041).
+BASE_YEAR_Z_SCALE = [
+    0.985376,
+    1.023253,
+    1.020967,
+    1.02514,
+    0.989227,
+    0.997123,
+    0.99614,
+    0.9997,
+]
 # Dials tuned in the multi-industry model to the single model's 2025 targets
-# (ogphl/targets.py), as scales on the single model's values.
-MULTI_DIALS = {"cit_scale": 1.0, "tau_c_scale": 1.0}
+# (ogphl/targets.py): the business tax adjustment and the consumption tax
+# level as scales on the single model's values, and zeta_K. zeta_K is the
+# share of the excess of capital demand at the world rate over domestic
+# capital that foreigners hold; with several industries OG-Core values that
+# demand at a wage from the last industry's production function (capital
+# and labour only), not the single model's, so the same zeta_K gives a
+# different foreign-owned share (13.1% of private capital in 2025 at the
+# single model's 0.117, against 21.3% measured). Set to the measured share
+# from the first-year excess demand, K_f = zeta_K (K_open - K_d), with
+# K_open 1.143 and K_d 0.501 (run of 775e12c).
+MULTI_DIALS = {"cit_scale": 1.0, "tau_c_scale": 1.0, "zeta_K": 0.211}
 # The lowest private capital share an industry may take (capital share less
 # gamma_g).
 GAMMA_FLOOR = 0.03
@@ -726,6 +747,7 @@ def build(write=True):
         "Z": [[round(float(x), 5) for x in Z.values]],
         "c_min": [0.0] * n_goods,
         "tau_c": [[round(x, 6) for x in row] for row in tau_c],
+        "zeta_K": [MULTI_DIALS["zeta_K"]],
         "adjustment_factor_for_cit_receipts": [
             float(x) * MULTI_DIALS["cit_scale"]
             for x in base["adjustment_factor_for_cit_receipts"]
