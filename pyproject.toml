@@ -81,6 +81,7 @@ include = ["ogphl*"]
 [tool.setuptools.package-data]
 ogphl = [
     "ogphl_default_parameters.json",
+    "ogphl_multi_industry_parameters.json",
     "data/*",
 ]
 
