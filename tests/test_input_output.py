@@ -217,3 +217,12 @@ def test_warm_start_guesses_fit_the_multi_industry_model(specs):
         SS.SS_initial_guesses = original
     assert len(warm) == len(cold)
     assert b.shape == (specs.S, specs.J) and n.shape == (specs.S, specs.J)
+
+
+def test_infrastructure_is_construction(built):
+    """Public infrastructure is the investment column's construction, so
+    construction supplies more of it than of private capital."""
+    rows = np.asarray(built["io_matrix"])[built["I"] :]
+    construction = list(io.INDUSTRIES).index("Construction")
+    assert rows[1, construction] > rows[2, construction] > 0.3
+    assert built["import_shares"][2] < built["import_shares"][3]

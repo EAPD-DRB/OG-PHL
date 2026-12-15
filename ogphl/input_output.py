@@ -33,6 +33,7 @@ import pandas as pd
 
 from ogphl import factor_shares as fs
 from ogphl.constants import CONS_DICT, PROD_DICT
+from ogphl.market_basis import PUBLIC_INVESTMENT
 from ogphl.targets import CONS_TAX_SHARE
 
 __all__ = [
@@ -241,16 +242,16 @@ SINGLE_YEAR0 = {"Y": 0.315425, "K": 0.667016, "L": 0.265363, "K_g": 0.112909}
 # their value-added-weighted geometric mean, so the economy's productivity
 # level is unchanged. Stale after any change here or in the single model.
 # Round 1 (run of 775e12c, first-year p_m 0.977 to 1.041); round 2 (run of
-# 7e22008, 0.969 to 1.015).
+# 7e22008, 0.969 to 1.015); round 3 (run of 44d64f8, 0.981 to 1.008).
 BASE_YEAR_Z_SCALE = [
-    0.987174,
-    1.018796,
-    1.018353,
-    1.005057,
-    0.998172,
-    1.006253,
-    0.989609,
-    0.997907,
+    0.988702,
+    1.01535,
+    1.015732,
+    0.993112,
+    1.002953,
+    1.010757,
+    0.986338,
+    0.997273,
 ]
 # Dials tuned in the multi-industry model to the single model's 2025 targets
 # (ogphl/targets.py): the business tax adjustment and the consumption tax
@@ -606,19 +607,23 @@ def capital_shares(s, gamma_g):
 
 
 def final_demand_and_trade(s, a, c, h, f):
-    """Rows for government consumption and investment, the import content of
-    final demand, and the composition of exports, from the SAM traced like
-    io_rows: each final-demand column is traced to domestic value added by
-    industry and to imports (direct, and in domestic intermediate inputs),
-    both at basic prices. The SAM has one fixed-investment column (s-i),
-    used for both public infrastructure and private capital.
+    """Rows for government consumption, public infrastructure and private
+    capital, the import content of final demand, and the composition of
+    exports, from the SAM traced like io_rows: each final-demand column is
+    traced to domestic value added by industry and to imports (direct, and
+    in domestic intermediate inputs), both at basic prices. The SAM has one
+    fixed-investment column (s-i); public investment is construction (PSA:
+    general-government construction, 4.8% of GDP in 2025, exceeds public
+    investment, 4.45%), so infrastructure is the column's construction and
+    private capital the column less public investment taken out of
+    construction.
 
     Returns:
         tuple: ``(rows, imports, export_shares)``: value added by industry
-        per unit of government consumption ("gov") and investment ("s-i");
-        imports over value added plus imports for households ("hh"),
-        government and investment; exports' value added by industry, summing
-        to one
+        per unit of government consumption ("gov"), infrastructure ("infra")
+        and private capital ("private"); imports over value added plus
+        imports for households ("hh"), government, infrastructure and
+        private capital; exports' value added by industry, summing to one
     """
     X, sig, P, Ub, to_basic, L = _trace(s, a, c)
     v = s.loc[f, a].sum().values / X
@@ -637,13 +642,23 @@ def final_demand_and_trade(s, a, c, h, f):
         s.loc[a, h].sum(axis=1).values.astype(float),
     )
     gov, m_gov = trace(s.loc[c, "gov"].values.astype(float))
-    si, m_si = trace(s.loc[c, "s-i"].values.astype(float))
+    inv = s.loc[c, "s-i"].values.astype(float)
+    cons = np.array([x == "ccons" for x in c], dtype=float)
+    gdp = s.loc[f, a].values.sum() + s.loc[["mtax", "stax"], c].values.sum()
+    public = PUBLIC_INVESTMENT[0] * gdp
+    infra, m_infra = trace(inv * cons)
+    private, m_private = trace(inv - public * cons)
     x, _ = trace(s.loc[c, "row"].values.astype(float))
-    rows = {"gov": gov / gov.sum(), "s-i": si / si.sum()}
+    rows = {
+        "gov": gov / gov.sum(),
+        "infra": infra / infra.sum(),
+        "private": private / private.sum(),
+    }
     imports = {
         "hh": m_hh / (hh.sum() + m_hh),
         "gov": m_gov / (gov.sum() + m_gov),
-        "s-i": m_si / (si.sum() + m_si),
+        "infra": m_infra / (infra.sum() + m_infra),
+        "private": m_private / (private.sum() + m_private),
     }
     return rows, imports, x / x.sum()
 
@@ -722,13 +737,13 @@ def build(write=True):
     al[-1] += 1 - al.sum()
     k_units = float(np.prod(al ** (-al)))
     # government consumption, infrastructure and private capital bought
-    # from the industries that supply them (one investment column, used for
-    # both), import content of final demand, and the export mix
+    # from the industries that supply them, import content of final demand,
+    # and the export mix
     rows, imp, x_shares = final_demand_and_trade(s, a, c, h, f)
     extra_rows = [
         _round_to_one(rows["gov"].values),
-        _round_to_one(rows["s-i"].values),
-        _round_to_one(rows["s-i"].values),
+        _round_to_one(rows["infra"].values),
+        _round_to_one(rows["private"].values),
     ]
     M, n_goods = len(INDUSTRIES), len(GOODS)
     overlay = {
@@ -738,7 +753,7 @@ def build(write=True):
         "io_matrix": [[float(x) / k_units for x in row] for row in io_r]
         + extra_rows,
         "import_shares": [
-            round(float(imp[k]), 6) for k in ("hh", "gov", "s-i", "s-i")
+            round(float(imp[k]), 6) for k in ("hh", "gov", "infra", "private")
         ],
         "export_shares": _round_to_one(x_shares.values),
         "fixed_exports": [[0.0] * M],
