@@ -3,10 +3,15 @@ Write the calibration chapters' tables from the packaged parameters and a
 solved baseline, so every model number in the docs comes from code.
 
     python docs/create_doc_tables.py examples/OG-PHL-Example/OUTPUT_BASELINE
+    python docs/create_doc_tables.py --multi \
+        examples/OG-PHL-MultiIndustry/OUTPUT_BASELINE
 
 Run it on the official baseline (the shipped example, run from an installed
 copy) after any change to the packaged parameters. It writes Markdown files
 into docs/book/content/calibration/tables/, which the chapters include.
+With --multi and the multi-industry baseline it writes only the
+multi-industry chapter's tables (multi_*.md), from that run, the overlay
+and the rebalanced table (ogphl/input_output.py).
 """
 
 import json
@@ -489,5 +494,161 @@ def main(out_dir):
     print(f"wrote {len(os.listdir(OUT))} tables to {OUT}")
 
 
+def multi_tables(out_dir):
+    """The multi-industry chapter's tables (multi_*.md)."""
+    from ogphl import input_output as io
+
+    tpi = safe_read_pickle(os.path.join(out_dir, "TPI", "TPI_vars.pkl"))
+    p = safe_read_pickle(os.path.join(out_dir, "model_params.pkl"))
+    ov = json.loads(
+        files("ogphl")
+        .joinpath("ogphl_multi_industry_parameters.json")
+        .read_text()
+    )
+    os.makedirs(OUT, exist_ok=True)
+    m25 = tpi_moments(tpi, 0, p)
+    s, a, c, h, f = io.table()
+    na = io.national_accounts()
+    goods, inds = list(io.GOODS), list(io.INDUSTRIES)
+
+    # 2025 targets and checks, as in the single-industry chapter
+    rows = []
+    for k, (name, src, dial) in ROWS_2025.items():
+        target = TRANSITION_TARGETS[k][0]
+        if k[:2] in ("K/", "B/"):
+            rows.append((name, f"{m25[k]:.3f}", f"{target:.3f}", src))
+        else:
+            d = 3 if abs(target) < 0.01 else 2
+            rows.append((name, pct(m25[k], d), pct(target, d), src))
+    write(
+        "multi_dashboard_2025.md",
+        table(["Moment (% of GDP)", "Model", "Data", "Source"], rows),
+    )
+    rows = [
+        (name, pct(m25[k]), pct(v) if v is not None else "", src)
+        for k, (name, v, src) in CHECKS_2025.items()
+    ]
+    write(
+        "multi_checks_2025.md",
+        table(["Not targeted (% of GDP)", "Model", "Data", "Source"], rows),
+    )
+
+    # value added by industry and first-year prices
+    va = io.by_industry(s.loc[f, a].sum())
+    va = va / va.sum()
+    p_m = np.asarray(tpi["p_m"])[0]
+    y_m = p_m * np.asarray(tpi["Y_m"])[0]
+    rows = [
+        (n, pct(v, 1), pct(y, 1), f"{pm:.3f}")
+        for n, v, y, pm in zip(inds, va.values, y_m / y_m.sum(), p_m)
+    ]
+    write(
+        "multi_industries.md",
+        table(
+            [
+                "Industry",
+                "Value added, table (%)",
+                "Model, 2025 (%)",
+                "Price, 2025",
+            ],
+            rows,
+        ),
+    )
+
+    # settings by industry
+    rows = [
+        (n, f"{g:.3f}", f"{z:.3f}", pct(x, 1))
+        for n, g, z, x in zip(
+            inds, ov["gamma"], ov["Z"][0], ov["export_shares"]
+        )
+    ]
+    write(
+        "multi_by_industry.md",
+        table(
+            [
+                "Industry",
+                "Private capital share",
+                "Productivity Z",
+                "Share of exports (%)",
+            ],
+            rows,
+        ),
+    )
+
+    # settings by good
+    imp = ov["import_shares"]
+    rows = [
+        (g, pct(al, 1), pct(t, 1), pct(sh, 0))
+        for g, al, t, sh in zip(goods, ov["alpha_c"], ov["tau_c"][0], imp)
+    ]
+    write(
+        "multi_by_good.md",
+        table(
+            [
+                "Good",
+                "Budget share (%)",
+                "Consumption tax (%)",
+                "Imported share (%)",
+            ],
+            rows,
+        ),
+    )
+
+    # what each good, government consumption, infrastructure and private
+    # capital buy from each industry (value added, rows sum to one)
+    al = np.asarray(ov["alpha_c"])
+    k_units = float(np.prod(al ** (-al)))
+    io_m = np.asarray(ov["io_matrix"])
+    names = goods + [
+        "Government consumption",
+        "Public infrastructure",
+        "Private capital",
+    ]
+    rows = []
+    for i, (n, row) in enumerate(zip(names, io_m)):
+        row = row * k_units if i < len(goods) else row
+        share = "" if i < len(goods) else pct(imp[i], 0)
+        rows.append([n] + [pct(x, 1) for x in row] + [share])
+    write(
+        "multi_io.md",
+        table(["Value added from (%)"] + inds + ["Imported (%)"], rows),
+    )
+
+    # electricity sales in the 2025 table
+    hh = float(s.loc["celec", h].sum())
+    ind_users = io.INDUSTRIAL_ELECTRICITY_USERS
+    other = [x for x in a if x not in ind_users]
+    services = float(s.loc["celec", other].sum() + s.loc["celec", "gov"])
+    rows = [
+        ("Households (VAT included)", f"{hh:,.0f}", pct(hh / na["PFCE"], 2)),
+        (
+            "Mining, manufacturing, construction, utilities",
+            f"{float(s.loc['celec', ind_users].sum()):,.0f}",
+            "",
+        ),
+        (
+            "Agriculture, services and government",
+            f"{services:,.0f}",
+            "",
+        ),
+        ("Exports", f"{float(s.loc['celec', 'row']):,.0f}", ""),
+    ]
+    write(
+        "multi_electricity.md",
+        table(
+            [
+                "Electricity bought by",
+                "₱ billion, 2025",
+                "Share of household consumption (%)",
+            ],
+            rows,
+        ),
+    )
+    print(f"wrote the multi-industry tables to {OUT}")
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "--multi":
+        multi_tables(sys.argv[2])
+    else:
+        main(sys.argv[1])

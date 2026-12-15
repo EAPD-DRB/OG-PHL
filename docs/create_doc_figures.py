@@ -2,6 +2,8 @@
 Make the figures of the OG-PHL documentation.
 
     python docs/create_doc_figures.py [examples/OG-PHL-Example/OUTPUT_BASELINE]
+    python docs/create_doc_figures.py --multi \
+        examples/OG-PHL-MultiIndustry/OUTPUT_BASELINE
 
 The demographic and earnings figures are drawn from the packaged parameters,
 the arrays the model actually uses (population, mortality and immigration by
@@ -10,7 +12,10 @@ Fertility is not stored in the packaged parameters, so its figure reads the
 UN rates OG-Core starts from (online, or from the EAPD-DRB Population-Data
 archive). With a solved baseline, the script also draws the macro
 chapter's payments-abroad figure, the 2025 fit and the baseline's macro
-paths. Tables are written by docs/create_doc_tables.py
+paths. With --multi and a solved multi-industry baseline
+(examples/run_og_phl_multi_industry.py), it draws only the multi-industry
+chapter's figures: the 2025 fit, industry sizes and GDP by expenditure, and
+the macro paths. Tables are written by docs/create_doc_tables.py
 and the fiscal-path figure by scripts/plot_fiscal_paths.py.
 """
 
@@ -269,7 +274,7 @@ def payments_abroad(out_dir):
     save(fig, "payments_abroad.png")
 
 
-def fit_2025(out_dir):
+def fit_2025(out_dir, fname="fit_2025.png"):
     """The 2025 targets: model as a percentage of the data."""
     from ogcore.utils import safe_read_pickle
 
@@ -320,10 +325,15 @@ def fit_2025(out_dir):
     tidy(ax)
     ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
-    save(fig, "fit_2025.png")
+    save(fig, fname)
 
 
-def macro_paths(out_dir, last_year=2075):
+def macro_paths(
+    out_dir,
+    last_year=2075,
+    name="macro_paths.png",
+    script="examples/run_og_phl.py",
+):
     """The baseline's main macro paths, 2025 to ``last_year``, with the
     2025 data where they exist."""
     from ogcore.utils import safe_read_pickle
@@ -420,14 +430,110 @@ def macro_paths(out_dir, last_year=2075):
     fig.text(
         0.01,
         0.005,
-        "Baseline, solved by examples/run_og_phl.py; open circles: 2025 data "
+        f"Baseline, solved by {script}; open circles: 2025 data "
         "(WDI, PSA, BSP IIP, capital and debt data). Paid abroad in the data "
         "is in current prices.",
         fontsize=7,
         color=DARK,
     )
     fig.tight_layout(rect=(0, 0.03, 1, 1))
-    fig.savefig(os.path.join(PLOT_PATH, "macro_paths.png"), dpi=200)
+    fig.savefig(os.path.join(PLOT_PATH, name), dpi=200)
+    plt.close(fig)
+
+
+def multi_structure(out_dir):
+    """Multi-industry baseline, 2025: value added by industry against the
+    2025 table, and GDP by expenditure against PSA's accounts."""
+    from ogcore.utils import safe_read_pickle
+
+    from ogphl import input_output as io
+    from ogphl.targets import tpi_moments
+
+    tpi = safe_read_pickle(os.path.join(out_dir, "TPI", "TPI_vars.pkl"))
+    p = safe_read_pickle(os.path.join(out_dir, "model_params.pkl"))
+    m = tpi_moments(tpi, 0, p)
+    s, a, _, _, f = io.table()
+    na = io.national_accounts()
+    va = io.by_industry(s.loc[f, a].sum())
+    p_m = np.asarray(tpi["p_m"])[0]
+    y_m = p_m * np.asarray(tpi["Y_m"])[0]
+    gdp = na["GDP"]
+    spend = [
+        (
+            "Household\nconsumption",
+            na["PFCE"] / gdp,
+            m["C/Y purch.[2025]"],
+        ),
+        ("Government\nconsumption", na["GFCE"] / gdp, m["G/Y[2025]"]),
+        (
+            "Investment\n(private + public)",
+            (na["GFCF"] + na["stocks"]) / gdp,
+            m["(I+I_g)/Y[2025]"],
+        ),
+        ("Net exports", na["NX"] / gdp, m["NX/Y[2025]"]),
+    ]
+    fig, axes = plt.subplots(
+        1, 2, figsize=(11, 4.6), gridspec_kw={"width_ratios": [1.3, 1]}
+    )
+    panels = [
+        (
+            axes[0],
+            list(io.INDUSTRIES),
+            100 * va.values / va.sum(),
+            100 * y_m / y_m.sum(),
+            "Value added by industry, % of total",
+            "2025 table",
+        ),
+        (
+            axes[1],
+            [r[0] for r in spend],
+            [100 * r[1] for r in spend],
+            [100 * r[2] for r in spend],
+            "GDP by expenditure, % of GDP",
+            "PSA 2025",
+        ),
+    ]
+    for ax, names, data, model, title, label in panels:
+        y = np.arange(len(names))[::-1]
+        h = 0.36
+        for off, vals, color, lab in (
+            (h / 2, data, BLUE, label),
+            (-h / 2, model, ORANGE, "model, 2025"),
+        ):
+            bars = ax.barh(y + off, vals, height=h, color=color, label=lab)
+            for b, v in zip(bars, vals):
+                ax.text(
+                    v + (0.5 if v >= 0 else -0.5),
+                    b.get_y() + b.get_height() / 2,
+                    f"{v:.1f}",
+                    va="center",
+                    ha="left" if v >= 0 else "right",
+                    fontsize=7,
+                    color=DARK,
+                )
+        ax.set_yticks(y)
+        ax.set_yticklabels(names, fontsize=8)
+        ax.axvline(0, color=GRAY, lw=0.8)
+        ax.set_title(title, fontsize=9, loc="left")
+        ax.tick_params(axis="x", labelsize=8)
+        ax.tick_params(axis="y", length=0)
+        ax.legend(frameon=False, fontsize=7, loc="lower right")
+        tidy(ax)
+        ax.spines["left"].set_visible(False)
+    axes[0].set_xlim(0, 39)
+    axes[1].set_xlim(-30, 92)
+    fig.text(
+        0.01,
+        0.005,
+        "Multi-industry baseline, solved by "
+        "examples/run_og_phl_multi_industry.py, goods valued at their "
+        "prices; table: IFPRI 2023 rebalanced to PSA's 2025 accounts. "
+        "Investment in the data includes changes in inventories.",
+        fontsize=7,
+        color=DARK,
+    )
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.savefig(os.path.join(PLOT_PATH, "multi_structure.png"), dpi=200)
     plt.close(fig)
 
 
@@ -526,6 +632,17 @@ def wealth_by_age():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[1] == "--multi":
+        multi = sys.argv[2]
+        fit_2025(multi, fname="multi_fit_2025.png")
+        multi_structure(multi)
+        macro_paths(
+            multi,
+            name="multi_macro_paths.png",
+            script="examples/run_og_phl_multi_industry.py",
+        )
+        print(f"multi-industry figures written to {PLOT_PATH}")
+        sys.exit()
     p = packaged_specs()
     demographics(p)
     earnings(p)

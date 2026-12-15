@@ -132,6 +132,8 @@ The calibration is the packaged parameter file, `ogphl/ogphl_default_parameters.
 p.update_specifications({"cit_rate": [[0.20]]})
 ```
 
+**Multi-industry model.** `uv run python examples/run_og_phl_multi_industry.py` runs the same reform with eight industries and six consumption goods (electricity on its own, for coupling with CLEWs), loading `ogphl/ogphl_multi_industry_parameters.json` on top of the packaged parameters; outputs go to `./examples/OG-PHL-MultiIndustry/`. `python -m ogphl.input_output` rebuilds that file from the IFPRI 2023 social accounting matrix and PSA's 2025 accounts. See the [multi-industry chapter](https://eapd-drb.github.io/OG-PHL/content/calibration/multi_industry.html).
+
 ### Updating the calibration
 
 The calibration is documented chapter by chapter at https://eapd-drb.github.io/OG-PHL, with every value's method and sources. To update it to new data, work in this order, reviewing the changes to the parameter file at each step; later steps are built on the earlier ones:

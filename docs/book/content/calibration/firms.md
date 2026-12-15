@@ -22,7 +22,7 @@ This production function has the following parameters:
 * $\gamma_{g,m}$ is the share of government (infrastructure) capital in industry $m$.
 * $Z_{m,t}$ is total factor productivity in industry $m$ at time $t$.
 
-`OG-PHL` ships a single-industry calibration ($M=1$), whose parameters are described below.
+`OG-PHL` ships a single-industry calibration ($M=1$), whose parameters are described below, and a multi-industry one ($M=8$, {ref}`Chap_MultiIndustry`).
 
 ### Elasticity of substitution
 
@@ -47,7 +47,7 @@ Shares of model output are the market-price shares times 1.0798, because the mod
 
 **What OG-Core does with the shares, and what it costs.** OG-Core pays labor $1 - \gamma - \gamma_g = 0.581$ of output, against the 0.486 measured, because it has no land and no profits: rents and profits are paid as wages, the better choice inside OG-Core than counting them as capital, which would raise the return to private capital owners ($r_K$, below) further. Two costs follow. The wage base is about 20% larger than measured, so marginal tax rates on labor are understated ({ref}`Chap_Tax`); and rents and profits are paid by earnings ability, so retirees get none of them. Separately, OG-Core passes public capital's product to the owners of private capital, as measured operating surplus does: the owners' return $r_K$ is the firm's return plus a public-capital rent, $(1-\tau_b)\gamma_g Y/K$, 5.0 points in 2025. The return to private capital is therefore 13.0% in 2025, against a realised real return to foreign investors of about 3.4% and a cost of capital of about 6% ({ref}`Chap_MacroCalib`). Blended with the lower rate on government debt it is 11.6% in 2025, which OG-Core would pay foreign owners too; OG-PHL pays them the 3.5% world rate instead, and domestic owners keep the difference, so their return is 13.4% ({ref}`Chap_MacroCalib`). The firm's own return on capital is 7.9% in 2025 and in the long run.
 
-The multi-industry calibration builds the same shares industry by industry from the 2018 social accounting matrix (labor including the self-employed, rents where they arise, profits in corporate industries; `ogphl/factor_shares.py`), aggregating to the single-industry $\gamma$.
+The multi-industry calibration builds the same shares industry by industry from the 2025 social accounting matrix (labor including the self-employed, rents where they arise, profits in corporate industries; `ogphl/factor_shares.py`), aggregating to the single-industry $\gamma$ ({ref}`Chap_MultiIndustry`).
 
 ### Capital stock and depreciation
 
