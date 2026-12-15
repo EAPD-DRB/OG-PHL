@@ -122,4 +122,4 @@ markers = [
 # PRs after #1305 above) plus the world-rate option from #1279.
 # uv-only; the PyPI requirement above stays ogcore>=0.24.4 until a release
 # includes these changes.
-ogcore = { git = "https://github.com/marcelolafleur/OG-Core.git", rev = "daf65be1f20c75e29bac0c03c63d21dd23a016fa" }
+ogcore = { git = "file:///Users/marcelolafleur/Projects/OG-Core-oda", rev = "aee251aafeaf891fa485fdb3c89d1fea2b835ae2" }

@@ -622,8 +622,9 @@ def final_demand_and_trade(s, a, c, h, f):
         tuple: ``(rows, imports, export_shares)``: value added by industry
         per unit of government consumption ("gov"), infrastructure ("infra")
         and private capital ("private"); imports over value added plus
-        imports for households ("hh"), government, infrastructure and
-        private capital; exports' value added by industry, summing to one
+        imports for each good ("goods"), households' purchases together
+        ("hh"), government, infrastructure and private capital; exports'
+        value added by industry, summing to one
     """
     X, sig, P, Ub, to_basic, L = _trace(s, a, c)
     v = s.loc[f, a].sum().values / X
@@ -637,10 +638,17 @@ def final_demand_and_trade(s, a, c, h, f):
         ).sum()
         return va, m
 
-    hh, m_hh = trace(
-        s.loc[c, h].sum(axis=1).values.astype(float),
-        s.loc[a, h].sum(axis=1).values.astype(float),
-    )
+    mk = s.loc[c, h].sum(axis=1).values.astype(float)
+    home = s.loc[a, h].sum(axis=1).values.astype(float)
+    hh, m_hh = trace(mk, home)
+    # each good's import content (OG-Core takes one share per good)
+    w = good_weights()
+    goods = {}
+    for g in GOODS:
+        wc = np.array([w[g].get(x, 0.0) for x in c])
+        wa = np.array([w[g].get("c" + x[1:], 0.0) for x in a])
+        va_g, m_g = trace(mk * wc, home * wa)
+        goods[g] = m_g / (va_g.sum() + m_g)
     gov, m_gov = trace(s.loc[c, "gov"].values.astype(float))
     inv = s.loc[c, "s-i"].values.astype(float)
     cons = np.array([x == "ccons" for x in c], dtype=float)
@@ -655,6 +663,7 @@ def final_demand_and_trade(s, a, c, h, f):
         "private": private / private.sum(),
     }
     imports = {
+        "goods": pd.Series(goods),
         "hh": m_hh / (hh.sum() + m_hh),
         "gov": m_gov / (gov.sum() + m_gov),
         "infra": m_infra / (infra.sum() + m_infra),
@@ -752,9 +761,10 @@ def build(write=True):
         "alpha_c": [float(x) for x in al],
         "io_matrix": [[float(x) / k_units for x in row] for row in io_r]
         + extra_rows,
-        "import_shares": [
-            round(float(imp[k]), 6) for k in ("hh", "gov", "infra", "private")
-        ],
+        # one import share for each good, then government consumption,
+        # infrastructure and private capital
+        "import_shares": [round(float(x), 6) for x in imp["goods"].values]
+        + [round(float(imp[k]), 6) for k in ("gov", "infra", "private")],
         "export_shares": _round_to_one(x_shares.values),
         "fixed_exports": [[0.0] * M],
         "gamma": [round(float(x), 5) for x in gamma.values],

@@ -225,4 +225,16 @@ def test_infrastructure_is_construction(built):
     rows = np.asarray(built["io_matrix"])[built["I"] :]
     construction = list(io.INDUSTRIES).index("Construction")
     assert rows[1, construction] > rows[2, construction] > 0.3
-    assert built["import_shares"][2] < built["import_shares"][3]
+    assert built["import_shares"][-2] < built["import_shares"][-1]
+
+
+def test_import_shares_by_good(built, table):
+    """One import share for each good, then the other three categories,
+    each good's from the table traced like the rest."""
+    s, a, c, h, f = table
+    _, imp, _ = io.final_demand_and_trade(s, a, c, h, f)
+    shares = np.asarray(built["import_shares"])
+    assert shares.shape == (built["I"] + 3,)
+    goods = imp["goods"]
+    assert goods["Fuels"] > 0.5 > goods["Food"]
+    np.testing.assert_allclose(shares[: built["I"]], goods.values, atol=1e-6)
