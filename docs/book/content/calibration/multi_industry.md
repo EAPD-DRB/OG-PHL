@@ -43,7 +43,7 @@ Goods: Food, Electricity, Fuels, Other non-durables, Durables and Services. Elec
 
 The 2023 table matches PSA's 2023 accounts for most industries, exports and imports, but it counts taxes on products twice: its factor incomes already equal PSA's GDP, which includes them, and it adds ₱1.9 trillion of product taxes on top, so its GDP is 7.6% too high, the excess in household consumption. Within services, finance is about 6 points of GDP smaller than in PSA's accounts, and real estate and business services about 3 points larger each.
 
-The builder brings the table to 2025 by cross-entropy (each industry keeps its input pattern as far as the totals allow; Robinson, Cattaneo and El-Said 2001), to:
+The builder adjusts the table to 2025 as little as it can, each industry keeping its pattern of costs and sales as far as the totals allow, so that it matches:
 
 - value added by industry from PSA's 2025 accounts, at PSA's detail (crops, livestock, the manufacturing divisions, electricity and steam apart from water and waste), scaled to GDP less taxes on products;
 - household consumption, government consumption, fixed investment, exports and imports from PSA's 2025 expenditure accounts, with the table's pattern of inventory changes at PSA's total;
@@ -62,7 +62,7 @@ Electricity's value added is then 0.68 of its sales, close to the 0.64 that fuel
 | Parameter | What it is | How it is set |
 |---|---|---|
 | `alpha_c` | share of each good in household spending | household purchases plus own production, from the 2025 table |
-| `io_matrix` | how much of each industry's value added goes into each good, government consumption, public infrastructure and private capital | traced through the table's domestic input-output inverse at basic prices: trade and transport margins go to that industry, taxes on products and imports (direct and in inputs) are taken out |
+| `io_matrix` | how much of each industry's value added goes into each good, government consumption, public infrastructure and private capital | followed back through the table to the industries whose value added it contains: the good's own industry, the industries that make its inputs, and trade and transport for its margins; taxes and imports are taken out |
 | `import_shares` | imported share of each good, of government consumption, infrastructure and private capital | the imports in each, direct and in domestic inputs, from the table |
 | `export_shares` | each industry's share of exports | exports traced to value added by industry |
 | `tau_c` | consumption tax by good | the table's tax rate on each good (taxes over sales before tax, which the table books at one rate for every buyer), except electricity, whose 12% VAT households pay; in points around the single model's rate, so the average is the single model's |
@@ -75,7 +75,7 @@ Electricity's value added is then 0.68 of its sales, close to the 0.64 that fuel
 
 **Why prices are one in 2025.** The table is in pesos, while OG-Core reads its rows as quantities; the two agree only when every industry's price is one. Productivity is first set at the single model's first-year capital, labor and public capital, then rescaled by each industry's first-year price in the multi-industry baseline, round by round, until prices are within 1% of one. Only productivity across industries moves; the economy's average is the single model's.
 
-**Goods units.** The `io_matrix` rows for the six goods sum to a constant (one over the composite price's units constant) so the single model's preference parameters (`chi_n`, `chi_b`) carry over unchanged.
+**Goods units.** The `io_matrix` rows for the six goods are scaled by a common factor so the single model's preference parameters (`chi_n`, `chi_b`) carry over unchanged.
 
 **Foreign-owned capital.** OG-Core sets foreign-owned capital at a share, `zeta_K`, of the gap between the capital firms would use at the world interest rate and what domestic savers own. With several industries it values that demand at the wage the last industry would pay at the world rate (with capital and labor only), not the single model's, so the single model's `zeta_K` (0.117) gives a foreign-owned share of 13% instead of the measured 21.3%. `zeta_K` is fitted to the measured share again: 0.240. Foreign investment is an inflow in every year, as in the data.
 
