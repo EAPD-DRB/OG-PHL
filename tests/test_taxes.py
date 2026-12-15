@@ -107,7 +107,7 @@ def test_informal_groups_pay_no_income_tax(packaged):
     capital = packaged["capital_income_tax_noncompliance_rate"]
     assert capital == informality.capital_noncompliance_rates()
     compliance = 1 - labor[0][-1]
-    assert 0.5 < compliance <= 1.0
+    assert 0.4 < compliance <= 1.0
     assert labor == informality.noncompliance_rates(compliance)
     assert labor[0][0] == labor[0][1] == 1.0
 

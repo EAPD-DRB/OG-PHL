@@ -241,14 +241,16 @@ R_GOV_PATH_YEARS = 60
 # (full arbitrage, shift refitted) as the sensitivity.
 R_GOV_SCALE = 0.0
 
-# Peso scale. OG-Core sets its factor so that the model's average income
-# per person (labour plus capital income, everyone aged 20 and over) equals
-# mean_income_data. The data counterpart is GDP per adult times the model's
-# own ratio of that income to GDP at market prices: GDP 2023 PHP 24,313,563
-# million (PSA) over 70.87 million people aged 20 and over (World Bank
-# population by age), and the ratio from the latest solved steady state.
-GDP_PER_ADULT_2023 = 24_313_563e6 / 70.87e6
-MODEL_INCOME_TO_GDP = 0.774138
+# Peso scale. OG-Core sets its factor so that the model's steady-state
+# average income per person (labour plus capital income, everyone aged 20
+# and over) equals mean_income_data. It is set so that the model's GDP per
+# adult in 2025, at market prices, equals the data's: GDP 2025 PHP
+# 28,009,935 million (PSA) over 73.671 million people aged 20 and over (UN
+# World Population Prospects 2024, as in OG-Core's population data), times
+# the model's ratio of its steady-state average income to its 2025 GDP at
+# market prices, from the latest solved baseline.
+GDP_PER_ADULT_2025 = 28_009_935e6 / 73.671e6
+MODEL_INCOME_TO_GDP_2025 = 0.763667
 
 # End-2024 national government domestic debt over 2024 GDP (BTr)
 DOMESTIC_DEBT_SHARE = capital.DOMESTIC_DEBT_SHARE_2024
@@ -342,7 +344,9 @@ def model_parameters(packaged=None):
         "rho_G": RHO_G,
         "gamma_g": [PUBLIC_CAPITAL_OUTPUT_SHARE],
         "infra_investment_leakage_rate": INFRA_LEAKAGE,
-        "mean_income_data": round(GDP_PER_ADULT_2023 * MODEL_INCOME_TO_GDP),
+        "mean_income_data": round(
+            GDP_PER_ADULT_2025 * MODEL_INCOME_TO_GDP_2025
+        ),
         "retirement_age": [pensions.RETIREMENT_AGE_PARAMETER],
         "mtry_params": informality.capital_mtry_params(),
         "capital_income_tax_noncompliance_rate": (
