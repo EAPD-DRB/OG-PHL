@@ -13,8 +13,8 @@
 | Foreign-owned share of private capital | 16.7 | 21.3 |
 | Household wealth / GDP | 1.93 | 1.87 |
 | Bequests / GDP | 6.14 |  |
-| Investment, private + public | 18.18 | 20.27 |
+| Investment, private + public | 17.70 | 20.23 |
 | Household consumption | 84.25 | 78.69 |
-| Net exports | -7.88 | -10.89 |
+| Net exports | -7.39 | -10.84 |
 | Firm return on capital, r | 7.86 | 7.94 |
 | Owners' return, r_p | 12.80 | 13.43 |

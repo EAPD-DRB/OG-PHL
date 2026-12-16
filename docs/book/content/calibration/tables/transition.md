@@ -1,7 +1,7 @@
 | % of GDP unless stated | 2025 | 2030 | 2035 | 2040 | 2050 | 2075 |
 |---|---|---|---|---|---|---|
 | Household consumption | 78.7 | 76.5 | 76.1 | 76.7 | 77.9 | 81.8 |
-| Investment, private + public | 20.3 | 23.3 | 22.4 | 21.5 | 20.7 | 19.0 |
+| Investment, private + public | 20.2 | 23.2 | 22.2 | 21.3 | 20.4 | 18.7 |
 | Government consumption | 11.9 | 9.5 | 10.7 | 10.7 | 9.8 | 6.9 |
 | Old-age pensions | 1.1 | 1.4 | 1.6 | 1.8 | 2.4 | 4.3 |
 | Primary balance | -2.5 | 0.3 | -1.1 | -1.1 | -0.7 | 0.0 |
