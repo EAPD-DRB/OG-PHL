@@ -9,7 +9,7 @@
 | Cash transfers (uniformed pensions included) | 1.98 | 1.98 | programmes, 2024 | alpha_T (path) |
 | Old-age pensions (SSS, GSIS) | 1.13 | 1.13 | SSS 2025 (audited), GSIS | pension scale |
 | Primary balance | -2.45 | -2.51 | BESF FY2027 (actual) | alpha_G (path) |
-| Private investment, 2025-29 average | 17.66 | 17.65 | PSA, 2022-25 | beta |
+| Private investment, 2025-29 average | 17.58 | 17.65 | PSA, 2022-25 | beta |
 | Foreign-owned share of private capital | 21.33 | 21.30 | BSP IIP, end-2024 | zeta_K |
 | Household wealth / GDP | 1.869 | 1.869 | capital and debt data | initial_wealth_ratio |
 | Private capital / GDP | 1.959 | 1.957 | PWT 11 less public capital | outcome |

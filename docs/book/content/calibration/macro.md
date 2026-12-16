@@ -75,7 +75,7 @@ Payments abroad in 2025, model and data, and what the model would pay without th
 
 The model pays 2.2% of GDP abroad in 2025 against 2.8% in the data. The data are in current prices, so their interest includes compensation for inflation, about 0.75% of GDP on the foreign-owned claims and on government debt; without it they are about 2.0%. On foreign-owned capital alone the model pays 1.46% of GDP and the data, in real terms, about 1.4%. Peso government debt held abroad is paid the domestic owners' return, 13.4% in 2025, so the model pays it 0.23% of GDP, more than it earns.
 
-Household consumption is 78.7% of GDP in 2025 against 76.4% in the data, net exports −10.9% against −13.7%, and the current account −4.9% against −3.5% (World Bank, 2025). Part of the gap is government consumption, which is net of non-tax revenue in the model (below), and the model has no foreign assets owned by Filipinos, so it receives no investment income from abroad.
+Household consumption is 78.7% of GDP in 2025 against 76.4% in the data, net exports −10.8% against −13.7%, and the current account −4.9% against −3.5% (World Bank, 2025). Part of the gap is government consumption, which is net of non-tax revenue in the model (below), and the model has no foreign assets owned by Filipinos, so it receives no investment income from abroad.
 
 ## Government Debt, Spending and Transfers
 
@@ -155,7 +155,7 @@ name: FigMacroPathsPHL
 The baseline's main macro paths, 2025–2075, with the 2025 data as open circles. Drawn by `docs/create_doc_figures.py` from the baseline.
 ```
 
-Investment rises from 20.3% of GDP in 2025 to 23.3% in 2030, as private investment rises with the young workforce, from 15.8% to 19.6% (public investment falls with the programme, from 4.5% to 3.8%), then falls slowly as the population ages; the foreign share of capital rises to about 23.5% and holds there into the 2040s, then falls; household wealth relative to GDP dips to 1.69 around 2040 and then rises to 1.93 in the steady state. The owners' return $r_p$ is well above the firm's return because it includes the public-capital rent and what domestic owners keep from foreign-owned capital above the world rate ({ref}`Chap_FirmCalib`).
+Investment rises from 20.2% of GDP in 2025 to 23.2% in 2030, as private investment rises with the young workforce, from 15.8% to 19.5% (public investment falls with the programme, from 4.5% to 3.8%), then falls slowly as the population ages; the foreign share of capital rises to about 23.5% and holds there into the 2040s, then falls; household wealth relative to GDP dips to 1.69 around 2040 and then rises to 1.93 in the steady state. The owners' return $r_p$ is well above the firm's return because it includes the public-capital rent and what domestic owners keep from foreign-owned capital above the world rate ({ref}`Chap_FirmCalib`).
 
 ### Fiscal paths against actuals and the programme
 
