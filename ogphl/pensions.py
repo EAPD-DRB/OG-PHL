@@ -120,7 +120,7 @@ CEILING_RATIO_2025 = (1.0, 1.0, 0.9878, 0.8064, 0.656, 0.2982, 0.0856)
 
 # Benefit scale: set so SSS and GSIS old-age outlays in 2025 match the data
 # (TRANSITION_TARGETS "pensions/Y[2025]")
-PENSION_SCALE = 0.45303
+PENSION_SCALE = 0.44952
 
 # SSS Pension Reform Program (SSC Resolution 340-s.2025; SSS Circular
 # 2026-002): retirement and disability pensions rise 10% on 1 September
