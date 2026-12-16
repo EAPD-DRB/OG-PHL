@@ -5,10 +5,10 @@ multi-industry calibration aggregates back to the single-industry one.
 
 Starting point: a social accounting matrix's factor payments by
 activity: labour (employees, three skill accounts), agricultural land and
-capital. Outside crops the SAM's labour accounts hold employee pay only, and
-the self-employed's mixed income sits in its capital account; in crops the
-labour accounts already include family labour (labour 49% of crop value
-added in IFPRI's 2018 table).
+capital. The SAM's labour accounts hold employee pay only (IFPRI takes them
+from PSA's compensation of employees; the 2023 table's labour is 98% of the
+national accounts' 2023 total), and the self-employed's mixed income,
+family farm work included, sits in its capital account.
 
 For every activity a (shares of the activity's value added):
 
@@ -17,7 +17,8 @@ For every activity a (shares of the activity's value added):
   (own-account workers and employers) to employees (ILOSTAT, LFS 2018,
   status in employment by ISIC section), capped at L + CAP * K so labour
   never takes more than the activity's capital income (CAP = 1: capital
-  income cannot go negative); crops get no adjustment. rho is solved so
+  income cannot go negative). In crops, labour, hired and family, is
+  CROP_LABOUR_SHARE of value added. rho is solved so
   the economy-wide labour share equals ``market_basis.LABOR_SHARE`` on the
   model's output basis.
 * rents: farm land (the SAM's land account, crops); resource rent in
@@ -45,6 +46,13 @@ from ogphl.targets import MODEL_PER_MARKET_GDP
 
 LABOR_ACCOUNTS = ["flab-n", "flab-p", "flab-s"]
 CAP = 1.0
+# Labour, hired and family, in crop value added: farm surveys that value
+# family labour at the local farm wage give about 38-64% for rice (IRRI
+# Central Luzon Loop Survey, Moya et al. 2015, Table 8.2; PhilRice-IRRI 2013,
+# Nueva Ecija); the midpoint, close to IFPRI's 2018 table (49%, its last
+# with family labour in crops) and GTAP 11's Philippine farm labour share
+# (55%). The 2023 table's 35% is hired labour only.
+CROP_LABOUR_SHARE = 0.50
 
 # SAM activity -> ISIC section, for the status-in-employment ratio m
 ACTIVITY_ISIC = {
@@ -225,6 +233,9 @@ def industry_shares(sam, m_by_section, prod_dict, rho=None):
 
     def labour(r):
         lab = df["L"] * (1 + r * m)
+        lab[crops] = np.maximum(
+            df.loc[crops, "L"], CROP_LABOUR_SHARE * df.loc[crops, "VA"]
+        )
         return np.minimum(lab, df["L"] + CAP * df["K"])
 
     target_labour = mb.LABOR_SHARE * k * total
