@@ -16,9 +16,10 @@ For every activity a (shares of the activity's value added):
   income, L * rho * m, where m is the industry's ratio of self-employed
   (own-account workers and employers) to employees (ILOSTAT, LFS 2018,
   status in employment by ISIC section), capped at L + CAP * K so labour
-  never takes more than CAP of an activity's capital income; crops get no
-  adjustment. rho is solved so the economy-wide labour share equals
-  ``market_basis.LABOR_SHARE`` on the model's output basis.
+  never takes more than the activity's capital income (CAP = 1: capital
+  income cannot go negative); crops get no adjustment. rho is solved so
+  the economy-wide labour share equals ``market_basis.LABOR_SHARE`` on the
+  model's output basis.
 * rents: farm land (the SAM's land account, crops); resource rent in
   mining; urban land in real estate and dwellings, each a
   share of GDP from ``market_basis`` sources, taken out of the activity's
@@ -43,7 +44,7 @@ from ogphl import market_basis as mb
 from ogphl.targets import MODEL_PER_MARKET_GDP
 
 LABOR_ACCOUNTS = ["flab-n", "flab-p", "flab-s"]
-CAP = 0.5
+CAP = 1.0
 
 # SAM activity -> ISIC section, for the status-in-employment ratio m
 ACTIVITY_ISIC = {
@@ -94,11 +95,11 @@ ACTIVITY_ISIC = {
     "acomm": "J",
     "afsrv": "K",
     "areal": "L",
-    "absrv": "N",
+    "absrv": ("M", "N"),  # professional and business services
     "apadm": "O",
     "aeduc": "P",
     "aheal": "Q",
-    "aosrv": "S",
+    "aosrv": ("R", "S"),  # other services (no section T in ILOSTAT)
 }
 # crop activities of the 2018 and 2023 tables (2023 splits pulses and cotton
 # out of other cereals)
@@ -170,7 +171,22 @@ def status_ratios(ilostat_rows, year="2018"):
             (sec, "STE_ICSE93_3"), 0.0
         )
         out[sec] = self_emp / emp if emp > 0 else 0.0
+    # activities spanning several sections: the sections' counts together
+    for group in {g for g in ACTIVITY_ISIC.values() if not isinstance(g, str)}:
+        emp = sum(cell.get((x, "STE_ICSE93_1"), 0.0) for x in group)
+        self_emp = sum(
+            cell.get((x, k), 0.0)
+            for x in group
+            for k in ("STE_ICSE93_2", "STE_ICSE93_3")
+        )
+        out["".join(group)] = self_emp / emp if emp > 0 else 0.0
     return out
+
+
+def _ratio(m_by_section, section):
+    """m for an activity's ISIC section, or for its group of sections."""
+    key = section if isinstance(section, str) else "".join(section)
+    return m_by_section.get(key, 0.0)
 
 
 def activity_factor_income(sam, activities):
@@ -204,7 +220,7 @@ def industry_shares(sam, m_by_section, prod_dict, rho=None):
     k = MODEL_PER_MARKET_GDP
     crops = [a for a in CROPS if a in acts]
     no_profit = [a for a in NO_PROFIT if a in acts]
-    m = pd.Series({a: m_by_section.get(ACTIVITY_ISIC[a], 0.0) for a in acts})
+    m = pd.Series({a: _ratio(m_by_section, ACTIVITY_ISIC[a]) for a in acts})
     m[crops] = 0.0
 
     def labour(r):
