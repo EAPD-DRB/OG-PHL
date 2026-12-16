@@ -268,30 +268,30 @@ SINGLE_YEAR0 = {"Y": 0.315749, "K": 0.667703, "L": 0.265636, "K_g": 0.113026}
 # level is unchanged. Stale after any change here or in the single model.
 # Round 1 (run of 775e12c, first-year p_m 0.977 to 1.041); round 2 (run of
 # 7e22008, 0.969 to 1.015); round 3 (run of 44d64f8, 0.981 to 1.008);
-# round 4, with import shares by good (run of 70a5f50, 0.989 to 1.021).
+# round 4, with import shares by good (run of 70a5f50, 0.989 to 1.021);
+# round 5, with the reviewed table and capital shares and OG-Core's
+# order-free world-rate wage (run of 11889a1, 0.994 to 1.011).
 BASE_YEAR_Z_SCALE = [
-    1.00185,
-    1.008994,
-    1.008579,
-    0.996202,
-    1.00572,
-    1.015786,
-    0.991998,
-    0.996294,
+    1.006038,
+    1.002529,
+    1.002807,
+    0.994042,
+    1.006065,
+    1.017079,
+    0.991482,
+    0.993291,
 ]
 # Dials tuned in the multi-industry model to the single model's 2025 targets
 # (ogphl/targets.py): the business tax adjustment and the consumption tax
 # level as scales on the single model's values, and zeta_K. zeta_K is the
 # share of the excess of capital demand at the world rate over domestic
-# capital that foreigners hold; with several industries OG-Core values that
-# demand at a wage from the last industry's production function (capital
-# and labour only), not the single model's, so the same zeta_K gives a
-# different foreign-owned share (13.1% of private capital in 2025 at the
-# single model's 0.117, against 21.3% measured). Fitted to the measured
-# share: 0.211 gave 19.7% (run of 7e22008) and 0.234 gave 21.3% (e7d459c);
-# with import shares by good 0.234 gave 20.9% (70a5f50), so 0.240 at the
-# slope of the first two.
-MULTI_DIALS = {"cit_scale": 1.0, "tau_c_scale": 1.0, "zeta_K": 0.240}
+# capital that foreigners hold; with several industries that demand is valued
+# at the wage at which the capital good costs one at the world rate
+# (OG-Core int/phl-pin-v4), a different wage from the single model's, so
+# zeta_K differs from the single model's 0.117. Fitted to the measured
+# foreign-owned share of private capital in 2025, 21.3%: 0.219 gave 21.26%
+# (run of 11889a1).
+MULTI_DIALS = {"cit_scale": 1.0, "tau_c_scale": 1.0, "zeta_K": 0.219}
 # The lowest private capital share an industry may take (capital share less
 # gamma_g).
 GAMMA_FLOOR = 0.03
