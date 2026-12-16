@@ -19,6 +19,7 @@ from ogphl.targets import (
 SS_KEYS = [
     "Y",
     "C",
+    "I",
     "I_total",
     "I_g",
     "G",
@@ -69,6 +70,27 @@ def test_moments_are_shares_of_market_price_gdp():
     m = ss_moments(ss)
     assert m["PIT/Y"] == pytest.approx(1 / 1.1)
     assert m["GDP mkt / Y"] == pytest.approx(1.1)
+
+
+def test_investment_is_the_resource_constraints_not_with_immigrant_wealth():
+    """Investment rows and net exports use the resource constraint's I, not
+    I_total, which also counts the wealth immigrants bring in: C + I + I_g +
+    G + NX is the model's output."""
+    ss = {k: np.array(1.0) for k in SS_KEYS}
+    ss.update(Y=np.array(10.0), I=np.array(2.0), I_total=np.array(2.5))
+    m = ss_moments(ss)
+    assert m["(I+I_g)/Y"] == pytest.approx(3.0 / 11.0)
+    tpi = {k: np.ones(5) for k in SS_KEYS}
+    tpi.update(Y=np.full(5, 10.0), I=np.full(5, 2.0), I_total=np.full(5, 2.5))
+    tpi.update(D_ext=np.zeros(5), debt_service_ext=np.zeros(5))
+    tpi.update(
+        total_primary_government_outlays=np.ones(5), iit_revenue=np.ones(5)
+    )
+    mt = tpi_moments(tpi, 0)
+    assert mt["I/Y[2025]"] == pytest.approx(2.0 / 11.0)
+    assert mt["I/Y[2025-29]"] == pytest.approx(2.0 / 11.0)
+    nx = mt["NX/Y[2025]"] * 11.0
+    assert 1.0 + 2.0 + 1.0 + 1.0 + nx == pytest.approx(10.0)
 
 
 def test_market_to_model_factor_matches_the_cons_tax_target():
