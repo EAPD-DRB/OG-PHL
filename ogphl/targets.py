@@ -256,10 +256,13 @@ def tpi_moments(tpi, t=0, p=None):
     C = priced("C_i", "p_i") if multi else at("C")
     G = priced("G", "p_g") if multi else at("G")
     I_g = priced("I_g", "p_Ig") if multi else at("I_g")
+    # investment is the resource constraint's I (domestic and foreign-
+    # financed), not I_total, which also counts the wealth immigrants bring
+    # in, capital that is not produced at home
     if multi and getattr(p, "trade_by_industry", False):
         nx = at("X") - at("imports")
     else:
-        nx = at("Y") - C - at("I_total") - I_g - G
+        nx = at("Y") - C - at("I") - I_g - G
     abroad = (
         foreign_capital_return(at("r_p"), p, t) * at("K_f")
         + at("r_p") * at("D_f")
@@ -277,8 +280,8 @@ def tpi_moments(tpi, t=0, p=None):
         "RM/Y" + year: at("RM") / Y,
         "paid abroad/Y" + year: abroad / Y,
         "current account/Y" + year: (nx + at("RM") - abroad) / Y,
-        "(I+I_g)/Y" + year: (at("I_total") + I_g) / Y,
-        "I/Y" + year: at("I_total") / Y,
+        "(I+I_g)/Y" + year: (at("I") + I_g) / Y,
+        "I/Y" + year: at("I") / Y,
         "K_f/K" + year: at("K_f") / at("K"),
         "K/Y" + year: at("K") / Y,
         "B/Y" + year: at("B") / Y,
@@ -308,7 +311,7 @@ def tpi_moments(tpi, t=0, p=None):
             def a(key):
                 return float(np.squeeze(tpi[key])[k]) if key in tpi else 0.0
 
-            return a("I_total") / (a("Y") + a("cons_tax_revenue"))
+            return a("I") / (a("Y") + a("cons_tax_revenue"))
 
         m["I/Y[2025-29]"] = float(np.mean([inv(k) for k in range(n)]))
     return m
@@ -335,7 +338,7 @@ def ss_moments(ss):
     # GDP at market prices: the model's Y plus the consumption tax
     Y = Y_model + sc("cons_tax_revenue")
     C = sc("C")
-    nx = Y_model - C - sc("I_total") - sc("I_g") - sc("G")
+    nx = Y_model - C - sc("I") - sc("I_g") - sc("G")
     m = {
         "PIT/Y": sc("iit_revenue") / Y,
         "payroll/Y": sc("payroll_tax_revenue") / Y,
@@ -359,7 +362,7 @@ def ss_moments(ss):
         "RM/Y": sc("RM") / Y,
         "NX/Y": nx / Y,
         "K/Y": sc("K") / Y,
-        "(I+I_g)/Y": (sc("I_total") + sc("I_g")) / Y,
+        "(I+I_g)/Y": (sc("I") + sc("I_g")) / Y,
         "C/Y purch.": (C + sc("cons_tax_revenue")) / Y,
         "B/Y": sc("B") / Y,
         "BQ/Y": sc("BQ") / Y,

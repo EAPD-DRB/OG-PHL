@@ -293,7 +293,7 @@ def main(out_dir):
         ),
         (
             "Investment, private + public",
-            (ser("I_total") + ser("I_g")) / Ym,
+            (ser("I") + ser("I_g")) / Ym,
             1,
         ),
         ("Government consumption", ser("G") / Ym, 1),
