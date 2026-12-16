@@ -27,7 +27,7 @@ Goods: Food, Electricity, Fuels, Other non-durables, Durables and Services. Elec
 
 **Coupling with CLEWs.** The OG-CLEWS link (MUIOGO) needs electricity as one industry holding only the table's electricity account, and one good holding only electricity; `ogphl/constants.py` holds the two maps, where the link reads them. It reads each industry's electricity costs from the package's social accounting matrix, so the package ships the rebalanced 2025 table (`ogphl/data/SAM_PHL_2025.csv`) with the electricity sales below. CLEWs prices electricity generation, while the industry covers the whole chain to retail, including transmission and distribution.
 
-**Which industry is last.** With the features above, the last industry in OG-Core's order no longer supplies investment or the foreign balance, and the capital good, not the last industry, is the numeraire. The same steady state, solved with construction last and with other services last (foreign capital switched off, below), is the same to within $10^{-11}$ in every variable.
+**Which industry is last.** With the features above, the last industry in OG-Core's order no longer supplies investment or the foreign balance, and the capital good, not the last industry, is the numeraire. The same steady state, solved with construction last and with other services last (foreign capital switched off, below), is the same to within $10^{-11}$ in every variable. With foreign capital on, the result no longer depends on the order either: OG-Core values the capital demanded at the world interest rate at the wage at which the capital good, made by several industries, costs one, not at the last industry's wage (the OG-Core build pinned here).
 
 ## Data
 
@@ -77,7 +77,7 @@ Electricity's value added is then 0.68 of its sales, close to the 0.64 that fuel
 
 **Goods units.** The `io_matrix` rows for the six goods are scaled by a common factor so the single model's preference parameters (`chi_n`, `chi_b`) carry over unchanged.
 
-**Foreign-owned capital.** OG-Core sets foreign-owned capital at a share, `zeta_K`, of the gap between the capital firms would use at the world interest rate and what domestic savers own. With several industries it values that demand at the wage the last industry would pay at the world rate (with capital and labor only), not the single model's, so the single model's `zeta_K` (0.117) gives too small a foreign-owned share. `zeta_K` is fitted to the measured share again: 0.240. Foreign investment is an inflow in every year, as in the data.
+**Foreign-owned capital.** OG-Core sets foreign-owned capital at a share, `zeta_K`, of the gap between the capital firms would use at the world interest rate and what domestic savers own. With several industries it values that demand at the wage at which the capital good costs one at the world rate (with capital and labor only), not the single model's, so the single model's `zeta_K` (0.117) gives a different foreign-owned share. `zeta_K` is fitted to the measured share again: 0.219. Foreign investment is an inflow in every year, as in the data.
 
 By industry:
 
