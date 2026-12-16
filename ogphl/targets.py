@@ -84,7 +84,7 @@ TARGETS = {
 
 
 # Moments of the first transition period (2025), scored from TPI_vars.pkl.
-# The tax settings, the spending path, the pension phase-in, the
+# The tax settings, the spending path, the pension benefit scale, the
 # foreign-capital fill share and patience are tuned to these rather than to
 # steady-state ratios: the data describe the Philippines today, and its
 # population is far younger than the steady state's.

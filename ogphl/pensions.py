@@ -17,7 +17,7 @@ or GSIS retirement pension rose from 11% in 2000 to 21% in 2018 (PSA's
 pensioners over a consistent population) as better-covered cohorts reached
 60, while the share of workers contributing rose from 27% to 41%. Coverage
 by birth year is fitted to that series, and younger cohorts reach today's
-coverage of workers (birth years from about 1980). Benefits then follow
+coverage of workers (birth years from about 1982). Benefits then follow
 the SSS rules: each covered person's pension is set at retirement from their
 own earnings and held fixed in real terms, the OECD's long-run assumption
 for the Philippines' ad hoc increases.
@@ -143,15 +143,15 @@ ALPHA_DB = 0.0217
 # Share of each group's earnings below the SSS benefit ceiling, at the
 # earnings of people aged 55-59 in 2025 (the five years a pension is based
 # on), from the baseline (TPI period 0: w e n times the peso factor) of
-# the tuning run of 2346f5e. Held in replacement_rate_adjust, so the
+# the official run of dc4fa9e. Held in replacement_rate_adjust, so the
 # ceiling moves with wages, as the salary-credit schedule has (maximum
 # credit PHP 20,000 in 2019 to 35,000 in 2025, the benefit cap at 20,000
 # "until adjusted", RA 11199 sec. 4(a)(9) and 8(g)).
-CEILING_RATIO_2025 = (1.0, 1.0, 0.9938, 0.8211, 0.664, 0.2976, 0.0844)
+CEILING_RATIO_2025 = (1.0, 1.0, 0.992, 0.8143, 0.6587, 0.2956, 0.0839)
 
 # Benefit scale: set so SSS and GSIS old-age outlays in 2025 match the data
 # (TRANSITION_TARGETS "pensions/Y[2025]")
-PENSION_SCALE = 0.54008
+PENSION_SCALE = 0.55186
 
 # SSS Pension Reform Program (SSC Resolution 340-s.2025; SSS Circular
 # 2026-002): retirement and disability pensions rise 10% on 1 September
@@ -227,7 +227,7 @@ def _populations_60plus():
     """
     Population aged 60 and over by single age, thousands, by year: the NTA
     population (ages 60-79 and the 80+ group, placed at OPEN_GROUP_AGE) for
-    its years, and for 2016-2018 a linear interpolation between the NTA's
+    its years in thousands (1990-2015, every five years), and for 2016-2018 a linear interpolation between the NTA's
     2015 and the UN's 2020 (World Population Prospects 2024 through
     EAPD-DRB/Population-Data, the archive OG-Core reads; 80+ grouped the
     same way).
@@ -241,10 +241,12 @@ def _populations_60plus():
     with path.open() as fh:
         rows = list(csv.reader(fh))
     first = rows[0].index("Age0")
+    unit = rows[0].index("Unit")
     for row in rows[1:]:
         year = int(row[2])
-        if year == 1999:
-            # 1999 carries a different top group and units
+        if row[unit] != "Thousands":
+            # 1999, 2004, 2007 and 2011 come from another upload, in persons
+            # and with other top groups, and do not line up with the rest
             continue
         values = np.array([float(x) for x in row[first : first + 81]])
         out[year] = (ages, values[60:81])
@@ -290,8 +292,8 @@ def fit_cohort_coverage():
     Coverage by birth cohort: the share of a cohort that draws an old-age
     pension, a straight line in birth year fitted to the share of people
     aged 60 and over drawing one (pensioners_share) in the years a
-    consistent population by single age is available (2000, 2004, 2005,
-    2007, 2010, 2015-2018).
+    consistent population by single age is available (2000, 2005, 2010,
+    2015-2018).
 
     Returns:
         (c0, c1): coverage of the cohort born in COHORT_BASE_YEAR and its

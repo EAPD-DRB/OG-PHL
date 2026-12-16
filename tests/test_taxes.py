@@ -256,8 +256,8 @@ def test_cohort_coverage_fits_the_psa_series():
         if year in pop:
             model = pensions._predicted_share(params, pop[year], year)
             data = pensions.pensioners_share(year, pop[year])
-            # PSA rounds shares to whole percents and the LFS population
-            # swings from year to year (5.91 million in 2003, 5.50 in 2004)
+            # PSA rounds shares to whole percents (half a point either way)
+            # and 2016-2018 rest on an interpolated population
             assert model == pytest.approx(data, abs=0.015)
     assert pensions.cohort_factor(1940, params) < 0.5
     assert pensions.cohort_factor(1990, params) == 1.0
