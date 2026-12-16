@@ -194,12 +194,12 @@ NA_GROUPS = {
 # vehicle fuels 0.004 and lubricants 0.022 (sum 3.706%), over cchem's share
 # of household spending in the table (14.3%).
 FUEL_SHARE_OF_CCHEM = 0.26
-# Household electricity, share of household consumption: DOE residential
-# sales (36,968 GWh in 2023, 41,205 in 2024) at Meralco's average
-# residential rate (PHP 11.86 and 12.14/kWh) give 2.36% of HFCE in 2023;
-# electric cooperatives charge less (2.15% if PHP 1-2 less), and 2.64% if
-# the rates exclude VAT. The table has 3.4%.
-HOUSEHOLD_ELECTRICITY_SHARE = 0.024
+# Household electricity, share of household consumption, 2025: DOE
+# residential sales (41,205 GWh in 2024, the latest) at Meralco's 2025 average
+# residential rate (PHP 13.42/kWh, Integrated Report 2025, p. 75) give 2.58%
+# of 2025 HFCE; electric cooperatives charge less (2.2-2.4% if PHP 1-2 less),
+# and 2.89% if the rates exclude VAT. The table has 3.4%.
+HOUSEHOLD_ELECTRICITY_SHARE = 0.026
 # Imports of business services, 2025 over 2023 in pesos: BSP's BPM6 services
 # imports (Table 1.2, annual, US$ million) of other business services (8,881
 # and 8,272), telecommunications, computer and information services (1,935 and
@@ -227,15 +227,16 @@ SERVICES = [
 # VAT on electricity (12%, statutory), on household purchases; the table
 # books no product tax on electricity.
 ELECTRICITY_VAT = 0.12
-# Electricity bought by producers and government, 2024, billions of pesos:
-# DOE sales by class (industrial 31,074 GWh; commercial 28,033 GWh and
-# others, 3,112 GWh in 2023) at Meralco's 2024 average rates (industrial PHP
-# 8.86, commercial 10.14/kWh; Sustainability Report 2024): 275 and 316, or
-# 246 and 282 if the rates include VAT (creditable for producers). The
-# midpoints, carried to 2025 with nominal GDP. Industrial is mining,
-# manufacturing, construction and the utilities; commercial and others the
-# rest of the activities and government.
-BUSINESS_ELECTRICITY_2024 = {"industrial": 260.4, "commercial": 298.8}
+# Electricity bought by producers and government, 2025, billions of pesos:
+# DOE sales by class, 2024 (industrial 31,074 GWh; commercial 28,033 GWh and
+# others 3,596 GWh, DOE Key Energy Statistics 2024, p. 49, as cited in the
+# PR #113 review; DOE's site blocks automated access) at Meralco's 2025
+# average rates (industrial PHP 10.04, commercial 11.48/kWh; Integrated
+# Report 2025, p. 75): 312 and 363, or 279 and 324 if the rates include VAT
+# (creditable for producers); the midpoints. Industrial
+# is mining, manufacturing, construction and the utilities; commercial and
+# others the rest of the activities and government.
+BUSINESS_ELECTRICITY_2025 = {"industrial": 295.3, "commercial": 343.6}
 INDUSTRIAL_ELECTRICITY_USERS = [
     "amine",
     "afood",
@@ -500,14 +501,13 @@ def rebalance(s, na):
     s0.loc["stax", "celec"] = fixed[("stax", "celec")]
     # electricity bought by producers and government, by user class, spread
     # within each class as in the table
-    growth = na["GDP"] / na["GDP_2024"]
     commercial = [x for x in a if x not in INDUSTRIAL_ELECTRICITY_USERS]
     for codes, key in (
         (INDUSTRIAL_ELECTRICITY_USERS, "industrial"),
         (commercial + ["gov"], "commercial"),
     ):
         row = s0.loc["celec", codes]
-        tot = BUSINESS_ELECTRICITY_2024[key] * growth
+        tot = BUSINESS_ELECTRICITY_2025[key]
         for x, v in (row / row.sum() * tot).items():
             fixed[("celec", x)] = v
     # business-services imports follow BSP's services imports

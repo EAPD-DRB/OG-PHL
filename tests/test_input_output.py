@@ -89,9 +89,7 @@ def test_electricity_cells(table):
         io.HOUSEHOLD_ELECTRICITY_SHARE * na["PFCE"], rel=1e-9
     )
     business = s.loc["celec", a].sum() + s.loc["celec", "gov"]
-    expected = sum(io.BUSINESS_ELECTRICITY_2024.values()) * (
-        na["GDP"] / na["GDP_2024"]
-    )
+    expected = sum(io.BUSINESS_ELECTRICITY_2025.values())
     assert business == pytest.approx(expected, rel=1e-9)
     assert s.loc["celec", "row"] == 0
     # the VAT booked on households' electricity is the 12% rate on it

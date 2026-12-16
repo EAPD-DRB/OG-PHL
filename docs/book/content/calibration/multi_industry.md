@@ -50,7 +50,7 @@ The builder adjusts the table to 2025 as little as it can, each industry keeping
 - taxes on products at the single model's 7.39% of GDP ({ref}`Chap_Tax`);
 - electricity sales from the utilities, below.
 
-**Electricity.** The table books ₱634 billion of household electricity in 2023, 3.4% of household consumption, and no tax on it. DOE's residential sales (36,968 GWh in 2023) at Meralco's average residential rate (₱11.86 per kWh) give 2.36% of household consumption; the electric cooperatives charge ₱1–2 less (2.15%), and if the rates exclude VAT the share is 2.64%. The builder takes 2.4%, with 12% VAT. Producers' and government purchases are DOE's 2024 sales to industrial (31,074 GWh) and commercial users (28,033 GWh), with other users at their 2023 sales (3,112 GWh; the 2024 figure is not published in DOE's summary), at Meralco's rates, midway between the rates with and without VAT (producers credit the VAT), carried to 2025 with nominal GDP. In 2025:
+**Electricity.** The table books ₱634 billion of household electricity in 2023, 3.4% of household consumption, and no tax on it. DOE's residential sales (41,205 GWh in 2024, the latest) at Meralco's 2025 average residential rate (₱13.42 per kWh) give 2.58% of 2025 household consumption; the electric cooperatives charge ₱1–2 less (2.2–2.4%), and if the rates exclude VAT the share is 2.89%. The builder takes 2.6%, with 12% VAT. Producers' and government purchases are DOE's 2024 sales to industrial (31,074 GWh), commercial (28,033 GWh) and other users (3,596 GWh), at Meralco's 2025 rates, midway between the rates with and without VAT (producers credit the VAT). In 2025:
 
 ```{include} tables/multi_electricity.md
 ```
