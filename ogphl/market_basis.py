@@ -76,11 +76,14 @@ PROFIT_SHARE = 0.05
 # the long-run central-government value, the concept closest to OG-Core's
 # long-run paths; the studies are mostly of OECD economies.
 PUBLIC_CAPITAL_OUTPUT_SHARE = 0.12
-# Share of public investment that does not become capital, measured for the
-# Philippines by the IMF's Public Investment Management Assessment (mission
-# August 2018, published 2019): 66% efficient against the best emerging
-# markets by the IMF's efficiency method (34% lost), and a 23% gap by
-# perceived infrastructure quality. About the midpoint (28.5%): 0.28.
+# Share of public investment that does not become capital: an assumption.
+# No source measures it for the Philippines. The IMF's Public Investment
+# Management Assessment (mission August 2018, published 2019) compares
+# infrastructure output with public capital per person against the most
+# efficient emerging markets: 66% efficient overall (about a third of the
+# potential impact lost, para. 16) and an efficiency gap of about 23% by
+# perceived quality (paras. 19-20). The calibration takes about the midpoint
+# (28.5%): 0.28.
 INFRA_LEAKAGE = 0.28
 
 # World interest rate: the real return foreign owners earn on the capital
@@ -348,6 +351,13 @@ def model_parameters(packaged=None):
             GDP_PER_ADULT_2025 * MODEL_INCOME_TO_GDP_2025
         ),
         "retirement_age": [pensions.RETIREMENT_AGE_PARAMETER],
+        "alpha_db": [[pensions.ALPHA_DB]],
+        "replacement_rate_adjust": pensions.replacement_rate_adjust(
+            pensions.PENSION_SCALE, pensions.CEILING_RATIO_2025
+        ),
+        "pension_regimes": pensions.pension_regimes(
+            pensions.ALPHA_DB, pensions.CEILING_RATIO_2025
+        ),
         "mtry_params": informality.capital_mtry_params(),
         "capital_income_tax_noncompliance_rate": (
             informality.capital_noncompliance_rates()

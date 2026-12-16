@@ -16,7 +16,7 @@ Without --warm the solve starts from the shipped seed, as the example does
 (ogphl/warm_start.py). --warm starts it from any solved steady state for
 nearby parameters instead; use it while moving parameters far from the
 seed's. --tpi also solves the baseline transition path and prints the
-2025 moments the taxes, transfers, spending path, pension phase-in,
+2025 moments the taxes, transfers, spending path, pension benefit scale,
 foreign-capital share and patience are tuned to (ogphl/targets.py,
 TRANSITION_TARGETS; patience to the 2025-29 average private investment),
 and how far the households' first-year wealth is from the data start

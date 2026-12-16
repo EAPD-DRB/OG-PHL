@@ -18,7 +18,7 @@ The packaged JSON file [`ogphl_default_parameters.json`](https://github.com/EAPD
 Each value is one of three kinds, and the chapters say which:
 
 - **Sourced** from data or the literature, with its method and sources in the chapters, written into the parameter file by the repository's builders (`ogphl/market_basis.py` and the demographic and earnings builders).
-- **Tuned** to a named moment in the data: the tax settings ({ref}`Chap_Tax`), the pension scale and phase-in ({ref}`Chap_GovCalib`), government consumption for 2025–2035 and $\zeta_K$ ({ref}`Chap_MacroCalib`), and patience, the bequest weight and the disutility of work by age ({ref}`Chap_HouseholdCalib`).
+- **Tuned** to a named moment in the data: the tax settings ({ref}`Chap_Tax`), the pension benefit scale ({ref}`Chap_GovCalib`), government consumption for 2025–2035 and $\zeta_K$ ({ref}`Chap_MacroCalib`), and patience, the bequest weight and the disutility of work by age ({ref}`Chap_HouseholdCalib`).
 - **Defaulted** to OG-Core's value with a stated reason, such as $\sigma$ and $\rho_G$.
 
 ```{include} tables/param_table.md

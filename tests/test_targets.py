@@ -80,7 +80,7 @@ def test_market_to_model_factor_matches_the_cons_tax_target():
 
 
 def test_transition_targets_have_model_moments():
-    """The taxes, transfers, the spending path, the pension phase-in, the
+    """The taxes, transfers, the spending path, the pension benefit scale, the
     foreign-capital share and patience are tuned to the first transition
     period (patience to the 2025-29 average); each target has a moment
     there."""

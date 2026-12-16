@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from ogphl import market_basis, transfers
-from ogphl.targets import TARGETS, TRANSITION_TARGETS
+from ogphl.targets import TRANSITION_TARGETS
 
 
 @pytest.fixture(scope="module")
@@ -20,8 +20,8 @@ def packaged():
 
 
 def test_programs_add_up_to_the_transfer_target():
-    """The programs sum to the 2024 transfer target: 1.57% of GDP
-    (PHP 26,446.4 billion)."""
+    """The programs sum to the 2024 transfer target: 1.98% of GDP
+    (PHP 26,446.4 billion), uniformed-service pensions included."""
     total = sum(v[0] for v in transfers.TRANSFER_PROGRAMS.values())
     assert total / 26446.4 == pytest.approx(
         TRANSITION_TARGETS["TR/Y[2025]"][0], abs=5e-4
@@ -71,15 +71,21 @@ def test_packaged_transfers_match_the_builders(packaged):
     )
 
 
-def test_pension_target_matures_with_the_packaged_population(packaged):
-    """The steady-state old-age pension target is today's spending times
-    the rise in covered retirees per covered worker from 2025 to the
-    packaged steady-state population, so it moves with the demographics."""
+def test_gsis_benefits_add_up_to_the_audited_total():
+    """GSIS old-age pensions (an estimate) plus its other benefits (a
+    transfer) are its audited 2024 social-insurance benefits."""
     from ogphl import pensions
 
-    omega = np.array(packaged["omega"])
-    mult = pensions.maturation_multiplier(
-        omega[0], np.array(packaged["omega_SS"])
+    other = transfers.TRANSFER_PROGRAMS["GSIS other benefits"][0]
+    assert pensions.GSIS_OLD_AGE_2024 + other == pytest.approx(
+        pensions.GSIS_SOCIAL_INSURANCE_2024, abs=0.01
     )
-    target = pensions.old_age_pensions_share() * mult
-    assert TARGETS["pensions/Y"][0] == pytest.approx(target, abs=5e-4)
+
+
+def test_uniformed_pensions_are_a_transfer_from_56():
+    """Military and uniformed personnel pensions are paid as a transfer to
+    the covered groups from the compulsory retirement age, 56."""
+    amount, ages, groups = transfers.TRANSFER_PROGRAMS["uniformed pensions"]
+    assert amount == pytest.approx(111.48)
+    assert ages == (56, 99)
+    assert groups == "coverage"
