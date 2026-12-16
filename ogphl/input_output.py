@@ -518,11 +518,14 @@ def rebalance(s, na):
 
 
 # ---------------------------------------------------------------- inputs
-def _trace(s, a, c):
+def _trace(s, a, c, h=None):
     """Domestic Leontief inverse at basic prices: margins go to trade and
     transport, product taxes leave, imports leave in proportion to supply.
     P maps commodities to the activities that make them (a commodity with no
-    activity, such as other cereals, is all imported)."""
+    activity, such as other cereals, is all imported). The VAT on
+    electricity is paid by households alone (ELECTRICITY_VAT; producers
+    credit it), so it comes off households' electricity only: other buyers
+    pay its basic price."""
     X = s[a].sum().values
     make = s.loc[a, c].values  # activity x commodity
     D = make.sum(axis=0)
@@ -533,9 +536,17 @@ def _trace(s, a, c):
     b = np.where(T > 0, (D + Mi) / np.where(T > 0, T, 1), 0)
     g = np.where(T > 0, s.loc["trc", c].values / np.where(T > 0, T, 1), 0)
     msh = s.loc[c, "trc"].values / s.loc[c, "trc"].sum()
+    b_hh = b.copy()
+    if h is not None and "celec" in c:
+        k = list(c).index("celec")
+        tax = s.loc["stax", "celec"]
+        hh = s.loc["celec", h].sum()
+        if tax > 0 and g[k] == 0 and Mi[k] == 0:
+            b[k] = 1.0
+            b_hh[k] = (hh - tax) / hh
 
-    def to_basic(d):
-        return d * b + msh * (d * g).sum()
+    def to_basic(d, households=False):
+        return d * (b_hh if households else b) + msh * (d * g).sum()
 
     U = s.loc[c, a].values
     Ub = np.column_stack([to_basic(U[:, j]) for j in range(len(a))])
@@ -557,7 +568,7 @@ def _home_by_commodity(s, a, c, h):
 
 def io_rows(s, a, c, h, f):
     """Value added by industry per unit of each good (rows sum to 1)."""
-    X, sig, P, _, to_basic, L = _trace(s, a, c)
+    X, sig, P, _, to_basic, L = _trace(s, a, c, h)
     v = s.loc[f, a].sum().values / X
     mk = s.loc[c, h].sum(axis=1).values
     home = s.loc[a, h].sum(axis=1).values  # home consumption by activity
@@ -567,7 +578,8 @@ def io_rows(s, a, c, h, f):
         wc = np.array([w[g].get(x, 0.0) for x in c])
         wa = np.array([w[g].get("c" + x[1:], 0.0) for x in a])
         va = pd.Series(
-            v * (L @ (P @ (to_basic(mk * wc) * sig) + home * wa)), index=a
+            v * (L @ (P @ (to_basic(mk * wc, True) * sig) + home * wa)),
+            index=a,
         )
         rows[g] = by_industry(va)
     io = pd.DataFrame(rows).T
@@ -632,28 +644,28 @@ def final_demand_and_trade(s, a, c, h, f):
         ("hh"), government, infrastructure and private capital; exports'
         value added by industry, summing to one
     """
-    X, sig, P, Ub, to_basic, L = _trace(s, a, c)
+    X, sig, P, Ub, to_basic, L = _trace(s, a, c, h)
     v = s.loc[f, a].sum().values / X
     zero = np.zeros(len(a))
 
-    def trace(d, home=zero):
-        x = L @ (P @ (to_basic(d) * sig) + home)
+    def trace(d, home=zero, households=False):
+        x = L @ (P @ (to_basic(d, households) * sig) + home)
         va = by_industry(pd.Series(v * x, index=a))
-        m = ((1 - sig) * to_basic(d)).sum() + (
+        m = ((1 - sig) * to_basic(d, households)).sum() + (
             ((1 - sig)[:, None] * Ub / X[None, :]) @ x
         ).sum()
         return va, m
 
     mk = s.loc[c, h].sum(axis=1).values.astype(float)
     home = s.loc[a, h].sum(axis=1).values.astype(float)
-    hh, m_hh = trace(mk, home)
+    hh, m_hh = trace(mk, home, True)
     # each good's import content (OG-Core takes one share per good)
     w = good_weights()
     goods = {}
     for g in GOODS:
         wc = np.array([w[g].get(x, 0.0) for x in c])
         wa = np.array([w[g].get("c" + x[1:], 0.0) for x in a])
-        va_g, m_g = trace(mk * wc, home * wa)
+        va_g, m_g = trace(mk * wc, home * wa, True)
         goods[g] = m_g / (va_g.sum() + m_g)
     gov, m_gov = trace(s.loc[c, "gov"].values.astype(float))
     inv = s.loc[c, "s-i"].values.astype(float)
