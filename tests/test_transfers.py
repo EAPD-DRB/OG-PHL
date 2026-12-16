@@ -20,7 +20,7 @@ def packaged():
 
 
 def test_programs_add_up_to_the_transfer_target():
-    """The programs sum to the 2024 transfer target: 2.05% of GDP
+    """The programs sum to the 2024 transfer target: 1.98% of GDP
     (PHP 26,446.4 billion), uniformed-service pensions included."""
     total = sum(v[0] for v in transfers.TRANSFER_PROGRAMS.values())
     assert total / 26446.4 == pytest.approx(
@@ -86,6 +86,6 @@ def test_uniformed_pensions_are_a_transfer_from_56():
     """Military and uniformed personnel pensions are paid as a transfer to
     the covered groups from the compulsory retirement age, 56."""
     amount, ages, groups = transfers.TRANSFER_PROGRAMS["uniformed pensions"]
-    assert amount == pytest.approx(129.82)
+    assert amount == pytest.approx(111.48)
     assert ages == (56, 99)
     assert groups == "coverage"

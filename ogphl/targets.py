@@ -127,7 +127,7 @@ TRANSITION_TARGETS = {
         "since an annual tax on wealth would tax every peso saved",
     ),
     "TR/Y[2025]": (
-        0.0205,
+        0.0198,
         "alpha_T: government cash transfers to households, 2024: social "
         "assistance 0.89 (DSWD obligations: 4Ps less its ~16% "
         "administration, social pension, AICS, AKAP, livelihood grants, "
@@ -135,7 +135,8 @@ TRANSITION_TARGETS = {
         "benefits other than old-age pensions 0.63 (SSS survivor, "
         "disability, maternity, sickness, funeral and unemployment 0.41, "
         "audited; GSIS benefits other than old-age pensions ~0.22) + "
-        "uniformed-service pensions 0.49 (GAA Pension and Gratuity Fund) + "
+        "uniformed-service pensions 0.42 (BESF FY2026 Table B.1, 2024 "
+        "actual) + "
         "veterans' pensions 0.04 (ogphl/transfers.py). SSS and GSIS old-age "
         "pensions are modelled separately; transfers to LGUs and "
         "enterprises are not household income",

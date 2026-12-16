@@ -13,10 +13,11 @@ follows and a defined-benefit pension fixed in real terms would not.
 
 Coverage matures by birth cohort. A cohort keeps for life the coverage it
 earned while working: the share of people aged 60 and over drawing an SSS
-or GSIS retirement pension rose from 8% in 2000 to 20% in 2018 (PSA) as
-better-covered cohorts reached 60, while the share of workers contributing
-rose from 27% to 41%. Coverage by birth year is fitted to the PSA series,
-and younger cohorts reach today's coverage of workers. Benefits then follow
+or GSIS retirement pension rose from 11% in 2000 to 21% in 2018 (PSA's
+pensioners over a consistent population) as better-covered cohorts reached
+60, while the share of workers contributing rose from 27% to 41%. Coverage
+by birth year is fitted to that series, and younger cohorts reach today's
+coverage of workers (birth years from about 1980). Benefits then follow
 the SSS rules: each covered person's pension is set at retirement from their
 own earnings and held fixed in real terms, the OECD's long-run assumption
 for the Philippines' ad hoc increases.
@@ -31,8 +32,10 @@ from scipy.optimize import least_squares
 # Old-age and retirement pensions, PHP billion
 # SSS: retirement benefits paid in 2025, SSS 2025 Annual Report, Note 27
 # Benefit payments (2024 as restated: 170.11). Includes the 13th month, the
-# PHP 1,000 allowance and lump sums to members with fewer than 120
-# contributions, and the first 2025-27 pension increase (September 2025).
+# PHP 1,000 allowance and lump sums (to members with fewer than 120
+# contributions, and the optional 18-month advance), and the first 2025-27
+# pension increase (September 2025). SSS publishes no split between monthly
+# pensions and lump sums, so the increases below are applied to all of it.
 SSS_RETIREMENT_2025 = 191.23
 # GSIS: old-age pensions. GSIS publishes no split of its 2024 social-
 # insurance benefits (PHP 176.83 billion, audited FS note 24; COA 2024
@@ -84,10 +87,37 @@ PSA_60PLUS_PENSION_SHARE = {
     2017: 20,
     2018: 20,
 }
+# The share's denominator, the LFS household population aged 60 and over,
+# thousands (PSA OpenSTAT 0863K3E1005). It jumps from 6.84 million in 2015 to
+# 8.07 million in 2016 when the LFS was reweighted to the 2015 census, and
+# earlier it drifts against the census-based population (5.56 million in
+# 2000 against 4.08 million in the NTA population). So the shares are
+# turned into pensioners (share x LFS population) and divided by one
+# consistent population, the NTA single-age population.
+PSA_LFS_POP_60PLUS = {
+    2000: 5557,
+    2001: 5821,
+    2002: 6123,
+    2003: 5906,
+    2004: 5498,
+    2005: 5641,
+    2006: 5415,
+    2007: 5598,
+    2008: 5817,
+    2009: 6025,
+    2010: 6282,
+    2012: 6575,
+    2013: 6726,
+    2014: 6739,
+    2015: 6840,
+    2016: 8068,
+    2017: 8486,
+    2018: 8850,
+}
 # Birth year the cohort-coverage line is centred on
 COHORT_BASE_YEAR = 1930
-# The NTA population files give single ages to 79 and one 80+ group,
-# placed at age 85
+# The population files give single ages to 79 and one 80+ group, placed at
+# age 85
 OPEN_GROUP_AGE = 85
 
 # Model age index of the first pension year, age 60 (model age 0 is 20).
@@ -112,15 +142,16 @@ ALPHA_DB = 0.0217
 
 # Share of each group's earnings below the SSS benefit ceiling, at the
 # earnings of people aged 55-59 in 2025 (the five years a pension is based
-# on), from the baseline run of 967f563 (TPI period 0: w e n times the peso
-# factor). Held in replacement_rate_adjust, so the ceiling moves with wages,
-# as the salary-credit schedule has (PHP 15,000 to 20,000 in 2019 to 35,000
-# in 2025, the benefit cap at 20,000 "until adjusted", RA 11199 sec. 8(g)).
-CEILING_RATIO_2025 = (1.0, 1.0, 0.9878, 0.8064, 0.656, 0.2982, 0.0856)
+# on), from the baseline (TPI period 0: w e n times the peso factor) of
+# the tuning run of 2346f5e. Held in replacement_rate_adjust, so the
+# ceiling moves with wages, as the salary-credit schedule has (maximum
+# credit PHP 20,000 in 2019 to 35,000 in 2025, the benefit cap at 20,000
+# "until adjusted", RA 11199 sec. 4(a)(9) and 8(g)).
+CEILING_RATIO_2025 = (1.0, 1.0, 0.9938, 0.8211, 0.664, 0.2976, 0.0844)
 
 # Benefit scale: set so SSS and GSIS old-age outlays in 2025 match the data
 # (TRANSITION_TARGETS "pensions/Y[2025]")
-PENSION_SCALE = 0.44952
+PENSION_SCALE = 0.54008
 
 # SSS Pension Reform Program (SSC Resolution 340-s.2025; SSS Circular
 # 2026-002): retirement and disability pensions rise 10% on 1 September
@@ -192,20 +223,46 @@ def sss_share():
     return SSS_RETIREMENT_2025 / (SSS_RETIREMENT_2025 + GSIS_OLD_AGE_2025)
 
 
-def _nta_population():
-    """NTA single-age population by year: ages 60-79 and the 80+ group."""
-    path = files("ogphl").joinpath("data", "nta_population_PHL.csv")
+def _populations_60plus():
+    """
+    Population aged 60 and over by single age, thousands, by year: the NTA
+    population (ages 60-79 and the 80+ group, placed at OPEN_GROUP_AGE) for
+    its years, and for 2016-2018 a linear interpolation between the NTA's
+    2015 and the UN's 2020 (World Population Prospects 2024 through
+    EAPD-DRB/Population-Data, the archive OG-Core reads; 80+ grouped the
+    same way).
+
+    Returns:
+        dict: year -> (ages, population), both arrays
+    """
+    ages = np.append(np.arange(60, 80), OPEN_GROUP_AGE)
     out = {}
+    path = files("ogphl").joinpath("data", "nta_population_PHL.csv")
     with path.open() as fh:
         rows = list(csv.reader(fh))
     first = rows[0].index("Age0")
     for row in rows[1:]:
         year = int(row[2])
-        if row[9] != "90+" or year == 1999:
+        if year == 1999:
             # 1999 carries a different top group and units
             continue
         values = np.array([float(x) for x in row[first : first + 81]])
-        out[year] = (np.arange(60, 80), values[60:80], values[80])
+        out[year] = (ages, values[60:81])
+    path = files("ogphl").joinpath("data", "un_population_PHL_2020.csv")
+    with path.open() as fh:
+        un = {
+            int(r["age"]): float(r["population"]) for r in csv.DictReader(fh)
+        }
+    un2020 = (
+        np.array(
+            [un[a] for a in range(60, 80)]
+            + [sum(v for a, v in un.items() if a >= 80)]
+        )
+        / 1e3
+    )
+    for year in (2016, 2017, 2018):
+        w = (2020 - year) / 5
+        out[year] = (ages, w * out[2015][1] + (1 - w) * un2020)
     return out
 
 
@@ -215,30 +272,37 @@ def _coverage_line(params, birth_year):
 
 
 def _predicted_share(params, pop, year):
-    ages, single, open_group = pop
-    covered = (single * _coverage_line(params, year - ages)).sum()
-    covered += open_group * _coverage_line(params, year - OPEN_GROUP_AGE)
-    return covered / (single.sum() + open_group)
+    ages, people = pop
+    return (people * _coverage_line(params, year - ages)).sum() / people.sum()
+
+
+def pensioners_share(year, pop):
+    """PSA's pensioners aged 60 and over (share times the LFS population) over
+    the consistent population aged 60 and over the fit uses."""
+    pensioners = (
+        PSA_60PLUS_PENSION_SHARE[year] / 100 * PSA_LFS_POP_60PLUS[year]
+    )
+    return pensioners / pop[1].sum()
 
 
 def fit_cohort_coverage():
     """
     Coverage by birth cohort: the share of a cohort that draws an old-age
-    pension, a straight line in birth year fitted to PSA's share of people
-    aged 60 and over drawing one, in the years the NTA population by single
-    age is available (2000, 2004, 2005, 2007, 2010, 2015).
+    pension, a straight line in birth year fitted to the share of people
+    aged 60 and over drawing one (pensioners_share) in the years a
+    consistent population by single age is available (2000, 2004, 2005,
+    2007, 2010, 2015-2018).
 
     Returns:
         (c0, c1): coverage of the cohort born in COHORT_BASE_YEAR and its
             rise per birth year
     """
-    pop = _nta_population()
+    pop = _populations_60plus()
     years = sorted(y for y in pop if y in PSA_60PLUS_PENSION_SHARE)
 
     def resid(params):
         return [
-            _predicted_share(params, pop[y], y)
-            - PSA_60PLUS_PENSION_SHARE[y] / 100
+            _predicted_share(params, pop[y], y) - pensioners_share(y, pop[y])
             for y in years
         ]
 

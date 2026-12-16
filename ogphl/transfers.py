@@ -8,7 +8,7 @@ a person receives keeps its intended size as the population ages (OG-Core
 PSLmodels/OG-Core#1297); a share fixed at one year's population would hand
 the growing older cohorts ever less per person, or the shrinking ones more.
 
-Government transfers (2.05% of GDP in 2024, uniformed-service pensions
+Government transfers (1.98% of GDP in 2024, uniformed-service pensions
 included) go to the households each
 program's rules target, with every eligible person in a program receiving
 the same amount. Under current policy the programs pay a set benefit per
@@ -42,8 +42,11 @@ from ogphl.pensions import (
     GSIS_SOCIAL_INSURANCE_2024,
 )
 
-# Military and uniformed personnel pensions, PHP billion, GAA 2024
-MUP_PENSIONS_2024 = 129.82
+# Military and uniformed personnel pensions paid in 2024, PHP billion: DBM
+# BESF FY2026 Table B.1, "Pension, Military/Uniformed Personnel", 2024
+# actual (cash basis; the GAA 2024 appropriation was 129.82). Retirement
+# gratuities and terminal leave, lump sums at separation, are not pensions.
+MUP_PENSIONS_2024 = 111.48
 
 STARTING_AGE = 20
 
@@ -54,7 +57,7 @@ STARTING_AGE = 20
 # Sources: DSWD 2024 Annual Report fund utilisation (obligations); GAA
 # 2024 (TUPAD, fuel subsidies); SSS 2024 audited financial statements,
 # note 28; GSIS 2024 audited financial statements (benefits other than
-# old-age pensions, estimated); GAA 2024 Pension and Gratuity Fund
+# old-age pensions, estimated); BESF FY2026 Table B.1, 2024 actual
 # (uniformed pensions); PVAO (veterans).
 TRANSFER_PROGRAMS = {
     # conditional cash grants to poor households with children under 18,
@@ -88,9 +91,8 @@ TRANSFER_PROGRAMS = {
         (20, 99),
         "coverage",
     ),
-    # military and uniformed personnel pensions, GAA 2024 Pension and
-    # Gratuity Fund ("Pension, Military/Uniformed Personnel", PHP 129.82
-    # billion; survivor pensions are not separable). Not contributory and
+    # military and uniformed personnel pensions, 2024 actual (BESF FY2026
+    # Table B.1; survivor pensions are not separable). Not contributory and
     # indexed by law to the pay of active personnel (PD 1638 sec. 17, RA
     # 8551 sec. 34), so paid as a transfer that grows with GDP per adult;
     # from 56, the compulsory retirement age of AFP officers below general
