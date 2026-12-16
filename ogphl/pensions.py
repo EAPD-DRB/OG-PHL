@@ -227,10 +227,10 @@ def _populations_60plus():
     """
     Population aged 60 and over by single age, thousands, by year: the NTA
     population (ages 60-79 and the 80+ group, placed at OPEN_GROUP_AGE) for
-    its years in thousands (1990-2015, every five years), and for 2016-2018 a linear interpolation between the NTA's
-    2015 and the UN's 2020 (World Population Prospects 2024 through
-    EAPD-DRB/Population-Data, the archive OG-Core reads; 80+ grouped the
-    same way).
+    its years in thousands (1990-2015, every five years), and for 2016-2018
+    a linear interpolation between the NTA's 2015 and the UN's 2020 (World
+    Population Prospects 2024 through EAPD-DRB/Population-Data, the archive
+    OG-Core reads; 80+ grouped the same way).
 
     Returns:
         dict: year -> (ages, population), both arrays
