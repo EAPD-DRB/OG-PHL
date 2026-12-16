@@ -1,10 +1,10 @@
 | Industry | Private capital share | Productivity Z | Share of exports (%) |
 |---|---|---|---|
-| Agriculture | 0.234 | 0.783 | 2.7 |
-| Electronics and machinery | 0.406 | 0.554 | 6.4 |
-| Other manufacturing and mining | 0.393 | 0.716 | 10.2 |
-| Electricity | 0.610 | 0.386 | 1.4 |
-| Trade, transport and hotels | 0.167 | 0.915 | 30.8 |
-| Business services | 0.156 | 0.784 | 32.7 |
-| Other services | 0.356 | 0.819 | 15.5 |
-| Construction | 0.353 | 0.687 | 0.3 |
+| Agriculture | 0.116 | 0.803 | 2.5 |
+| Electronics and machinery | 0.494 | 0.477 | 5.7 |
+| Other manufacturing and mining | 0.476 | 0.626 | 9.3 |
+| Electricity | 0.613 | 0.383 | 1.5 |
+| Trade, transport and hotels | 0.120 | 0.914 | 30.1 |
+| Business services | 0.159 | 0.786 | 34.1 |
+| Other services | 0.377 | 0.798 | 16.6 |
+| Construction | 0.365 | 0.676 | 0.3 |

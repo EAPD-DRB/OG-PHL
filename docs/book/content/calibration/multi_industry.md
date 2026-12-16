@@ -135,7 +135,7 @@ Multi-industry baseline: main macro paths, 2025–2075, with the 2025 data.
 
 ## Limits
 
-- **Government consumption is the single model's,** 12.0% of GDP against 15.1% in PSA's accounts ({ref}`Chap_GovCalib`), and 77% of it is other services' value added, so other services is 1.8 points smaller than in the table. Household consumption is higher than PSA's, as in the single model.
+- **Government consumption is the single model's,** 11.9% of GDP against 15.1% in PSA's accounts ({ref}`Chap_GovCalib`), and 79% of it is other services' value added, so other services is 1.8 points smaller than in the table. Household consumption is higher than PSA's, as in the single model.
 - **OG-Core has no intermediate inputs.** Industries produce value added; the table's purchases between industries enter only through the tracing above. A cost shock to one industry reaches the others in the OG-CLEWS link through its own use of the table, not through OG-Core.
 - **Exports and imports** are measured in value added: exports are their domestic value added and imports those for domestic final demand, so both are smaller than PSA's gross figures; net exports compare. Imports are perfect substitutes for domestic goods, and there is no real exchange rate.
 - **One wage** across industries, so employment by industry follows labor income, not headcount.
