@@ -348,6 +348,13 @@ def model_parameters(packaged=None):
             GDP_PER_ADULT_2025 * MODEL_INCOME_TO_GDP_2025
         ),
         "retirement_age": [pensions.RETIREMENT_AGE_PARAMETER],
+        "alpha_db": [[pensions.ALPHA_DB]],
+        "replacement_rate_adjust": pensions.replacement_rate_adjust(
+            pensions.PENSION_SCALE, pensions.CEILING_RATIO_2025
+        ),
+        "pension_regimes": pensions.pension_regimes(
+            pensions.ALPHA_DB, pensions.CEILING_RATIO_2025
+        ),
         "mtry_params": informality.capital_mtry_params(),
         "capital_income_tax_noncompliance_rate": (
             informality.capital_noncompliance_rates()

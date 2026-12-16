@@ -56,11 +56,15 @@ ROWS_2025 = {
     "cons tax/Y[2025]": ("Consumption taxes", "OECD 2023", "tau_c"),
     "wealth tax/Y[2025]": ("Taxes on property held", "OECD 2023", "p_wealth"),
     "bequest tax/Y[2025]": ("Estate and donor's taxes", "OECD 2023", "tau_bq"),
-    "TR/Y[2025]": ("Cash transfers", "programmes, 2024", "alpha_T (path)"),
+    "TR/Y[2025]": (
+        "Cash transfers (uniformed pensions included)",
+        "programmes, 2024",
+        "alpha_T (path)",
+    ),
     "pensions/Y[2025]": (
-        "Old-age pensions",
-        "SSS, GSIS, uniformed 2024",
-        "pension phase-in",
+        "Old-age pensions (SSS, GSIS)",
+        "SSS 2025 (audited), GSIS",
+        "pension scale",
     ),
     "primary balance/Y[2025]": (
         "Primary balance",
@@ -117,11 +121,6 @@ CHECKS_2025 = {
     "current account/Y[2025]": ("Current account", -0.035, "WDI 2025"),
 }
 ROWS_SS = {
-    "pensions/Y": (
-        "Old-age pensions, mature system",
-        "1.58% x 4.79 maturation",
-        "pension scale",
-    ),
     "D/Y": (
         "Government debt (anchor)",
         "MTFF 60% (national government), consolidated",

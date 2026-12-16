@@ -6,11 +6,12 @@ compute the matching model moments from a solved ``SS_vars.pkl`` and
 Two tables. ``TRANSITION_TARGETS`` are scored in 2025, the first transition
 year, because the data describe the Philippines today, whose population is
 far younger than the steady state's: every tax, transfers, the primary
-balance, pensions paid today, private investment (the 2025-29 average,
-which sets patience), the foreign-owned share of capital and the initial
-wealth.
-``TARGETS`` are the long-run settings scored in the steady state: the mature
-pension system, the debt anchor, public investment, remittances and the
+balance, pensions paid today (their long-run level is an outcome of
+coverage by cohort and the SSS rules, ogphl/pensions.py), private
+investment (the 2025-29 average, which sets patience), the foreign-owned
+share of capital and the initial wealth.
+``TARGETS`` are the long-run settings scored in the steady state: the debt
+anchor, public investment, remittances and the
 government's interest rate. Every target carries its source. Revenue shares
 are the OECD Revenue Statistics in Asia and the Pacific 2025 (Philippines,
 2023); non-tax revenue is netted against spending.
@@ -69,14 +70,6 @@ TARGETS = {
         "infrastructure programme less subsidies and equity to government "
         "corporations; ogphl/market_basis.py PUBLIC_INVESTMENT)",
     ),
-    "pensions/Y": (
-        0.0757,
-        "old-age pensions paid in 2024, 1.58% of GDP (SSS retirement "
-        "benefits 0.64, audited; GSIS old-age pensions ~0.45; uniformed "
-        "services 0.49, GAA Pension and Gratuity Fund) x 4.79, the rise in "
-        "covered retirees per covered worker to the steady state "
-        "(ogphl/pensions.py)",
-    ),
     # External
     "RM/Y": (
         0.0812,
@@ -134,17 +127,18 @@ TRANSITION_TARGETS = {
         "since an annual tax on wealth would tax every peso saved",
     ),
     "TR/Y[2025]": (
-        0.0157,
+        0.0205,
         "alpha_T: government cash transfers to households, 2024: social "
         "assistance 0.89 (DSWD obligations: 4Ps less its ~16% "
         "administration, social pension, AICS, AKAP, livelihood grants, "
         "food credits; DOLE TUPAD; DOTr fuel subsidies) + contributory "
-        "benefits other than old-age pensions 0.68 (SSS survivor, "
+        "benefits other than old-age pensions 0.63 (SSS survivor, "
         "disability, maternity, sickness, funeral and unemployment 0.41, "
-        "audited; GSIS benefits other than old-age pensions ~0.23; "
-        "veterans' pensions 0.04). Old-age pensions are modelled "
-        "separately; transfers to LGUs and enterprises are not household "
-        "income",
+        "audited; GSIS benefits other than old-age pensions ~0.22) + "
+        "uniformed-service pensions 0.49 (GAA Pension and Gratuity Fund) + "
+        "veterans' pensions 0.04 (ogphl/transfers.py). SSS and GSIS old-age "
+        "pensions are modelled separately; transfers to LGUs and "
+        "enterprises are not household income",
     ),
     "primary balance/Y[2025]": (
         -0.0251,
@@ -155,9 +149,11 @@ TRANSITION_TARGETS = {
         "year to 2035 (with the phase-in)",
     ),
     "pensions/Y[2025]": (
-        0.0158,
-        "old-age pensions paid in 2024 (ogphl/pensions.py); the phase-in "
-        "start of the benefit scale",
+        0.0113,
+        "SSS and GSIS old-age pensions paid in 2025: SSS retirement "
+        "benefits 0.68 (2025 annual report, audited); GSIS old-age "
+        "pensions ~0.45 (the 2024 estimate's share of GDP) "
+        "(ogphl/pensions.py); the benefit scale",
     ),
     "I/Y[2025-29]": (
         PRIVATE_INVESTMENT,

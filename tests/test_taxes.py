@@ -219,10 +219,8 @@ def test_pensions_are_sss_db(packaged):
     informal groups draw none, the third half) times the SSS ceiling on
     salary credits (benefits use at most PHP 20,000 a month, which binds for
     the top groups, weighted by SSS's share of old-age spending), times one
-    scale tuned to old-age spending. The scale phases in from a share of its
-    mature value in 2025, set so 2025 outlays match today's 1.58% of GDP, to
-    the mature value over 17 years, the life expectancy at 60 of the covered
-    groups (ogphl/pensions.py)."""
+    scale set to 2025 outlays, and the 2025-27 SSS increases by calendar
+    year; pension_regimes give each cohort its coverage (ogphl/pensions.py)."""
     assert packaged["pension_system"] == "Defined Benefits"
     assert packaged["retirement_age"] == [pensions.RETIREMENT_AGE_PARAMETER]
     assert packaged["yr_contrib"] == 40
@@ -231,16 +229,49 @@ def test_pensions_are_sss_db(packaged):
         0.02 * 13 / 12, abs=1e-4
     )
     rows = np.array(packaged["replacement_rate_adjust"])
-    assert rows.shape == (18, 7)
+    assert rows.shape == (4, 7)
+    assert rows.tolist() == pensions.replacement_rate_adjust(
+        pensions.PENSION_SCALE, pensions.CEILING_RATIO_2025
+    )
     covered = pensions.COVERAGE > 0
-    assert np.all(rows[-1, ~covered] == 0)
+    assert np.all(rows[:, ~covered] == 0)
     # the ceiling bites more the higher the group's earnings
-    per_covered = rows[-1, covered] / pensions.COVERAGE[covered]
+    per_covered = rows[0, covered] / pensions.COVERAGE[covered]
     assert np.all(np.diff(per_covered) <= 1e-6)
-    assert 0.5 < per_covered[-1] / per_covered[0] < 1.0
-    phase = rows[:, 3] / rows[-1, 3]
-    assert 0.5 < phase[0] <= 1.0
-    assert np.all(np.diff(phase) >= 0)
+    # the increases raise the pensions already paid, then hold
+    assert np.all(np.diff(rows[:, 3]) > 0)
+    assert packaged["pension_regimes"] == pensions.pension_regimes(
+        pensions.ALPHA_DB, pensions.CEILING_RATIO_2025
+    )
+
+
+def test_cohort_coverage_fits_the_psa_series():
+    """Coverage by birth cohort reproduces PSA's share of people aged 60 and
+    over drawing an SSS or GSIS retirement pension (2000-2015) within a
+    point, and rises to today's coverage of workers."""
+    params = pensions.fit_cohort_coverage()
+    pop = pensions._nta_population()
+    for year, share in pensions.PSA_60PLUS_PENSION_SHARE.items():
+        if year in pop:
+            model = pensions._predicted_share(params, pop[year], year)
+            assert model == pytest.approx(share / 100, abs=0.01)
+    assert pensions.cohort_factor(1940, params) < 0.5
+    assert pensions.cohort_factor(1970, params) == 1.0
+
+
+def test_sss_increases_follow_the_circular():
+    """SSS Circular 2026-002: +10% in September 2025, June 2026 and
+    September 2027 for those already pensioners, in real terms with the
+    GDP deflator; a cohort gets only the tranches from its first year."""
+    path = pensions.sss_increase_path()
+    assert path[0] == 1.0 and np.all(np.diff(path) > 0)
+    assert pensions.sss_increase_for_cohort(2028) == 1.0
+    assert (
+        pensions.sss_increase_for_cohort(2020)
+        > pensions.sss_increase_for_cohort(2026)
+        > pensions.sss_increase_for_cohort(2027)
+        > 1.0
+    )
 
 
 def test_alpha_i_is_the_mtff_infrastructure_program(packaged):
