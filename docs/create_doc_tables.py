@@ -424,7 +424,7 @@ def main(out_dir):
         ("Personal income tax", "PIT/Y", "TRAIN schedule x compliance"),
         ("Social security contributions", "payroll/Y", "tau_payroll"),
         (
-            "Corporate income tax (2.90) + income taxes not allocable (0.30)",
+            "Corporate income tax (2.93) + income taxes not allocable (0.27)",
             "CIT/Y",
             "cit_rate x collections factor",
         ),

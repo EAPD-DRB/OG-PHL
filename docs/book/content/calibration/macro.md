@@ -56,7 +56,7 @@ The evidence is realised income on exactly the claims behind the foreign-owned s
 
 ### Remittances as a share of GDP
 
-$\alpha_{RM,1}$ and $\alpha_{RM,T}$ are both 8.12% of GDP at market prices (0.08768 of the model's $Y$). The level is *personal* remittances, the BPM6 measure of household income from abroad, which is the concept the model's $RM$ represents: BSP reports 2025 personal remittances of US\$39.62 billion and cash remittances of US\$35.63 billion, the latter 7.3% of GDP, so personal remittances are $0.073 \times 39.62/35.63 = 8.12\%$, inside the 8.0–9.0% band BSP research reports since 2017 {cite}`BayangosLubangco:2025`. The growth path $g_{RM}$ holds remittances at a constant share of the baseline's GDP (see {doc}`households`); in the baseline they stay between 8.07% and 8.12% of GDP.
+$\alpha_{RM,1}$ and $\alpha_{RM,T}$ are both 8.12% of GDP at market prices (0.08768 of the model's $Y$). The level is *personal* remittances, the BPM6 measure of household income from abroad, which is the concept the model's $RM$ represents: BSP reports 2025 personal remittances of US\$39.62 billion and cash remittances of US\$35.63 billion, the latter 7.3% of GDP, so personal remittances are $0.073 \times 39.62/35.63 = 8.12\%$, inside the 8.0–9.0% band BSP research reports since 2017 {cite}`BayangosLubangco:2025`. The growth path $g_{RM}$ holds remittances at a constant share of the baseline's GDP (see {doc}`households`); in the baseline they stay between 8.08% and 8.12% of GDP.
 
 ### Payments abroad
 
@@ -155,7 +155,7 @@ name: FigMacroPathsPHL
 The baseline's main macro paths, 2025–2075, with the 2025 data as open circles. Drawn by `docs/create_doc_figures.py` from the baseline.
 ```
 
-Investment rises from 20.3% of GDP in 2025 to 23.2% in 2030, as private investment rises with the young workforce, from 15.8% to 19.5% (public investment falls with the programme, from 4.5% to 3.8%), then falls slowly as the population ages; the foreign share of capital rises to about 23.5% and holds there into the 2040s, then falls; household wealth relative to GDP dips to 1.69 around 2040 and then rises to 1.93 in the steady state. The owners' return $r_p$ is well above the firm's return because it includes the public-capital rent and what domestic owners keep from foreign-owned capital above the world rate ({ref}`Chap_FirmCalib`).
+Investment rises from 20.3% of GDP in 2025 to 23.3% in 2030, as private investment rises with the young workforce, from 15.8% to 19.6% (public investment falls with the programme, from 4.5% to 3.8%), then falls slowly as the population ages; the foreign share of capital rises to about 23.5% and holds there into the 2040s, then falls; household wealth relative to GDP dips to 1.69 around 2040 and then rises to 1.93 in the steady state. The owners' return $r_p$ is well above the firm's return because it includes the public-capital rent and what domestic owners keep from foreign-owned capital above the world rate ({ref}`Chap_FirmCalib`).
 
 ### Fiscal paths against actuals and the programme
 
