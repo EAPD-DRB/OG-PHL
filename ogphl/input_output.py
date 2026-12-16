@@ -255,10 +255,10 @@ INDUSTRIAL_ELECTRICITY_USERS = [
 
 # ---------------------------------------------------------------- settings
 # The single model's solved first year (official baseline run, commit
-# 3ed596e, TPI_vars at t = 0): output, capital, labour and public capital,
+# b6173ab, TPI_vars at t = 0): output, capital, labour and public capital,
 # in model units. The table describes the first year, so productivity is set
 # at these factor quantities.
-SINGLE_YEAR0 = {"Y": 0.315769, "K": 0.667744, "L": 0.265653, "K_g": 0.113033}
+SINGLE_YEAR0 = {"Y": 0.315749, "K": 0.667703, "L": 0.265636, "K_g": 0.113026}
 # Rescales of each industry's Z that bring every industry's price to one in
 # the multi-industry baseline's first year (TPI_vars p_m at t = 0), found by
 # solving it (examples/run_og_phl_multi_industry.py) and multiplying by the
