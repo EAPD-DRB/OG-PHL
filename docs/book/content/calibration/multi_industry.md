@@ -77,7 +77,7 @@ Electricity's value added is then 0.68 of its sales, close to the 0.64 that fuel
 
 **Goods units.** The `io_matrix` rows for the six goods are scaled by a common factor so the single model's preference parameters (`chi_n`, `chi_b`) carry over unchanged.
 
-**Foreign-owned capital.** OG-Core sets foreign-owned capital at a share, `zeta_K`, of the gap between the capital firms would use at the world interest rate and what domestic savers own. With several industries it values that demand at the wage the last industry would pay at the world rate (with capital and labor only), not the single model's, so the single model's `zeta_K` (0.117) gives a foreign-owned share of 13% instead of the measured 21.3%. `zeta_K` is fitted to the measured share again: 0.240. Foreign investment is an inflow in every year, as in the data.
+**Foreign-owned capital.** OG-Core sets foreign-owned capital at a share, `zeta_K`, of the gap between the capital firms would use at the world interest rate and what domestic savers own. With several industries it values that demand at the wage the last industry would pay at the world rate (with capital and labor only), not the single model's, so the single model's `zeta_K` (0.117) gives too small a foreign-owned share. `zeta_K` is fitted to the measured share again: 0.240. Foreign investment is an inflow in every year, as in the data.
 
 By industry:
 
