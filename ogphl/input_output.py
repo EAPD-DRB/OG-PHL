@@ -200,6 +200,14 @@ FUEL_SHARE_OF_CCHEM = 0.26
 # electric cooperatives charge less (2.15% if PHP 1-2 less), and 2.64% if
 # the rates exclude VAT. The table has 3.4%.
 HOUSEHOLD_ELECTRICITY_SHARE = 0.024
+# Imports of business services, 2025 over 2023 in pesos: BSP's BPM6 services
+# imports (Table 1.2, annual, US$ million) of other business services (8,881
+# and 8,272), telecommunications, computer and information services (1,935 and
+# 2,186) and charges for the use of intellectual property (452 and 382),
+# 11,268 and 10,840, at BSP's average peso-dollar rates (55.630 and 57.505).
+# The rebalancing would otherwise spread the growth of total imports freely
+# across products (business services +38% against +14% for all imports).
+BUSINESS_SERVICES_IMPORT_GROWTH = (10_840 * 57.505) / (11_268 * 55.630)
 # Service products (ISIC sections F to S): made where they are delivered, so
 # none is imported and re-exported
 SERVICES = [
@@ -502,6 +510,10 @@ def rebalance(s, na):
         tot = BUSINESS_ELECTRICITY_2024[key] * growth
         for x, v in (row / row.sum() * tot).items():
             fixed[("celec", x)] = v
+    # business-services imports follow BSP's services imports
+    fixed[("row", "cbsrv")] = (
+        s.loc["row", "cbsrv"] * BUSINESS_SERVICES_IMPORT_GROWTH
+    )
     cons = [
         ({(fa, x): 1 for fa in f for x in codes}, na["gva"][g])
         for g, codes in groups.items()
