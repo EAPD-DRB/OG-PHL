@@ -138,7 +138,7 @@ def main():
             for name, pm, y, v in zip(io.INDUSTRIES, p_m, y_m / y_m.sum(), va):
                 print(f"{name:32s} {pm:7.4f} {y:7.4f} {v:7.4f}")
 
-    model = ss_moments(ss)
+    model = ss_moments(ss, p)
     model["wealth 75+/65-74"] = wealth_rundown(ss, p)
     rc = float(np.max(np.abs(ss["resource_constraint_error"])))
     print(

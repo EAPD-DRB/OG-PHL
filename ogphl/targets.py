@@ -317,12 +317,15 @@ def tpi_moments(tpi, t=0, p=None):
     return m
 
 
-def ss_moments(ss):
+def ss_moments(ss, p=None):
     """
     Model side of every dashboard row from a solved steady state.
 
     Args:
         ss (dict): a solved ``SS_vars.pkl``
+        p (Specifications or None): the run's parameters; with several
+            industries the goods are valued at their prices, as in
+            ``tpi_moments``
 
     Returns:
         m (dict): model moments, keyed like ``TARGETS``, plus untargeted
@@ -337,8 +340,16 @@ def ss_moments(ss):
     Y_model = float(np.squeeze(ss["Y"]))
     # GDP at market prices: the model's Y plus the consumption tax
     Y = Y_model + sc("cons_tax_revenue")
-    C = sc("C")
-    nx = Y_model - C - sc("I") - sc("I_g") - sc("G")
+    multi = p is not None and getattr(p, "M", 1) > 1
+    # with several industries the goods are valued at their prices (with
+    # one, every price is one and C is the consumption of the one good)
+    C = float(np.sum(ss["C_i"] * ss["p_i"])) if multi else sc("C")
+    G = sc("G") * sc("p_g") if multi else sc("G")
+    I_g = sc("I_g") * sc("p_Ig") if multi else sc("I_g")
+    if multi and getattr(p, "trade_by_industry", False):
+        nx = sc("X") - sc("imports")
+    else:
+        nx = Y_model - C - sc("I") - I_g - G
     m = {
         "PIT/Y": sc("iit_revenue") / Y,
         "payroll/Y": sc("payroll_tax_revenue") / Y,
@@ -354,15 +365,15 @@ def ss_moments(ss):
         "D_f/D": sc("D_f") / sc("D") if sc("D") else np.nan,
         "interest abroad/Y": (sc("debt_service_ext") + sc("r_p") * sc("D_f"))
         / Y,
-        "G/Y": sc("G") / Y,
+        "G/Y": G / Y,
         "TR/Y": sc("TR") / Y,
-        "I_g/Y": sc("I_g") / Y,
+        "I_g/Y": I_g / Y,
         "pensions/Y": sc("agg_pension_outlays") / Y,
         "K_f/K": sc("K_f") / sc("K"),
         "RM/Y": sc("RM") / Y,
         "NX/Y": nx / Y,
         "K/Y": sc("K") / Y,
-        "(I+I_g)/Y": (sc("I") + sc("I_g")) / Y,
+        "(I+I_g)/Y": (sc("I") + I_g) / Y,
         "C/Y purch.": (C + sc("cons_tax_revenue")) / Y,
         "B/Y": sc("B") / Y,
         "BQ/Y": sc("BQ") / Y,

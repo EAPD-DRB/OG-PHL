@@ -187,7 +187,7 @@ def main(out_dir):
     )
     os.makedirs(OUT, exist_ok=True)
     m25 = tpi_moments(tpi, 0, p)
-    mss = ss_moments(ss)
+    mss = ss_moments(ss, p)
 
     # 1. the 2025 dashboard: what each tuned setting is set to
     rows = []
