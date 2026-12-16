@@ -200,6 +200,22 @@ FUEL_SHARE_OF_CCHEM = 0.26
 # electric cooperatives charge less (2.15% if PHP 1-2 less), and 2.64% if
 # the rates exclude VAT. The table has 3.4%.
 HOUSEHOLD_ELECTRICITY_SHARE = 0.024
+# Service products (ISIC sections F to S): made where they are delivered, so
+# none is imported and re-exported
+SERVICES = [
+    "ccons",
+    "ctrad",
+    "ctran",
+    "chotl",
+    "ccomm",
+    "cfsrv",
+    "creal",
+    "cbsrv",
+    "cpadm",
+    "ceduc",
+    "cheal",
+    "cosrv",
+]
 # VAT on electricity (12%, statutory), on household purchases; the table
 # books no product tax on electricity.
 ELECTRICITY_VAT = 0.12
@@ -534,6 +550,18 @@ def _trace(s, a, c, h=None):
     T = s[c].sum().values
     sig = np.where(D + Mi > 0, D / np.where(D + Mi > 0, D + Mi, 1), 0)
     b = np.where(T > 0, (D + Mi) / np.where(T > 0, T, 1), 0)
+    # services cannot be imported and re-exported (UN Handbook on Supply and
+    # Use Tables, 2018, 8.33 and 8.77): their exports are made at home, and
+    # their imports go to home uses
+    E = s.loc[c, "row"].values * b
+    svc = np.array([x in SERVICES for x in c]) & (E > 0)
+    sig_x = np.where(svc, 1.0, sig)
+    home_supply = D + Mi - E
+    sig = np.where(
+        svc & (home_supply > 0),
+        np.maximum(D - E, 0) / np.where(home_supply > 0, home_supply, 1),
+        sig,
+    )
     g = np.where(T > 0, s.loc["trc", c].values / np.where(T > 0, T, 1), 0)
     msh = s.loc[c, "trc"].values / s.loc[c, "trc"].sum()
     b_hh = b.copy()
@@ -551,7 +579,8 @@ def _trace(s, a, c, h=None):
     U = s.loc[c, a].values
     Ub = np.column_stack([to_basic(U[:, j]) for j in range(len(a))])
     A = P @ (sig[:, None] * Ub) / X[None, :]
-    return X, sig, P, Ub, to_basic, np.linalg.inv(np.eye(len(a)) - A)
+    L = np.linalg.inv(np.eye(len(a)) - A)
+    return X, sig, P, Ub, to_basic, L, sig_x
 
 
 def by_industry(series):
@@ -568,7 +597,7 @@ def _home_by_commodity(s, a, c, h):
 
 def io_rows(s, a, c, h, f):
     """Value added by industry per unit of each good (rows sum to 1)."""
-    X, sig, P, _, to_basic, L = _trace(s, a, c, h)
+    X, sig, P, _, to_basic, L, _ = _trace(s, a, c, h)
     v = s.loc[f, a].sum().values / X
     mk = s.loc[c, h].sum(axis=1).values
     home = s.loc[a, h].sum(axis=1).values  # home consumption by activity
@@ -644,14 +673,14 @@ def final_demand_and_trade(s, a, c, h, f):
         ("hh"), government, infrastructure and private capital; exports'
         value added by industry, summing to one
     """
-    X, sig, P, Ub, to_basic, L = _trace(s, a, c, h)
+    X, sig, P, Ub, to_basic, L, sig_x = _trace(s, a, c, h)
     v = s.loc[f, a].sum().values / X
     zero = np.zeros(len(a))
 
-    def trace(d, home=zero, households=False):
-        x = L @ (P @ (to_basic(d, households) * sig) + home)
+    def trace(d, home=zero, households=False, share=sig):
+        x = L @ (P @ (to_basic(d, households) * share) + home)
         va = by_industry(pd.Series(v * x, index=a))
-        m = ((1 - sig) * to_basic(d, households)).sum() + (
+        m = ((1 - share) * to_basic(d, households)).sum() + (
             ((1 - sig)[:, None] * Ub / X[None, :]) @ x
         ).sum()
         return va, m
@@ -674,7 +703,7 @@ def final_demand_and_trade(s, a, c, h, f):
     public = PUBLIC_INVESTMENT[0] * gdp
     infra, m_infra = trace(inv * cons)
     private, m_private = trace(inv - public * cons)
-    x, _ = trace(s.loc[c, "row"].values.astype(float))
+    x, _ = trace(s.loc[c, "row"].values.astype(float), share=sig_x)
     rows = {
         "gov": gov / gov.sum(),
         "infra": infra / infra.sum(),
