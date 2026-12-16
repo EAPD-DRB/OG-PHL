@@ -107,8 +107,8 @@ TRANSITION_TARGETS = {
     "payroll/Y[2025]": (0.0278, "SSC, OECD Revenue Statistics 2025, PHL 2023"),
     "CIT/Y[2025]": (
         0.0320,
-        "CIT 2.90 + income taxes not allocable between persons and "
-        "corporations 0.30 (OECD 2023); non-tax revenue (Treasury income "
+        "CIT 2.93 + income taxes not allocable between persons and "
+        "corporations 0.27 (OECD 2023); non-tax revenue (Treasury income "
         "from government capital, fees) is netted against spending",
     ),
     "cons tax/Y[2025]": (
