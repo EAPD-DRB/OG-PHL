@@ -9,7 +9,7 @@
 | $I$ | Number of different consumption goods | 1 |
 | $\lambda_{j}$ | Lifetime income group percentages | Too large to report here, see default parameters JSON |
 | $e_{j,s,t}$ | Deterministic ability process | Too large to report here, see default parameters JSON |
-| $\beta_{j,ann}$ | Annual rate of time preference for households | [0.936...0.936] |
+| $\beta_{j,ann}$ | Annual rate of time preference for households | [0.934...0.934] |
 | $\sigma$ | Coefficient of constant relative risk aversion | 1.500 |
 | $\alpha_i$ | Share parameters for each good in the composite consumption good | [1.000...1.000] |
 | $c_{min,i}$ | Minimum consumption levels for each good in the composite consumption good | [0.000...0.000] |
