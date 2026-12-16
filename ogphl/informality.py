@@ -13,15 +13,27 @@ collections (exemptions, under-reporting, withholding gaps).
 The marginal tax on returns to saving is separate (OG-Core's
 ``mtry_params``, which enter only the savings decision): a flat
 ``CAPITAL_INCOME_MTR`` for every group, with no non-compliance on top.
-Philippine interest pays a 20% final tax withheld by banks whatever the
-saver's formality, dividends 10%, owner-occupied housing nothing, and
-unincorporated business income the PIT schedule or the 8% option with low
-compliance. Weighted by an assumed mix of household capital income (housing
-and land 35% untaxed, unincorporated business 25% at 5-10%, the personal
-layer on equity 20% at about 5%, interest-bearing assets 20% at 20% of the
-nominal return), the effective marginal rate is about 8% (range 6-12%): an
-approximation. The tax actually paid on capital income still comes from the
-TRAIN effective-rate function on total income.
+OG-Core taxes the whole return on the household's single portfolio (r_p
+times wealth: domestically owned private capital and resident-held
+government debt), and the return on capital is already after the business
+tax, so the rate is the personal-layer tax per peso of portfolio income,
+each statutory rate weighted by its income share:
+- government debt, 5.3% of portfolio income in 2025 (the model's own
+  shares): a 20% final tax on nominal interest (RA 12214), 27% of the real
+  return at the 5.51% effective rate;
+- corporate capital, about 63%: dividends 10% times the share paid out
+  (30-60%, an assumption; no source found), plus 15% on realised gains on
+  unlisted shares; listed shares pay a 0.1% transaction tax;
+- household businesses, about 27%: the income-tax schedule times the
+  covered groups' compliance (0.49), and many earn below the PHP 250,000
+  zero bracket (an assumption);
+- owner-occupied dwellings, about 5%: imputed rent is untaxed.
+The capital-income shares are PSA's 2023 income and outlay accounts
+(corporate and household operating surplus, through the ECB's IDCS) less
+land rents and profits as in ogphl/market_basis.py; they add to 39.1% of
+GDP, against the model's 38.8%. Range 3.3-9.1%, central 5.8%: 6%. The tax
+actually paid on capital income still comes from the TRAIN effective-rate
+function on total income.
 """
 
 import numpy as np
@@ -34,7 +46,7 @@ STATUTORY_PHI2 = 5.0e-8
 
 # Effective marginal tax on household capital income (see above), and the
 # GS form that makes it flat at any income (as OG-ETH does)
-CAPITAL_INCOME_MTR = 0.08
+CAPITAL_INCOME_MTR = 0.06
 FLAT_GS_PHI1, FLAT_GS_PHI2 = 1.0, 20000.0
 
 

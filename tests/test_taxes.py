@@ -69,7 +69,7 @@ def test_gs_top_rate_is_statutory(gs_params):
 def test_labour_mtr_follows_the_schedule_capital_mtr_is_flat(packaged):
     """The marginal tax on labour income is the analytic derivative of the
     TRAIN schedule (same triple as the effective rate); the marginal tax on
-    returns to saving is a flat 8% at every income (ogphl/informality.py)."""
+    returns to saving is a flat 6% at every income (ogphl/informality.py)."""
     assert packaged["etr_params"] == packaged["mtrx_params"]
     assert packaged["mtry_params"] == informality.capital_mtry_params()
     phi0, phi1, phi2 = packaged["mtry_params"][0][0]
@@ -80,7 +80,7 @@ def test_labour_mtr_follows_the_schedule_capital_mtr_is_flat(packaged):
         - income ** (-phi1 - 1)
         * (income**-phi1 + phi2) ** ((-1 - phi1) / phi1)
     )
-    assert np.allclose(mtr, 0.08, atol=2e-5)
+    assert np.allclose(mtr, 0.06, atol=2e-5)
 
 
 def test_gs_is_the_statutory_train_fit(gs_params):
