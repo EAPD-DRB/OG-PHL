@@ -152,7 +152,7 @@ The calibration is documented chapter by chapter at https://eapd-drb.github.io/O
    ```
    uv run python -m ogphl.initial_wealth
    ```
-4. **The tuned values**, against the targets in `ogphl/targets.py`: the tax settings, the pension phase-in, government consumption for the years of the fiscal path (`ogphl/data/fiscal_program_PHL.csv`), the foreign-capital share, patience and the bequest weight. `examples/tune_ss.py --tpi`, given a file of parameter overrides, solves the model and prints each target against the model, and how far households' first-year wealth is from the starting wealth; hours by age are refitted with `python -m ogphl.labor`.
+4. **The tuned values**, against the targets in `ogphl/targets.py`: the tax settings, the pension benefit scale, government consumption for the years of the fiscal path (`ogphl/data/fiscal_program_PHL.csv`), the foreign-capital share, patience and the bequest weight. `examples/tune_ss.py --tpi`, given a file of parameter overrides, solves the model and prints each target against the model, and how far households' first-year wealth is from the starting wealth; hours by age are refitted with `python -m ogphl.labor`.
 5. **From the solved baseline**: the remittance growth path (`examples/save_remittance_path.py`, then solve again), the end point of the fiscal phase-in (the budget rule's first balance, in `ogphl/data/fiscal_program_PHL.csv`), the solver's warm-start seed (`examples/save_warm_start.py`), and the documentation's tables and figures (`docs/create_doc_tables.py`, `docs/create_doc_figures.py`, `scripts/plot_fiscal_paths.py`), each given the baseline's output folder.
 
 ## Disclaimer
