@@ -1,0 +1,97 @@
+dataset,entry,indicator,year,usd_bn,description
+BOP,DB_T,D_D41G,2014,0.1559,of which interest
+BOP,DB_T,D_D41G,2015,0.1805,of which interest
+BOP,DB_T,D_D41G,2016,0.2992,of which interest
+BOP,DB_T,D_D41G,2017,0.4253,of which interest
+BOP,DB_T,D_D41G,2018,0.7935,of which interest
+BOP,DB_T,D_D41G,2019,0.8634,of which interest
+BOP,DB_T,D_D41G,2020,0.6044,of which interest
+BOP,DB_T,D_D41G,2021,0.1805,of which interest
+BOP,DB_T,D_D41G,2022,1.5328,of which interest
+BOP,DB_T,D_D41G,2023,3.0167,of which interest
+BOP,DB_T,D_D41G,2024,3.4159,of which interest
+BOP,DB_T,D_D41G,2025,3.1869,of which interest
+BOP,DB_T,D_F5_D42S,2014,3.3069,of which dividends
+BOP,DB_T,D_F5_D42S,2015,3.2558,of which dividends
+BOP,DB_T,D_F5_D42S,2016,2.7762,of which dividends
+BOP,DB_T,D_F5_D42S,2017,2.8673,of which dividends
+BOP,DB_T,D_F5_D42S,2018,3.4764,of which dividends
+BOP,DB_T,D_F5_D42S,2019,2.843,of which dividends
+BOP,DB_T,D_F5_D42S,2020,2.8942,of which dividends
+BOP,DB_T,D_F5_D42S,2021,3.7835,of which dividends
+BOP,DB_T,D_F5_D42S,2022,1.6754,of which dividends
+BOP,DB_T,D_F5_D42S,2023,2.7827,of which dividends
+BOP,DB_T,D_F5_D42S,2024,2.0669,of which dividends
+BOP,DB_T,D_F5_D42S,2025,2.6312,of which dividends
+BOP,DB_T,D_F5_D43S,2014,0.8768,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2015,0.7468,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2016,0.7102,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2017,0.8626,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2018,0.8966,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2019,1.132,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2020,0.9442,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2021,1.0971,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2022,1.2855,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2023,1.3114,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2024,1.1697,of which reinvested earnings
+BOP,DB_T,D_F5_D43S,2025,1.4591,of which reinvested earnings
+BOP,DB_T,D_F_D4P,2014,4.2771,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2015,4.1232,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2016,3.7108,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2017,4.0273,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2018,5.0901,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2019,4.7729,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2020,4.2933,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2021,4.9952,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2022,4.4161,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2023,7.0322,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2024,6.5959,direct investment income paid abroad (debit)
+BOP,DB_T,D_F_D4P,2025,7.216,direct investment income paid abroad (debit)
+IIP,L_P,D,2014,56.6463,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2015,58.5219,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2016,64.5075,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2017,79.0163,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2018,83.1209,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2019,94.5932,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2020,103.3941,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2021,111.5257,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2022,113.3301,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2023,122.4418,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2024,129.2824,"inward direct investment, liabilities (stock)"
+IIP,L_P,D,2025,136.1304,"inward direct investment, liabilities (stock)"
+IIP,L_P,O_F4_S1Z_NV,2014,13.3605,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2015,14.5535,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2016,12.9538,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2017,11.379,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2018,13.4219,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2019,12.9991,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2020,14.3181,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2021,13.5519,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2022,14.2432,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2023,17.5359,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2024,18.2133,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,O_F4_S1Z_NV,2025,19.4893,"other investment loans, sectors other than central bank, deposit-takers and government (stock)"
+IIP,L_P,P_F3_S1Z_MV,2014,7.5368,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2015,6.7858,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2016,5.9982,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2017,5.2521,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2018,3.4773,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2019,4.8991,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2020,6.8831,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2021,9.7873,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2022,9.0337,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2023,9.1681,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2024,4.7851,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F3_S1Z_MV,2025,4.5721,"debt securities liabilities, same sectors (stock)"
+IIP,L_P,P_F5_MV,2014,51.2253,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2015,44.4176,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2016,47.3603,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2017,59.0025,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2018,58.0619,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2019,51.7944,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2020,47.2172,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2021,48.3979,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2022,38.2457,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2023,36.9279,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2024,37.6431,portfolio equity liabilities (stock)
+IIP,L_P,P_F5_MV,2025,35.2134,portfolio equity liabilities (stock)

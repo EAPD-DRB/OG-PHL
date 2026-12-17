@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+A full recalibration of the Philippine baseline to current data, documented chapter by chapter at https://eapd-drb.github.io/OG-PHL. The packaged parameters are the calibration, and every value is sourced, tuned to a named Philippine figure, or an OG-Core default with a stated reason.
+
+### Changed
+
+- **One consolidated general government.** Debt starts at 53.9% of GDP at end-2024 (FY2026 Fiscal Risks Statement), the government's "below 60%" anchor is 53.2% in those terms, and the primary balance follows the 2025 outturn and the government's programme for 2026-2030 (BESF FY2027, 193rd DBCC), then a gradual phase-in to OG-Core's budget rule, which takes over in 2036, with government consumption as the budget's residual. External debt is modelled as such, at its own interest rate (PSLmodels/OG-Core#1279), along the budget's projections to 21.7% of GDP.
+- **Interest rate on government debt** from the government's own debt data: a rollover of the effective domestic rate at the DBCC's bill-rate assumptions, made real by the GDP deflator, instead of a cross-country fit; a small debt premium at the anchor.
+- **Taxes scored on today's collections.** Every tax setting is tuned so 2025 collections match the 2023 OECD revenue statistics (each within about 3%). Income-tax compliance is set by income group (the informal half of households pays no tax on labour income); capital income faces a flat 6% marginal tax; the wealth tax carries only taxes on property held; the documentary stamp tax and non-tax revenue are netted against spending.
+- **Transfers and pensions from programme rules.** Cash transfers (1.98% of GDP, uniformed-service pensions included: indexed by law to active pay, they are paid as a transfer that grows with GDP per adult) are built programme by programme and follow the eligible population. SSS and GSIS old-age pensions follow the SSS rules with the salary-credit ceiling by group and coverage by birth cohort, fitted to PSA's pensioners aged 60 and over, counted over a consistent population (11% of people 60 and over in 2000, 21% in 2018): 1.13% of GDP in 2025, as in the data, and 5.4% in the long run, as better-covered cohorts retire. Pensions in payment are fixed in real terms; the SSS 2025-27 increases go to those already pensioners.
+- **Capital on one price basis.** The capital stock and depreciation come from the Penn World Table at current pesos; the capital share counts only reproducible capital (net of land rents and profits); public capital's output share is 0.12 from the literature, with 28% of public investment lost (IMF PIMA).
+- **Households.** Patience and the bequest weight are set together, to average private investment in 2025-29 (PSA national accounts) and to how much wealth old people keep; starting wealth by age follows the BSP Consumer Finance Survey 2021; hours by age are fitted to the Labor Force Survey; earnings by age use domestic labour income; remittances are shared by income group from FIES 2023.
+- **Demographics** run on UN projections to 2098, with fertility and mortality differing by income group (DHS 2022 and the Demographic-Gradients library).
+- **Growth** is World Bank GDP per person employed, entered as a log rate.
+- **Foreign-owned capital is paid the world rate**, 3.5%, the realised real return on the foreign-owned claims in 2023-25, instead of the households' pooled return (OG-Core's `foreign_capital_paid_world_rate`, PSLmodels/OG-Core#1279): payments abroad are 2.2% of GDP in 2025, against 2.8% in the data in current prices (about 2.0% without the inflation part of interest).
+- **GDP at market prices.** Every share is scored against market-price GDP, the basis the data are published on.
+- **Needs an unreleased OG-Core build**, pinned in `pyproject.toml`: an integration branch combining OG-Core master with the open pull requests the calibration uses. Released OG-Core cannot load the packaged parameters.
+
+### Added
+
+- Builders that write the sourced values from their sources (`python -m ogphl.market_basis`, `ogphl/capital.py`, `ogphl/pensions.py`, `ogphl/transfers.py`, `ogphl/informality.py`, `ogphl/initial_wealth.py`, `ogphl/demographic_gradients.py`) and the calibration dashboard (`ogphl/targets.py`, printed by `examples/tune_ss.py`).
+- The hours refit tool (`python -m ogphl.labor`), a warm-start seed for the steady state, and the remittance growth path from the solved baseline (`examples/save_remittance_path.py`).
+- Documentation tables and figures written from the packaged parameters and the solved baseline (`docs/create_doc_tables.py`, `docs/create_doc_figures.py`, `scripts/plot_fiscal_paths.py`).
+
+### Known gaps
+
+- Household consumption (78.7% of GDP in 2025 against 76.4%), net exports and the current account: government consumption is net of non-tax revenue, and the model has no foreign assets owned by Filipinos.
+- The domestic owners' return includes OG-Core's public-capital rent (13.4% in 2025), and peso government debt held abroad is paid it.
+- Hours worked at 20 and 21 and from 75 sit above the survey, where OG-Core's bound on the disutility of work binds.
+
 ## [0.1.1] - 2026-07-27 12:00:00
 
 ### Added

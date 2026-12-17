@@ -1,5 +1,3 @@
-# Need to fix references to Calculator, reform json, and substitute new tax
-# function call
 import multiprocessing
 from distributed import Client
 import os
@@ -13,8 +11,9 @@ from ogcore import output_tables as ot
 from ogcore import output_plots as op
 from ogcore.execute import runner
 from ogcore.utils import safe_read_pickle
-from ogphl.calibrate import Calibration
-from ogphl.utils import is_connected
+from ogphl import warm_start
+from ogphl.market_basis import EXTERNAL_DEBT_PATH
+from ogphl.targets import MODEL_PER_MARKET_GDP
 
 # Use a custom matplotlib style file for plots
 plt.style.use("ogcore.OGcorePlots")
@@ -52,11 +51,17 @@ def main():
     ) as file:
         defaults = json.load(file)
     p.update_specifications(defaults)
-    # Update parameters from calibrate.py Calibration class
-    if is_connected():  # only update if connected to internet
-        c = Calibration(p, update_from_api=True)
-        updated_params = c.get_dict()
-        p.update_specifications(updated_params)
+    # The packaged JSON is the calibration: the run makes no live data calls,
+    # so online and offline runs of the same commit give the same results.
+    # To refresh the data behind it, follow "Updating the calibration" in
+    # the README: the API-sourced values, then everything built on them.
+
+    # Seed the steady state from the shipped solved state
+    # (ogphl/warm_start.py); without a seed it cold-starts.
+    if warm_start.enable():
+        print("Warm start enabled (ogphl/data/ss_warm_start.pkl).")
+    else:
+        print("No warm-start seed found; cold-starting the steady state.")
 
     # Run model
     start_time = time.time()
@@ -77,7 +82,13 @@ def main():
     # Parameter change for the reform run: corporate income tax rate cut
     updated_params_ref = {
         "cit_rate": [[0.20]],
-        "debt_ratio_ss": 0.65,  # increase debt to GDP ratio to 65%
+        # raise the long-run debt ratio to 65% of GDP at market prices
+        # (the baseline anchor is 53.2%); debt_ratio_ss is market debt, so
+        # the long-run external debt is taken off, and the model's GDP
+        # excludes the consumption tax, so convert as the packaged debt
+        # ratios are (see ogphl/market_basis.py)
+        "debt_ratio_ss": (0.65 - EXTERNAL_DEBT_PATH[-1])
+        * MODEL_PER_MARKET_GDP,
     }
     p2.update_specifications(updated_params_ref)
 

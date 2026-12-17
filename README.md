@@ -11,7 +11,9 @@ OG-PHL is an overlapping-generations (OG) model that allows for dynamic general 
 
 ## Using and contributing to OG-PHL
 
-Install and run OG-PHL by cloning this GitHub repository and installing the `ogphl` package with its dependencies using [`uv`](https://docs.astral.sh/uv/), as detailed below. (Installing the `ogphl` package from [PyPI](https://pypi.org/project/ogphl/) with `pip` is no longer the recommended path: on older Python versions `pip` silently resolves a years-old release of the model, and the PyPI route does not pin the `ogcore` version the repository is tested against. The `uv` workflow installs the exact tested versions of every dependency, including a compatible Python interpreter.)
+Install and run OG-PHL by cloning this GitHub repository and installing the `ogphl` package with its dependencies using [`uv`](https://docs.astral.sh/uv/), as detailed below. Installing the `ogphl` package from [PyPI](https://pypi.org/project/ogphl/) with `pip` is not recommended: it does not pin the `ogcore` build the repository needs, while the `uv` workflow installs the exact tested versions of every dependency, including a compatible Python interpreter.
+
+**This calibration needs an OG-Core build that is not released yet.** It uses OG-Core changes that are still open pull requests on PSLmodels/OG-Core, among them government debt contracted abroad ([#1279](https://github.com/PSLmodels/OG-Core/pull/1279)), income-group allocations by year (#1297), holding the population from a later period (#1293) and solver fixes; the full list is in `pyproject.toml`. They are combined on one integration branch of OG-Core, and `pyproject.toml` pins its commit under `[tool.uv.sources]`, so the `uv` workflow below installs the right build automatically. Released OG-Core (0.25.4 and earlier) and a plain `pip install` cannot load the packaged parameters: they stop with `Unknown field: alpha_D_ext`. (The pinned build reports itself as ogcore 0.25.5, a development version.)
 
 ### Installation
 
@@ -93,7 +95,7 @@ uv run python examples/run_og_phl.py
 
 #### What happens
 
-The first `uv run` creates the project environment if it does not exist yet — downloading a compatible Python interpreter if needed and installing the exact locked dependencies — and then runs the example. Early in the run you may be asked for a UN API token; just press return, and the model reads the same population data from a public mirror and continues. A full baseline-plus-reform run takes from 35 minutes to more than two hours; when it finishes, its plots and tables are saved under `./examples/OG-PHL-Example/` (see the list of outputs below).
+The first `uv run` creates the project environment if it does not exist yet — downloading a compatible Python interpreter if needed and installing the exact locked dependencies — and then runs the example. A full baseline-plus-reform run takes about 11 minutes on a 10-core laptop with 4 performance cores (6 for the baseline, 4.5 for the reform), with the OG-Core build this repo pins (see above). When it finishes, its plots and tables are saved under `./examples/OG-PHL-Example/` (see the list of outputs below).
 
 ### Installing for development or contributing
 
@@ -122,22 +124,36 @@ The first `uv run` creates the project environment if it does not exist yet — 
     * See [`ogcore.TPI.py`](https://github.com/PSLmodels/OG-Core/blob/master/ogcore/TPI.py) for what is in the dictionary object in this pickle file
   * An analogous set of files in the `./examples/OG-PHL-Example/OUTPUT_REFORM` directory, which represent objects from the simulation of the reform policy
 
-Note that, depending on your machine, a full model run (solving for the full time path equilibrium for the baseline and reform policies) can take from 35 minutes to more than two hours of compute time.
-
 If you run into errors running the example script, please open a new issue in the OG-PHL repo with a description of the issue and any relevant tracebacks you receive.
 
-Once the package is installed, one can adjust parameters in the OG-Core `Specifications` object using the `Calibration` class as follows:
+The calibration is the packaged parameter file, `ogphl/ogphl_default_parameters.json`. The example loads it and makes no live data calls, so a run gives the same results online or offline. To change a parameter for your own run, update the `Specifications` object after loading the file, the way the example sets up its reform:
 
 ```
-from ogcore.parameters import Specifications
-from ogphl.calibrate import Calibration
-from ogphl.utils import is_connected
-p = Specifications()
-if is_connected():
-    c = Calibration(p, update_from_api=True)
-    updated_params = c.get_dict()
-    p.update_specifications(updated_params)
+p.update_specifications({"cit_rate": [[0.20]]})
 ```
+
+### Updating the calibration
+
+The calibration is documented chapter by chapter at https://eapd-drb.github.io/OG-PHL, with every value's method and sources. To update it to new data, work in this order, reviewing the changes to the parameter file at each step; later steps are built on the earlier ones:
+
+1. **Data from public services**: the UN population data with the income gradients, the earnings profile and World Bank growth (`g_y_annual`):
+   ```
+   uv run python -m ogphl.update_baseline
+   ```
+2. **Everything built from the population**: earnings ability, the transfer and remittance allocations by year and the remittance growth path:
+   ```
+   uv run python -m ogphl.update_baseline_demographics
+   ```
+3. **The sourced values**, converted to the model's output, from their sources in `ogphl/market_basis.py`, `ogphl/capital.py`, `ogphl/pensions.py`, `ogphl/transfers.py` and `ogphl/informality.py`:
+   ```
+   uv run python -m ogphl.market_basis
+   ```
+   and the starting wealth by age, from the Consumer Finance Survey (`ogphl/initial_wealth.py`):
+   ```
+   uv run python -m ogphl.initial_wealth
+   ```
+4. **The tuned values**, against the targets in `ogphl/targets.py`: the tax settings, the pension benefit scale, government consumption for the years of the fiscal path (`ogphl/data/fiscal_program_PHL.csv`), the foreign-capital share, patience and the bequest weight. `examples/tune_ss.py --tpi`, given a file of parameter overrides, solves the model and prints each target against the model, and how far households' first-year wealth is from the starting wealth; hours by age are refitted with `python -m ogphl.labor`.
+5. **From the solved baseline**: the remittance growth path (`examples/save_remittance_path.py`, then solve again), the end point of the fiscal phase-in (the budget rule's first balance, in `ogphl/data/fiscal_program_PHL.csv`), the solver's warm-start seed (`examples/save_warm_start.py`), and the documentation's tables and figures (`docs/create_doc_tables.py`, `docs/create_doc_figures.py`, `scripts/plot_fiscal_paths.py`), each given the baseline's output folder.
 
 ## Disclaimer
 The `OG-PHL/examples/run_og_phl.py` script is kept up to date to run with the `main` branch of this repo.

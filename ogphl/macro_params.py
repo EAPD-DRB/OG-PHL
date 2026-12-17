@@ -14,6 +14,8 @@ steady-state solve. Demographics stay live (UN) in ``ogphl.calibrate``.
 
 import datetime
 
+import numpy as np
+
 import pandas as pd
 import requests
 
@@ -118,22 +120,22 @@ def get_macro_params(
     """
     Return macro-parameter overrides for the OG-PHL calibration.
 
-    Only ``g_y_annual`` is refreshed from a live API -- World Bank
-    GDP-per-capita growth over the pre-pandemic 2000-2019 window, its
-    documented source. Every other macro parameter is held in the packaged
-    JSON and is NOT pulled here, so a live update cannot clobber a value
+    Only ``g_y_annual`` is refreshed from a live API -- World Bank growth
+    of GDP per person employed over the pre-pandemic 2000-2019 window, its
+    documented source. Per person employed, not per capita: g_y is
+    labor-augmenting productivity growth, and the rise in the share of the
+    population at work (the demographic dividend) is already produced by the
+    model's own demographics, so per-capita growth would count it twice.
+    Every other macro parameter is held in the packaged JSON and is NOT
+    pulled here, so a live update cannot clobber a value
     sourced elsewhere:
 
-      * alpha_T                    -- World Bank WDI (not the IMF GFS series,
-                                      which is 0 for PH)
-      * alpha_G                    -- DBM BESF FY2026, Table A2 (not an API)
-      * initial_foreign_debt_ratio, zeta_D, initial_debt_ratio -- Bureau of the
-                                      Treasury (not an API)
-      * gamma                      -- ILOSTAT-based private capital share,
-                                      frozen at the documented 0.53785
-                                      (0.588 total, less gamma_g=0.05)
-      * r_gov_shift, r_gov_scale   -- IMF / Li et al. (2021), frozen at the
-                                      recentered documented values
+      * the sourced fiscal, open-economy, capital and tax values --
+        written by ``python -m ogphl.market_basis`` (ogphl/market_basis.py,
+        ogphl/capital.py, ogphl/transfers.py, ogphl/pensions.py,
+        ogphl/informality.py)
+      * the tuned values (alpha_G, the tax settings, zeta_K, beta_annual,
+        chi_b, chi_n) -- set against ogphl/targets.py
 
     Returns:
         dict: macro-parameter overlay (only ``g_y_annual`` when
@@ -144,7 +146,11 @@ def get_macro_params(
         try:
             wb_data = _annual_index(
                 _fetch_wb_data(
-                    {"GDP per capita (constant 2015 US$)": "NY.GDP.PCAP.KD"},
+                    {
+                        "GDP per person employed (constant 2021 PPP $)": (
+                            "SL.GDP.PCAP.EM.KD"
+                        )
+                    },
                     country_iso,
                     data_start_date.year,
                     data_end_date.year,
@@ -153,12 +159,17 @@ def get_macro_params(
             )
             # Pre-pandemic window avoids COVID-era volatility distorting the
             # steady-state productivity target (docs/calibration/macro.md).
-            macro_parameters["g_y_annual"] = (
-                wb_data["GDP per capita (constant 2015 US$)"]
+            # OG-Core grows productivity at exp(g_y) a year, so g_y is the
+            # mean log growth: the compound rate in log form (3.11% a year
+            # over 2000-19 gives 0.0306). The arithmetic mean of annual
+            # growth rates, used before, overstated growth by about 0.07
+            # points (0.0313 entered as a log rate grows at 3.18%).
+            series = np.log(
+                wb_data["GDP per person employed (constant 2021 PPP $)"]
                 .loc[GDP_GROWTH_START_YEAR:GDP_GROWTH_END_YEAR]
-                .pct_change()
-                .mean()
+                .astype(float)
             )
+            macro_parameters["g_y_annual"] = float(series.diff().mean())
             print(
                 "g_y_annual updated from World Bank API: "
                 f"{macro_parameters['g_y_annual']}"
