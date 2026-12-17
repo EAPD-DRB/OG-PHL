@@ -39,6 +39,7 @@ from ogphl.targets import CONS_TAX_SHARE
 __all__ = [
     "build",
     "read_sam",
+    "read_SAM",
     "accounts",
     "national_accounts",
     "rebalance",
@@ -355,6 +356,12 @@ def read_sam(path=SAM_PATH):
     s = s.loc[[i for i in s.index if isinstance(i, str) and i.strip()]]
     assert list(s.index) == list(s.columns), "SAM rows and columns differ"
     return s
+
+
+def read_SAM():
+    """The table the calibration uses, the rebalanced 2025 SAM, under the
+    name earlier versions of OG-PHL exported."""
+    return read_sam(TABLE_PATH)
 
 
 def accounts(s):

@@ -192,6 +192,15 @@ def test_packaged_table_reproduces(table):
     np.testing.assert_allclose(packaged.values, s.values, atol=1e-6)
 
 
+def test_read_SAM_is_the_calibration_table():
+    """read_SAM, the loader's name in earlier versions, returns the
+    rebalanced table and is exported from the package."""
+    import ogphl
+
+    pd_testing = __import__("pandas").testing
+    pd_testing.assert_frame_equal(ogphl.read_SAM(), io.read_sam(io.TABLE_PATH))
+
+
 def test_link_reads_the_rebalanced_table(table):
     """ogclews-link reads the first data/*SAM*.csv with
     pd.read_csv(index_col=1, thousands=","): that is the rebalanced table,
