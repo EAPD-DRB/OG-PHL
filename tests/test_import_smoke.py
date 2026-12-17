@@ -18,16 +18,24 @@ def test_import_smoke():
 
 def test_packaged_data_available():
     """Packaged data files load from the installed wheel, and the packaged
-    parameters load into the installed ogcore."""
+    parameters, with the multi-industry overlay, load into the installed
+    ogcore."""
     from ogcore.parameters import Specifications
     from ogphl import input_output
 
-    sam = input_output.read_SAM()
-    assert sam is not None
+    sam = input_output.read_sam()
+    assert sam.shape[0] == sam.shape[1]
 
     with importlib.resources.open_text(
         "ogphl", "ogphl_default_parameters.json"
     ) as f:
         defaults = json.load(f)
     assert isinstance(defaults, dict)
-    Specifications().update_specifications(defaults)
+    p = Specifications()
+    p.update_specifications(defaults)
+    with importlib.resources.open_text(
+        "ogphl", "ogphl_multi_industry_parameters.json"
+    ) as f:
+        multi = json.load(f)
+    assert multi["M"] == 8
+    p.update_specifications(multi)

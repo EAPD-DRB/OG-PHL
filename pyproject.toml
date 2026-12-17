@@ -81,6 +81,7 @@ include = ["ogphl*"]
 [tool.setuptools.package-data]
 ogphl = [
     "ogphl_default_parameters.json",
+    "ogphl_multi_industry_parameters.json",
     "data/*",
 ]
 
@@ -118,8 +119,12 @@ markers = [
 # leave single-industry results unchanged, and from #1313 only its fresh-start
 # household retry (cherry-picked: its payroll-cap design conflicts with
 # master). The integration commit is on marcelolafleur/OG-Core, branch
-# int/phl-pin-v2: int/phl-pin-v1 (OG-ETH's int/eth-pin-v4 plus master and the
-# PRs after #1305 above) plus the world-rate option from #1279.
+# int/phl-pin-v4: int/phl-pin-v3 (int/phl-pin-v2, itself int/phl-pin-v1,
+# OG-ETH's int/eth-pin-v4 plus master and the PRs after #1305 above, plus the
+# world-rate option from #1279, plus import shares by consumption good from
+# #1310) plus a fix to #1309: capital demanded at the world interest rate uses
+# the wage at which the capital good, made by several industries, costs one,
+# not the last industry's wage, so it no longer depends on industry order.
 # uv-only; the PyPI requirement above stays ogcore>=0.24.4 until a release
 # includes these changes.
-ogcore = { git = "https://github.com/marcelolafleur/OG-Core.git", rev = "daf65be1f20c75e29bac0c03c63d21dd23a016fa" }
+ogcore = { git = "https://github.com/marcelolafleur/OG-Core.git", rev = "ca1dd74336797db1d0b0f25d15fdccce99e6af75" }

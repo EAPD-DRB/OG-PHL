@@ -25,6 +25,7 @@ A full recalibration of the Philippine baseline to current data, documented chap
 
 ### Added
 
+- **A multi-industry model**: eight industries and six consumption goods from the IFPRI 2023 social accounting matrix brought to PSA's 2025 national accounts, with electricity as its own industry and good for coupling with CLEWs, electricity sales from DOE and Meralco data, capital shares by industry from the single model's pieces, productivity that makes every industry's price one in 2025, government, infrastructure and private capital bought from the industries that supply them, and trade by industry with import shares by good. An overlay (`ogphl/ogphl_multi_industry_parameters.json`, built by `python -m ogphl.input_output`, run by `examples/run_og_phl_multi_industry.py`); it meets the single model's 2025 targets. Replaces the two-industry demonstration example.
 - Builders that write the sourced values from their sources (`python -m ogphl.market_basis`, `ogphl/capital.py`, `ogphl/pensions.py`, `ogphl/transfers.py`, `ogphl/informality.py`, `ogphl/initial_wealth.py`, `ogphl/demographic_gradients.py`) and the calibration dashboard (`ogphl/targets.py`, printed by `examples/tune_ss.py`).
 - The hours refit tool (`python -m ogphl.labor`), a warm-start seed for the steady state, and the remittance growth path from the solved baseline (`examples/save_remittance_path.py`).
 - Documentation tables and figures written from the packaged parameters and the solved baseline (`docs/create_doc_tables.py`, `docs/create_doc_figures.py`, `scripts/plot_fiscal_paths.py`).

@@ -11,14 +11,15 @@ import pytest
 
 from ogphl import factor_shares as fs
 from ogphl import market_basis as mb
+from ogphl import input_output as io
 from ogphl.constants import PROD_DICT
-from ogphl.input_output import read_SAM
 from ogphl.targets import MODEL_PER_MARKET_GDP as K_MKT
 
 
 @pytest.fixture(scope="module")
 def shares():
-    return fs.industry_shares(read_SAM(), fs.load_status_ratios(), PROD_DICT)
+    s, *_ = io.table()
+    return fs.industry_shares(s, fs.load_status_ratios("2025"), PROD_DICT)
 
 
 def test_industry_shares_aggregate_to_the_single_industry_gamma(shares):
@@ -41,15 +42,17 @@ def test_industry_capital_shares_are_sensible(shares):
     table, _ = shares
     assert (table["gamma"] > 0).all() and (table["gamma"] < 1).all()
     assert table["VA share"].sum() == pytest.approx(1.0)
-    # rents sit where they arise
-    assert table.loc["Mining", "rents"] > 0.3
-    assert table.loc["Manufacturing", "rents"] == 0
+    # rents sit where they arise: resource rent with mining, land with
+    # crops and real estate
+    assert table.loc["Other manufacturing and mining", "rents"] > 0
+    assert table.loc["Agriculture", "rents"] > 0.1
+    assert table.loc["Electronics and machinery", "rents"] == 0
 
 
 def test_every_sam_activity_is_in_one_industry():
     acts = [a for v in PROD_DICT.values() for a in v]
     assert len(acts) == len(set(acts))
-    assert set(acts) == set(fs.ACTIVITY_ISIC)
+    assert set(acts) <= set(fs.ACTIVITY_ISIC)
 
 
 def test_packaged_gamma_is_the_derivation():

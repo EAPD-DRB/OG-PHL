@@ -306,13 +306,20 @@ PARAM_LABELS = {
 # 'constant_rates', 'zero_taxes'
 
 """
-Create dictionaries to map micro categories to broad groups
+The multi-industry model's industries and goods, as lists of codes of the
+IFPRI 2023 social accounting matrix (ogphl/input_output.py builds the overlay
+from them). ogclews-link reads these literal maps: electricity is one
+industry (aelec alone) and one good (celec alone). Construction is last.
+The chemicals-and-petroleum commodity (cchem) is split between Fuels and
+Other non-durables by household spending on refined fuels
+(input_output.FUEL_SHARE_OF_CCHEM).
 """
 CONS_DICT = {
     "Food": [
         "cmaiz",
         "crice",
         "cocer",
+        "cpuls",
         "coils",
         "croot",
         "cvege",
@@ -325,25 +332,16 @@ CONS_DICT = {
         "ccatt",
         "cpoul",
         "coliv",
-        "cfore",
         "cfish",
         "cfood",
         "cbeve",
     ],
-    "Energy and water": ["cmine", "celec", "cwatr"],
-    "Non-durables": [
-        "ctext",
-        "cwood",
-        "cchem",
-        "cnmet",
-        "cmetl",
-    ],
-    "Durables": [
-        "cmach",
-        "coman",
-        "ccons",
-    ],
+    "Electricity": ["celec"],
+    "Fuels": ["cfore", "cmine", "cchem"],
+    "Other non-durables": ["ctext", "cwood", "cchem"],
+    "Durables": ["cnmet", "cmetl", "cmach", "coman", "ccons"],
     "Services": [
+        "cwatr",
         "ctrad",
         "ctran",
         "chotl",
@@ -359,17 +357,18 @@ CONS_DICT = {
 }
 
 PROD_DICT = {
-    "Agriculture and Fishing": [
+    "Agriculture": [
         "amaiz",
         "arice",
-        "aocer",
+        "apuls",
         "aoils",
         "aroot",
         "avege",
         "asugr",
         "atoba",
-        "acoff",
+        "acott",
         "afrui",
+        "acoff",
         "aocrp",
         "acatt",
         "apoul",
@@ -377,27 +376,9 @@ PROD_DICT = {
         "afore",
         "afish",
     ],
-    "Mining": [
+    "Electronics and machinery": ["amach"],
+    "Other manufacturing and mining": [
         "amine",
-    ],
-    "Utilities": ["aelec", "awatr"],
-    "Construction": ["acons"],
-    "Trade and Transport": [
-        "atrad",
-        "atran",
-    ],
-    "Services": [
-        "ahotl",
-        "acomm",
-        "afsrv",
-        "areal",
-        "absrv",
-        "apadm",
-        "aeduc",
-        "aheal",
-        "aosrv",
-    ],
-    "Manufacturing": [
         "afood",
         "abeve",
         "atext",
@@ -405,7 +386,20 @@ PROD_DICT = {
         "achem",
         "anmet",
         "ametl",
-        "amach",
         "aoman",
     ],
+    "Electricity": ["aelec"],
+    "Trade, transport and hotels": ["atrad", "atran", "ahotl"],
+    "Business services": ["absrv"],
+    "Other services": [
+        "awatr",
+        "acomm",
+        "afsrv",
+        "areal",
+        "apadm",
+        "aeduc",
+        "aheal",
+        "aosrv",
+    ],
+    "Construction": ["acons"],
 }

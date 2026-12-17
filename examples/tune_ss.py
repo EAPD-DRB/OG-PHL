@@ -10,7 +10,7 @@ It sets dials and nothing more. Fold settled values into the packaged JSON,
 commit, re-install, and take every reported number from run_og_phl.py.
 
     python examples/tune_ss.py [overrides.json] [--label NAME]
-                               [--warm SS_vars.pkl] [--tpi]
+                               [--warm SS_vars.pkl] [--tpi] [--multi]
 
 Without --warm the solve starts from the shipped seed, as the example does
 (ogphl/warm_start.py). --warm starts it from any solved steady state for
@@ -20,7 +20,11 @@ seed's. --tpi also solves the baseline transition path and prints the
 foreign-capital share and patience are tuned to (ogphl/targets.py,
 TRANSITION_TARGETS; patience to the 2025-29 average private investment),
 and how far the households' first-year wealth is from the data start
-(ogphl/initial_wealth.py).
+(ogphl/initial_wealth.py). --multi loads the multi-industry overlay
+(ogphl_multi_industry_parameters.json) after the packaged JSON, as
+examples/run_og_phl_multi_industry.py does, and with --tpi also prints each
+industry's first-year price and value-added share against the 2025 table
+(ogphl/input_output.py), which productivity and zeta_K are tuned to.
 """
 
 import argparse
@@ -56,6 +60,7 @@ def main():
     ap.add_argument("--label", default="tune")
     ap.add_argument("--warm", default=None)
     ap.add_argument("--tpi", action="store_true")
+    ap.add_argument("--multi", action="store_true")
     args = ap.parse_args()
     if args.warm and args.tpi:
         # --warm solves only the steady state; reading TPI_vars.pkl after it
@@ -79,6 +84,11 @@ def main():
         "ogphl", "ogphl_default_parameters.json"
     ) as file:
         p.update_specifications(json.load(file))
+    if args.multi:
+        with importlib.resources.open_text(
+            "ogphl", "ogphl_multi_industry_parameters.json"
+        ) as file:
+            p.update_specifications(json.load(file))
     overrides = {}
     if args.overrides:
         with open(args.overrides) as f:
@@ -113,8 +123,22 @@ def main():
             "initial wealth shape gap (period-0 choice vs start) "
             f"{initial_wealth.shape_gap(tpi, omega0):.3f}"
         )
+        if args.multi:
+            from ogphl import input_output as io
 
-    model = ss_moments(ss)
+            s, a, _, _, f = io.table()
+            va = io.by_industry(s.loc[f, a].sum())
+            va = va / va.sum()
+            p_m = np.asarray(tpi["p_m"])[0]
+            y_m = p_m * np.asarray(tpi["Y_m"])[0]
+            print(
+                f"\n{'industry, 2025':32s} {'price':>7s} {'VA':>7s} "
+                f"{'table':>7s}"
+            )
+            for name, pm, y, v in zip(io.INDUSTRIES, p_m, y_m / y_m.sum(), va):
+                print(f"{name:32s} {pm:7.4f} {y:7.4f} {v:7.4f}")
+
+    model = ss_moments(ss, p)
     model["wealth 75+/65-74"] = wealth_rundown(ss, p)
     rc = float(np.max(np.abs(ss["resource_constraint_error"])))
     print(

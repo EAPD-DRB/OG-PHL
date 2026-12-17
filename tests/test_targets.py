@@ -93,6 +93,36 @@ def test_investment_is_the_resource_constraints_not_with_immigrant_wealth():
     assert 1.0 + 2.0 + 1.0 + 1.0 + nx == pytest.approx(10.0)
 
 
+def test_steady_state_values_goods_at_their_prices_with_several_industries():
+    """With several industries, consumption, government spending and public
+    investment are valued at their prices, so the expenditure side adds up
+    to the model's output."""
+    from types import SimpleNamespace
+
+    ss = {k: np.array(1.0) for k in SS_KEYS}
+    ss.update(
+        Y=np.array(10.0),
+        C_i=np.array([2.0, 3.0]),
+        p_i=np.array([1.5, 0.5]),
+        G=np.array(2.0),
+        p_g=np.array(0.8),
+        I_g=np.array(1.0),
+        p_Ig=np.array(1.2),
+        I=np.array(2.0),
+        cons_tax_revenue=np.array(1.0),
+    )
+    p = SimpleNamespace(M=3, trade_by_industry=False)
+    m = ss_moments(ss, p)
+    C, G, I_g = 4.5, 1.6, 1.2
+    assert m["G/Y"] == pytest.approx(G / 11.0)
+    assert m["I_g/Y"] == pytest.approx(I_g / 11.0)
+    assert m["C/Y purch."] == pytest.approx((C + 1.0) / 11.0)
+    nx = m["NX/Y"] * 11.0
+    assert C + 2.0 + I_g + G + nx == pytest.approx(10.0)
+    # one industry: every price is one, as before
+    assert ss_moments(ss)["G/Y"] == pytest.approx(2.0 / 11.0)
+
+
 def test_market_to_model_factor_matches_the_cons_tax_target():
     """A data share x of market GDP is x * MODEL_PER_MARKET_GDP of the
     model's Y when consumption tax is CONS_TAX_SHARE of market GDP."""
