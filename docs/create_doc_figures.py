@@ -353,9 +353,20 @@ def macro_paths(
     def at(key):
         return np.squeeze(tpi[key])[: n + 1]
 
-    gdp = at("Y") + at("cons_tax_revenue")
-    g_n = np.asarray(p.g_n)[1 : n + 1]
-    growth = gdp[1:] / gdp[:-1] * np.exp(p.g_y) * (1 + g_n) - 1
+    # GDP at 2025 prices: value added at 2025 industry prices plus
+    # consumption taxes at 2025 prices and rates; growth into each year,
+    # plotted at that year
+    n_goods, M = np.shape(p.io_matrix)
+    Y_m = np.reshape(tpi["Y_m"], (-1, M))[: n + 1]
+    C_i = np.reshape(tpi["C_i"], (-1, n_goods))[: n + 1]
+    p_m0 = np.reshape(tpi["p_m"], (-1, M))[0]
+    p_i0 = np.reshape(tpi["p_i"], (-1, n_goods))[0]
+    tau_c0 = np.reshape(p.tau_c, (-1, n_goods))[0]
+    gdp = Y_m @ p_m0 + C_i @ (tau_c0 * p_i0)
+    g_n = np.asarray(p.g_n)[1:n]
+    growth = np.append(
+        np.nan, gdp[1:n] / gdp[: n - 1] * np.exp(p.g_y) * (1 + g_n) - 1
+    )
     world = np.ravel(np.asarray(p.world_int_rate, dtype=float))[:n]
     panels = [
         (
