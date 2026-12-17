@@ -17,7 +17,9 @@ def test_import_smoke():
 
 
 def test_packaged_data_available():
-    """Packaged data files load from the installed wheel."""
+    """Packaged data files load from the installed wheel, and the packaged
+    parameters load into the installed ogcore."""
+    from ogcore.parameters import Specifications
     from ogphl import input_output
 
     sam = input_output.read_SAM()
@@ -28,3 +30,4 @@ def test_packaged_data_available():
     ) as f:
         defaults = json.load(f)
     assert isinstance(defaults, dict)
+    Specifications().update_specifications(defaults)
