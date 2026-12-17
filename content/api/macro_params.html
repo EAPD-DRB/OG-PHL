@@ -437,35 +437,23 @@ steady-state solve. Demographics stay live (UN) in <code class="docutils literal
 <dt class="sig sig-object py" id="ogphl.macro_params.get_macro_params">
 <span class="sig-prename descclassname"><span class="pre">ogphl.macro_params.</span></span><span class="sig-name descname"><span class="pre">get_macro_params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_start_date</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.datetime(1947,</span> <span class="pre">1,</span> <span class="pre">1,</span> <span class="pre">0,</span> <span class="pre">0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_end_date</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">datetime.datetime(2023,</span> <span class="pre">1,</span> <span class="pre">1,</span> <span class="pre">0,</span> <span class="pre">0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">country_iso</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'PHL'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update_from_api</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">imf_data_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/macro_params.html#get_macro_params"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.macro_params.get_macro_params" title="Link to this definition">#</a></dt>
 <dd><p>Return macro-parameter overrides for the OG-PHL calibration.</p>
-<p>Only <code class="docutils literal notranslate"><span class="pre">g_y_annual</span></code> is refreshed from a live API – World Bank
-GDP-per-capita growth over the pre-pandemic 2000-2019 window, its
-documented source. Every other macro parameter is held in the packaged
-JSON and is NOT pulled here, so a live update cannot clobber a value
+<p>Only <code class="docutils literal notranslate"><span class="pre">g_y_annual</span></code> is refreshed from a live API – World Bank growth
+of GDP per person employed over the pre-pandemic 2000-2019 window, its
+documented source. Per person employed, not per capita: g_y is
+labor-augmenting productivity growth, and the rise in the share of the
+population at work (the demographic dividend) is already produced by the
+model’s own demographics, so per-capita growth would count it twice.
+Every other macro parameter is held in the packaged JSON and is NOT
+pulled here, so a live update cannot clobber a value
 sourced elsewhere:</p>
 <blockquote>
 <div><ul class="simple">
-<li><dl class="simple">
-<dt>alpha_T                    – World Bank WDI (not the IMF GFS series,</dt><dd><p>which is 0 for PH)</p>
-</dd>
-</dl>
-</li>
-<li><p>alpha_G                    – DBM BESF FY2026, Table A2 (not an API)</p></li>
-<li><dl class="simple">
-<dt>initial_foreign_debt_ratio, zeta_D, initial_debt_ratio – Bureau of the</dt><dd><p>Treasury (not an API)</p>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt>gamma                      – ILOSTAT-based private capital share,</dt><dd><p>frozen at the documented 0.53785
-(0.588 total, less gamma_g=0.05)</p>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt>r_gov_shift, r_gov_scale   – IMF / Li et al. (2021), frozen at the</dt><dd><p>recentered documented values</p>
-</dd>
-</dl>
-</li>
+<li><p>the sourced fiscal, open-economy, capital and tax values –
+written by <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">ogphl.market_basis</span></code> (ogphl/market_basis.py,
+ogphl/capital.py, ogphl/transfers.py, ogphl/pensions.py,
+ogphl/informality.py)</p></li>
+<li><p>the tuned values (alpha_G, the tax settings, zeta_K, beta_annual,
+chi_b, chi_n) – set against ogphl/targets.py</p></li>
 </ul>
 </div></blockquote>
 <dl class="field-list simple">

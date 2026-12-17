@@ -457,304 +457,397 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="exogenous-parameters">
 <span id="chap-exog"></span><h1>Exogenous Parameters<a class="headerlink" href="#exogenous-parameters" title="Link to this heading">#</a></h1>
-<p>The JSON file <a class="reference external" href="https://github.com/EAPD-DRB/OG-PHL/blob/master/ogphl/ogphl_default_parameters.json"><code class="docutils literal notranslate"><span class="pre">ogphl_default_parameters.json</span></code></a> provides values for all the model parameters used as defaults for <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code>. Below, we provide a table highlighting some of the parameters describing the scale of the model (number of periods, aged, productivity types) and some parameters of the solution method (dampening parameter for TPI). The table below provides a list of the exogenous parameters and their baseline calibration values.</p>
-  <!-- +++
-  ```{code-cell} ogphl-dev
-  :tags: [hide-cell]
-  from myst_nb import glue
-  import ogcore.parameter_tables as pt
-  from ogcore import Specifications
-  import ogphl
-  import importlib
-  import json
-  p = Specifications()
-  with importlib.resources.open_text(
-      "ogphl", "ogphl_default_parameters.json"
-      ) as file:
-          defaults = json.load(file)
-  table = pt.param_table(p, table_format="md", path=None)
-  glue("param_table", table, display=False)
-  ```
-  -->
+<p>The packaged JSON file <a class="reference external" href="https://github.com/EAPD-DRB/OG-PHL/blob/main/ogphl/ogphl_default_parameters.json"><code class="docutils literal notranslate"><span class="pre">ogphl_default_parameters.json</span></code></a> holds the values of all the model’s parameters; it is the calibration, and the example scripts run it with no live data calls. The table below lists the main ones, written from that file by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_tables.py</span></code> with OG-Core’s <code class="docutils literal notranslate"><span class="pre">parameter_tables</span></code>. Shares of GDP in it (transfers, spending, public investment, remittances, the debt and initial-wealth ratios) are shares of the model’s output <span class="math notranslate nohighlight">\(Y\)</span>, which excludes the consumption tax; a share of GDP at market prices is 1.0798 times larger in these units (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>). Paths show their first and last values. The debt-to-GDP rows are market (peso) debt only; debt contracted abroad is the separate external-debt row, and the two together are the 53.9% of GDP at the start and the 53.2% anchor.</p>
+<p>Each value is one of three kinds, and the chapters say which:</p>
+<ul class="simple">
+<li><p><strong>Sourced</strong> from data or the literature, with its method and sources in the chapters, written into the parameter file by the repository’s builders (<code class="docutils literal notranslate"><span class="pre">ogphl/market_basis.py</span></code> and the demographic and earnings builders).</p></li>
+<li><p><strong>Tuned</strong> to a named moment in the data: the tax settings (<a class="reference internal" href="taxes.html#chap-tax"><span class="std std-ref">Taxes in OG-PHL</span></a>), the pension benefit scale (<a class="reference internal" href="government.html#chap-govcalib"><span class="std std-ref">Calibration of Government Parameters</span></a>), government consumption for 2025–2035 and <span class="math notranslate nohighlight">\(\zeta_K\)</span> (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>), and patience, the bequest weight and the disutility of work by age (<a class="reference internal" href="households.html#chap-householdcalib"><span class="std std-ref">Calibration of Household Preference Parameters</span></a>).</p></li>
+<li><p><strong>Defaulted</strong> to OG-Core’s value with a stated reason, such as <span class="math notranslate nohighlight">\(\sigma\)</span> and <span class="math notranslate nohighlight">\(\rho_G\)</span>.</p></li>
+</ul>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
-<tr class="row-odd"><th class="head text-left"><p>Symbol</p></th>
-<th class="head text-left"><p>Description</p></th>
-<th class="head text-left"><p>Value</p></th>
+<tr class="row-odd"><th class="head"><p>Symbol</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Value</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{start_year}\)</span></p></td>
-<td class="text-left"><p>Initial year</p></td>
-<td class="text-left"><p>2026</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\omega_{s,t}\)</span></p></td>
-<td class="text-left"><p>Population by age over time</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(i_{s,t}\)</span></p></td>
-<td class="text-left"><p>Immigration rates by age</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\rho_{s,t}\)</span></p></td>
-<td class="text-left"><p>Mortality rates by age</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(e_{j,s,t}\)</span></p></td>
-<td class="text-left"><p>Deterministic ability process</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\lambda_{j}\)</span></p></td>
-<td class="text-left"><p>Lifetime income group percentages</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(J\)</span></p></td>
-<td class="text-left"><p>Number of lifetime income groups</p></td>
-<td class="text-left"><p>7</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(S\)</span></p></td>
-<td class="text-left"><p>Maximum periods in economically active individual life</p></td>
-<td class="text-left"><p>80</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(E\)</span></p></td>
-<td class="text-left"><p>Number of periods of youth economically outside the model</p></td>
-<td class="text-left"><p>20</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(T\)</span></p></td>
-<td class="text-left"><p>Number of periods to steady-state</p></td>
-<td class="text-left"><p>320</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(R\)</span></p></td>
-<td class="text-left"><p>Retirement age</p></td>
-<td class="text-left"><p>[65.000…65.000]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\tilde{l}\)</span></p></td>
-<td class="text-left"><p>Maximum hours of labor supply</p></td>
-<td class="text-left"><p>1.000</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\beta\)</span></p></td>
-<td class="text-left"><p>Discount factor</p></td>
-<td class="text-left"><p>[0.960…0.960]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\sigma\)</span></p></td>
-<td class="text-left"><p>Coefficient of constant relative risk aversion</p></td>
-<td class="text-left"><p>1.500</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\nu\)</span></p></td>
-<td class="text-left"><p>Frisch elasticity of labor supply</p></td>
-<td class="text-left"><p>0.25</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(b\)</span></p></td>
-<td class="text-left"><p>Scale parameter in utility of leisure</p></td>
-<td class="text-left"><p>0.573</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\upsilon\)</span></p></td>
-<td class="text-left"><p>Shape parameter in utility of leisure</p></td>
-<td class="text-left"><p>2.856</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\chi^{n}_{s}\)</span></p></td>
-<td class="text-left"><p>Disutility of labor level parameters</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\chi^{b}_{j}\)</span></p></td>
-<td class="text-left"><p>Utility of bequests level parameters</p></td>
-<td class="text-left"><p>[80.000…80.000]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{use_zeta}\)</span></p></td>
-<td class="text-left"><p>Whether to distribute bequests between lifetime income groups</p></td>
-<td class="text-left"><p>0.00E+00</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\zeta\)</span></p></td>
-<td class="text-left"><p>Distribution of bequests</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(Z_{t}\)</span></p></td>
-<td class="text-left"><p>Total factor productivity</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\gamma\)</span></p></td>
-<td class="text-left"><p>Capital share of income</p></td>
-<td class="text-left"><p>[0.588…0.588]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\varepsilon\)</span></p></td>
-<td class="text-left"><p>Elasticity of substitution between capital and labor</p></td>
-<td class="text-left"><p>[1.000…1.000]</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\delta\)</span></p></td>
-<td class="text-left"><p>Capital depreciation rate</p></td>
-<td class="text-left"><p>0.050</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(g_{y}\)</span></p></td>
-<td class="text-left"><p>Growth rate of labor augmenting technological progress</p></td>
-<td class="text-left"><p>0.036</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{tax_func_type}\)</span></p></td>
-<td class="text-left"><p>Functional form used for income tax functions</p></td>
-<td class="text-left"><p>linear</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{analytical_mtrs}\)</span></p></td>
-<td class="text-left"><p>Whether use analytical MTRs or estimate MTRs</p></td>
-<td class="text-left"><p>0.00E+00</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{age_specific}\)</span></p></td>
-<td class="text-left"><p>Whether use age-specific tax functions</p></td>
-<td class="text-left"><p>1.000</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\tau^{p}_{t}\)</span></p></td>
-<td class="text-left"><p>Payroll tax rate</p></td>
-<td class="text-left"><p>[0.140…0.140]</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\tau^{BQ}_{t}\)</span></p></td>
-<td class="text-left"><p>Bequest (estate) tax rate</p></td>
-<td class="text-left"><p>[0.060…0.060]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\tau^{b}_{t}\)</span></p></td>
-<td class="text-left"><p>Entity-level business income tax rate</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\delta^{\tau}_{t}\)</span></p></td>
-<td class="text-left"><p>Rate of depreciation for tax purposes</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\tau^{c}_{t,s,j}\)</span></p></td>
-<td class="text-left"><p>Consumption tax rates</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(H\)</span></p></td>
-<td class="text-left"><p>Coefficient on linear term in wealth tax function</p></td>
-<td class="text-left"><p>[0.100…0.100]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(M\)</span></p></td>
-<td class="text-left"><p>Constant in wealth tax function</p></td>
-<td class="text-left"><p>[1.000…1.000]</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(P\)</span></p></td>
-<td class="text-left"><p>Coefficient on level term in wealth tax function</p></td>
-<td class="text-left"><p>[0.000…0.000]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{budget_balance}\)</span></p></td>
-<td class="text-left"><p>Whether have a balanced budget in each period</p></td>
-<td class="text-left"><p>0.00E+00</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{baseline_spending}\)</span></p></td>
-<td class="text-left"><p>Whether level of spending constant between the baseline and reform runs</p></td>
-<td class="text-left"><p>0.00E+00</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\alpha^{T}_{t}\)</span></p></td>
-<td class="text-left"><p>Transfers as a share of GDP</p></td>
-<td class="text-left"><p>[0.0448…0.0448]</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\eta_{j,s,t}\)</span></p></td>
-<td class="text-left"><p>Distribution of transfers</p></td>
-<td class="text-left"><p>Too large to report here, see default parameters JSON</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\alpha^{G}_{t}\)</span></p></td>
-<td class="text-left"><p>Government spending as a share of GDP</p></td>
-<td class="text-left"><p>[0.1702, 0.1632, 0.1612]</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\alpha^{I}_{t}\)</span></p></td>
-<td class="text-left"><p>Government infrastructure spending as a share of GDP</p></td>
-<td class="text-left"><p>[0.051, 0.051, 0.052]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(t_{G1}\)</span></p></td>
-<td class="text-left"><p>Model period in which budget closure rule starts</p></td>
-<td class="text-left"><p>20</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(t_{G2}\)</span></p></td>
-<td class="text-left"><p>Model period in which budget closure rule ends</p></td>
-<td class="text-left"><p>256</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\rho_{G}\)</span></p></td>
-<td class="text-left"><p>Budget closure rule smoothing parameter</p></td>
-<td class="text-left"><p>0.100</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\bar{\alpha}_{D}\)</span></p></td>
-<td class="text-left"><p>Steady-state Debt-to-GDP ratio</p></td>
-<td class="text-left"><p>1.000</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\alpha_{D,0}\)</span></p></td>
-<td class="text-left"><p>Initial period Debt-to-GDP ratio</p></td>
-<td class="text-left"><p>0.600</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\tau_{d,t}\)</span></p></td>
-<td class="text-left"><p>Scale parameter in government interest rate wedge</p></td>
-<td class="text-left"><p>[0.245…0.245]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\mu_{d,t}\)</span></p></td>
-<td class="text-left"><p>Shift parameter in government interest rate wedge</p></td>
-<td class="text-left"><p>[-0.034…-0.034]</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{avg_earn_num_years}\)</span></p></td>
-<td class="text-left"><p>Number of years over which compute average earnings for pension benefit</p></td>
-<td class="text-left"><p>35</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{AIME_bkt_1}\)</span></p></td>
-<td class="text-left"><p>First AIME bracket threshold</p></td>
-<td class="text-left"><p>749.000</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{AIME_bkt_2}\)</span></p></td>
-<td class="text-left"><p>Second AIME bracket threshold</p></td>
-<td class="text-left"><p>4517.000</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{PIA_rate_bkt_1}\)</span></p></td>
-<td class="text-left"><p>First AIME bracket PIA rate</p></td>
-<td class="text-left"><p>0.00E+00</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{PIA_rate_bkt_2}\)</span></p></td>
-<td class="text-left"><p>Second AIME bracket PIA rate</p></td>
-<td class="text-left"><p>0.00E+00</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{PIA_rate_bkt_3}\)</span></p></td>
-<td class="text-left"><p>Third AIME bracket PIA rate</p></td>
-<td class="text-left"><p>0.00E+00</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{PIA_maxpayment}\)</span></p></td>
-<td class="text-left"><p>Maximum PIA payment</p></td>
-<td class="text-left"><p>0.00E+00</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{PIA_minpayment}\)</span></p></td>
-<td class="text-left"><p>Minimum PIA payment</p></td>
-<td class="text-left"><p>0.00E+00</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\theta_{adj,t}\)</span></p></td>
-<td class="text-left"><p>Adjustment to replacement rate</p></td>
-<td class="text-left"><p>[1.000…1.000]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(r^{*}_{t}\)</span></p></td>
-<td class="text-left"><p>World interest rate</p></td>
-<td class="text-left"><p>[0.040…0.040]</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(D_{f,0}\)</span></p></td>
-<td class="text-left"><p>Share of government debt held by foreigners in initial period</p></td>
-<td class="text-left"><p>0.200</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\zeta_{D, t}\)</span></p></td>
-<td class="text-left"><p>Share of new debt issues purchased by foreigners</p></td>
-<td class="text-left"><p>[0.200…0.200]</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\zeta_{K, t}\)</span></p></td>
-<td class="text-left"><p>Share of excess capital demand satisfied by foreigners</p></td>
-<td class="text-left"><p>[0.900…0.900]</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\xi\)</span></p></td>
-<td class="text-left"><p>Dampening parameter for TPI</p></td>
-<td class="text-left"><p>0.400</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{maxiter}\)</span></p></td>
-<td class="text-left"><p>Maximum number of iterations for TPI</p></td>
-<td class="text-left"><p>250</p></td>
-</tr>
-<tr class="row-odd"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{mindist_SS}\)</span></p></td>
-<td class="text-left"><p>SS solution tolerance</p></td>
-<td class="text-left"><p>1.00E-09</p></td>
-</tr>
-<tr class="row-even"><td class="text-left"><p><span class="math notranslate nohighlight">\(\texttt{mindist_TPI}\)</span></p></td>
-<td class="text-left"><p>TPI solution tolerance</p></td>
-<td class="text-left"><p>1.00E-05</p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\theta\)</span></p></td>
+<td><p>Frisch elasticity of labor supply</p></td>
+<td><p>0.250</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(g_{y,ann,t}\)</span></p></td>
+<td><p>Annual growth rate of labor augmenting technological change</p></td>
+<td><p>0.031</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(S\)</span></p></td>
+<td><p>Maximum periods in economically active individual life</p></td>
+<td><p>80</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(J\)</span></p></td>
+<td><p>Number of lifetime income groups</p></td>
+<td><p>7</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(T\)</span></p></td>
+<td><p>Number of periods to steady-state</p></td>
+<td><p>320</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(M\)</span></p></td>
+<td><p>Number of different production industries</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(I\)</span></p></td>
+<td><p>Number of different consumption goods</p></td>
+<td><p>1</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\lambda_{j}\)</span></p></td>
+<td><p>Lifetime income group percentages</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(e_{j,s,t}\)</span></p></td>
+<td><p>Deterministic ability process</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\beta_{j,ann}\)</span></p></td>
+<td><p>Annual rate of time preference for households</p></td>
+<td><p>[0.934…0.934]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\sigma\)</span></p></td>
+<td><p>Coefficient of constant relative risk aversion</p></td>
+<td><p>1.500</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\alpha_i\)</span></p></td>
+<td><p>Share parameters for each good in the composite consumption good</p></td>
+<td><p>[1.000…1.000]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(c_{min,i}\)</span></p></td>
+<td><p>Minimum consumption levels for each good in the composite consumption good</p></td>
+<td><p>[0.000…0.000]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\gamma_m\)</span></p></td>
+<td><p>Capital share of income by industry</p></td>
+<td><p>[0.299…0.299]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\gamma_{g,m}\)</span></p></td>
+<td><p>Public capital’s share of output in firm production function by industry</p></td>
+<td><p>[0.120…0.120]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\varepsilon_m\)</span></p></td>
+<td><p>Elasticity of substitution between capital and labor by industry</p></td>
+<td><p>[1.000…1.000]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\Pi^I\)</span></p></td>
+<td><p>Input-output matrix</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(s_C, s_G, s_{Ig}, s_K\)</span></p></td>
+<td><p>Import content of final demand</p></td>
+<td><p>[0.000…0.000]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(x_m\)</span></p></td>
+<td><p>Composition of exports by industry</p></td>
+<td><p>[1.000…1.000]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(X^{fix}_{m,t}\)</span></p></td>
+<td><p>Exports set outside the balance of payments</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(Z_{m,t}\)</span></p></td>
+<td><p>Total factor productivity by industry</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\delta_{M,ann}\)</span></p></td>
+<td><p>Annual rate of economic depreciation of capital</p></td>
+<td><p>0.052</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\delta_{g,ann}\)</span></p></td>
+<td><p>Annual rate of economic depreciation of public capital</p></td>
+<td><p>0.021</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\tilde{l}\)</span></p></td>
+<td><p>Maximum hours of labor supply</p></td>
+<td><p>1.000</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(r^*_t\)</span></p></td>
+<td><p>Exogenous annual world interest rate</p></td>
+<td><p>[0.035…0.035]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(D_{f,0}\)</span></p></td>
+<td><p>Share of government debt held by foreigners in initial period</p></td>
+<td><p>0.050</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\zeta_{D,t}\)</span></p></td>
+<td><p>Share of new debt issues purchased by foreigners</p></td>
+<td><p>[0.058…0.058]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\zeta_{K,t}\)</span></p></td>
+<td><p>Share of excess capital demand satisfied by foreigners</p></td>
+<td><p>[0.117…0.117]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(T_{G1}\)</span></p></td>
+<td><p>Model period in which budget closure rule starts</p></td>
+<td><p>11</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(T_{G2}\)</span></p></td>
+<td><p>Model period in which budget closure rule ends</p></td>
+<td><p>256</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\alpha^{T}_{t}\)</span></p></td>
+<td><p>Transfers as a share of GDP</p></td>
+<td><p>[0.021…0.033]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\alpha^{G}_{t}\)</span></p></td>
+<td><p>Government spending as a share of GDP</p></td>
+<td><p>[0.129…0.116]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\alpha^{I}_{t}\)</span></p></td>
+<td><p>Exogenous fraction of GDP for infrastructure investment</p></td>
+<td><p>[0.048…0.040]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\phi_g\)</span></p></td>
+<td><p>Infrastructure investment leakage rate</p></td>
+<td><p>0.280</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\alpha^{BS}_{T,t}\)</span></p></td>
+<td><p>Proportional adjustment to government transfers relative to baseline amount when baseline_spending is True</p></td>
+<td><p>[1.000…1.000]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\alpha^{BS}_{G,t}\)</span></p></td>
+<td><p>Proportional adjustment to government consumption expenditures relative to baseline amount when baseline_spending is True</p></td>
+<td><p>[1.000…1.000]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\alpha^{BS}_{I,t}\)</span></p></td>
+<td><p>Proportional adjustment to infrastructure spending relative to baseline amount when baseline_spending is True</p></td>
+<td><p>[1.000…1.000]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\alpha^{BS}_{FA,t}\)</span></p></td>
+<td><p>Proportional adjustment to foreign aid relative to baseline amount when baseline_spending is True</p></td>
+<td><p>[1.000…1.000]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\rho_{G}\)</span></p></td>
+<td><p>Budget closure rule smoothing parameter</p></td>
+<td><p>0.100</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\alpha_{FA,t}\)</span></p></td>
+<td><p>Foreign aid as a share of GDP</p></td>
+<td><p>[0.000…0.000]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\alpha_{D,ext,t}\)</span></p></td>
+<td><p>Government debt contracted abroad as a share of GDP</p></td>
+<td><p>[0.209…0.234]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(r_{ext,t}\)</span></p></td>
+<td><p>Real interest rate on external (D_ext) debt</p></td>
+<td><p>[0.024…0.024]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\alpha_{RM,1}\)</span></p></td>
+<td><p>Remittances as a share of GDP in initial period</p></td>
+<td><p>0.088</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\alpha_{RM,T}\)</span></p></td>
+<td><p>Remittances as a share of GDP in long run</p></td>
+<td><p>0.088</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(g_{RM,t}\)</span></p></td>
+<td><p>Growth rate of remittances in initial periods</p></td>
+<td><p>[0.051…0.022]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\bar{\alpha}_{D}\)</span></p></td>
+<td><p>Steady-state Debt-to-GDP ratio</p></td>
+<td><p>0.341</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\Gamma_{1}\)</span></p></td>
+<td><p>Initial period household wealth distribution</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\alpha_{B,1}\)</span></p></td>
+<td><p>Initial period wealth-to-GDP ratio</p></td>
+<td><p>2.018</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\alpha_{D,0}\)</span></p></td>
+<td><p>Initial period Debt-to-GDP ratio</p></td>
+<td><p>0.373</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\tau_{d,t}\)</span></p></td>
+<td><p>Scale parameter in government interest rate wedge</p></td>
+<td><p>[0.000…0.000]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\mu_{d,t}\)</span></p></td>
+<td><p>Shift parameter in government interest rate wedge</p></td>
+<td><p>[-0.035…-0.022]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\underline{r}_{gov}\)</span></p></td>
+<td><p>Floor on the government interest rate</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\tau^{c}_{t,s,j}\)</span></p></td>
+<td><p>Consumption tax rates</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(H\)</span></p></td>
+<td><p>Coefficient on linear term in wealth tax function</p></td>
+<td><p>[1.000…1.000]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(M\)</span></p></td>
+<td><p>Constant in wealth tax function</p></td>
+<td><p>[0.001…0.001]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(P\)</span></p></td>
+<td><p>Coefficient on level term in wealth tax function</p></td>
+<td><p>[0.003…0.003]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\tau^{BQ}_{t}\)</span></p></td>
+<td><p>Bequest (estate) tax rate</p></td>
+<td><p>[0.014…0.014]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\tau^{p}_{j,s,t}\)</span></p></td>
+<td><p>Payroll tax rate</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\chi^{b}_{j}\)</span></p></td>
+<td><p>Utility of bequests level parameters</p></td>
+<td><p>[3.800…3.800]</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\chi^{n}_{s,t}\)</span></p></td>
+<td><p>Disutility of labor level parameters</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\eta_{j,s,t}\)</span></p></td>
+<td><p>Distribution of transfers</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\eta_{RM,j,s,t}\)</span></p></td>
+<td><p>Distribution of remittances</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\phi_{FT,j,s,t}\)</span></p></td>
+<td><p>Net family transfers</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\zeta_{j,s,t}\)</span></p></td>
+<td><p>Distribution of bequests</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{use_zeta}\)</span></p></td>
+<td><p>Whether to distribute bequests between lifetime income groups</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\texttt{analytical_mtrs}\)</span></p></td>
+<td><p>Whether use analytical MTRs or estimate MTRs</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{age_specific}\)</span></p></td>
+<td><p>Whether use age-specific tax functions</p></td>
+<td><p>1.000</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(R\)</span></p></td>
+<td><p>Retirement age</p></td>
+<td><p>[61.000…61.000]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{avg_earn_num_years}\)</span></p></td>
+<td><p>Number of years over which compute average earnings for pension benefit</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\texttt{AIME_bkt_1}\)</span></p></td>
+<td><p>First AIME bracket threshold</p></td>
+<td><p>749.000</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{AIME_bkt_2}\)</span></p></td>
+<td><p>Second AIME bracket threshold</p></td>
+<td><p>4517.000</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\texttt{PIA_rate_bkt_1}\)</span></p></td>
+<td><p>First AIME bracket PIA rate</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{PIA_rate_bkt_2}\)</span></p></td>
+<td><p>Second AIME bracket PIA rate</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\texttt{PIA_rate_bkt_3}\)</span></p></td>
+<td><p>Third AIME bracket PIA rate</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{PIA_maxpayment}\)</span></p></td>
+<td><p>Maximum PIA payment</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\texttt{PIA_minpayment}\)</span></p></td>
+<td><p>Minimum PIA payment</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\theta_{adj,t}\)</span></p></td>
+<td><p>Adjustment to replacement rate</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\texttt{budget_balance}\)</span></p></td>
+<td><p>Whether have a balanced budget in each period</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{baseline_spending}\)</span></p></td>
+<td><p>Whether level of spending constant between the baseline and reform runs</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\texttt{baseline_theta}\)</span></p></td>
+<td><p>Flag for use in reform simulations to keep Social Security system replacement rate constant between baseline and reform runs</p></td>
+<td><p>0.00E+00</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{use_sparse_FOC_jac}\)</span></p></td>
+<td><p>Use a banded finite-difference Jacobian in the household solver</p></td>
+<td><p>1.000</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\texttt{start_year}\)</span></p></td>
+<td><p>Initial year</p></td>
+<td><p>2025</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{tax_func_type}\)</span></p></td>
+<td><p>Functional form used for income tax functions</p></td>
+<td><p>GS</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\xi\)</span></p></td>
+<td><p>Dampening parameter for TPI</p></td>
+<td><p>0.200</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{maxiter}\)</span></p></td>
+<td><p>Maximum number of iterations for TPI</p></td>
+<td><p>250</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\texttt{mindist_SS}\)</span></p></td>
+<td><p>SS solution tolerance</p></td>
+<td><p>1.00E-09</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\texttt{mindist_TPI}\)</span></p></td>
+<td><p>TPI solution tolerance</p></td>
+<td><p>1.00E-05</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\omega_{s,t}\)</span></p></td>
+<td><p>Population by age over time</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\bar{\omega}_s\)</span></p></td>
+<td><p>Steady-state population distribution</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(g_{n,t}\)</span></p></td>
+<td><p>Population growth rate over the time path</p></td>
+<td><p>[0.019…-0.009]</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\bar{g}_n\)</span></p></td>
+<td><p>Population growth rate in the steady-state</p></td>
+<td><p>-9.10E-03</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(i_{s,t}\)</span></p></td>
+<td><p>Immigration rates by age</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\rho_{s,t}\)</span></p></td>
+<td><p>Mortality rates by age</p></td>
+<td><p>Too large to report here, see default parameters JSON</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>The tax settings not in the table (the corporate rate and its collections factor, the income-tax schedule, non-compliance by group, the peso scale <code class="docutils literal notranslate"><span class="pre">mean_income_data</span></code>, tax depreciation and the investment tax credit) are given with their sources in <a class="reference internal" href="taxes.html#chap-tax"><span class="std std-ref">Taxes in OG-PHL</span></a>.</p>
 </section>
 
     <script type="text/x-thebe-config">

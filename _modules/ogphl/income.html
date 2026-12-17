@@ -362,6 +362,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">si</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ogcore</span><span class="w"> </span><span class="kn">import</span> <span class="n">parameter_plots</span> <span class="k">as</span> <span class="n">pp</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ogcore</span><span class="w"> </span><span class="kn">import</span> <span class="n">utils</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">urllib.request</span>
@@ -372,7 +373,7 @@
 
 <div class="viewcode-block" id="get_e_interp">
 <a class="viewcode-back" href="../../content/api/income.html#ogphl.income.get_e_interp">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_e_interp</span><span class="p">(</span><span class="n">E</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">J</span><span class="p">,</span> <span class="n">lambdas</span><span class="p">,</span> <span class="n">age_wgts</span><span class="p">,</span> <span class="n">gini_to_match</span><span class="o">=</span><span class="mf">40.7</span><span class="p">,</span> <span class="n">plot</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_e_interp</span><span class="p">(</span><span class="n">E</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">J</span><span class="p">,</span> <span class="n">lambdas</span><span class="p">,</span> <span class="n">age_wgts</span><span class="p">,</span> <span class="n">gini_to_match</span><span class="o">=</span><span class="mf">39.3</span><span class="p">,</span> <span class="n">plot</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    This function takes the calibrated lifetime earnings profiles</span>
 <span class="sd">    (abilities, e matrix) from OG-USA and then adjusts the shape of those</span>
@@ -399,8 +400,9 @@
 <span class="sd">            returned by ogcore &gt;= 0.18) is also accepted, in which case</span>
 <span class="sd">            the age distribution is its sum over income groups</span>
 <span class="sd">        gini_to_match (float): Gini coefficient to match, default is</span>
-<span class="sd">            40.7, the Gini coefficient for PHL in 2023</span>
-<span class="sd">            https://data.worldbank.org/indicator/SI.POV.GINI</span>
+<span class="sd">            39.3, the World Bank PIP income Gini for PHL in 2023 (FIES;</span>
+<span class="sd">            the same income concept as the US reference of 41.5, not the</span>
+<span class="sd">            PIP consumption Gini of 35.2), https://pip.worldbank.org</span>
 <span class="sd">        plot (bool): if True, creates plots of emat_orig and the new</span>
 <span class="sd">            interpolated emat_new</span>
 
@@ -409,6 +411,7 @@
 <span class="sd">            so that population-weighted average is 1, size SxJ</span>
 
 <span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">lambdas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">lambdas</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
     <span class="k">assert</span> <span class="n">lambdas</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">J</span>
     <span class="n">age_wgts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">age_wgts</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">age_wgts</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>  <span class="c1"># SxJ from ogcore &gt;= 0.18: age dist is the J-sum</span>
@@ -439,6 +442,9 @@
     <span class="n">usa_omega_SS</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">usa_json</span><span class="p">[</span><span class="s2">&quot;omega_SS&quot;</span><span class="p">])</span>
     <span class="k">if</span> <span class="n">usa_omega_SS</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>  <span class="c1"># SxJ snapshot: age dist is the J-sum</span>
         <span class="n">usa_omega_SS</span> <span class="o">=</span> <span class="n">usa_omega_SS</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="c1"># Half one of the method (EAPD-DRB/OG-ZAF#18): reshape the US age pattern</span>
+    <span class="c1"># to the Philippine one before tilting the income-group gaps.</span>
+    <span class="n">usa_e</span> <span class="o">=</span> <span class="n">apply_age_shape</span><span class="p">(</span><span class="n">usa_e</span><span class="p">,</span> <span class="n">usa_E</span><span class="p">,</span> <span class="n">usa_S</span><span class="p">)</span>
 
     <span class="c1"># Define a function that will find the &quot;a&quot; in the equation:</span>
     <span class="c1"># e_Y = e_USA * exp(a * e_USA)</span>
@@ -579,6 +585,302 @@
 
     <span class="k">return</span> <span class="n">emat_new_scaled</span></div>
 
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Age shape of earnings (ported from OG-JPN&#39;s ogjpn/income.py)</span>
+<span class="c1">#</span>
+<span class="c1"># EAPD-DRB/OG-ZAF#18 sets out two adjustments to OG-USA&#39;s estimated lifetime</span>
+<span class="c1"># earnings curves:</span>
+<span class="c1">#   1. reshape the AGE pattern to the target country&#39;s own labour-income-by-</span>
+<span class="c1">#      age profile   &lt;- this section</span>
+<span class="c1">#   2. tilt the gaps between the J income groups to the target country&#39;s</span>
+<span class="c1">#      inequality &lt;- get_e_interp above</span>
+<span class="c1"># Both profiles are National Transfer Accounts labour income (&quot;Labor Income&quot;,</span>
+<span class="c1"># &quot;Smooth Mean&quot;), fetched by scripts/fetch_nta_age_profiles.py: the</span>
+<span class="c1"># Philippines&#39; latest (2015, prepared by M. Abrigo) against the nearest US</span>
+<span class="c1"># year (2011). NTA labour income is per person at each age; the model&#39;s e is</span>
+<span class="c1"># pay per hour and its labour supply is hours per person (ogphl/labor.py), so</span>
+<span class="c1"># each profile is divided by that year&#39;s hours per person from ILOSTAT before</span>
+<span class="c1"># the ratio is taken. Otherwise hours would count twice: once in e and again</span>
+<span class="c1"># in the calibrated labour supply.</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+
+<span class="n">NTA_DIR</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">CUR_PATH</span><span class="p">,</span> <span class="s2">&quot;data&quot;</span><span class="p">)</span>
+
+<span class="c1"># ILOSTAT five-year bands placed at their midpoint; the open 65+ band at 67</span>
+<span class="n">HOURS_BAND_MIDPOINTS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;15-19&quot;</span><span class="p">:</span> <span class="mi">17</span><span class="p">,</span>
+    <span class="s2">&quot;20-24&quot;</span><span class="p">:</span> <span class="mi">22</span><span class="p">,</span>
+    <span class="s2">&quot;25-29&quot;</span><span class="p">:</span> <span class="mi">27</span><span class="p">,</span>
+    <span class="s2">&quot;30-34&quot;</span><span class="p">:</span> <span class="mi">32</span><span class="p">,</span>
+    <span class="s2">&quot;35-39&quot;</span><span class="p">:</span> <span class="mi">37</span><span class="p">,</span>
+    <span class="s2">&quot;40-44&quot;</span><span class="p">:</span> <span class="mi">42</span><span class="p">,</span>
+    <span class="s2">&quot;45-49&quot;</span><span class="p">:</span> <span class="mi">47</span><span class="p">,</span>
+    <span class="s2">&quot;50-54&quot;</span><span class="p">:</span> <span class="mi">52</span><span class="p">,</span>
+    <span class="s2">&quot;55-59&quot;</span><span class="p">:</span> <span class="mi">57</span><span class="p">,</span>
+    <span class="s2">&quot;60-64&quot;</span><span class="p">:</span> <span class="mi">62</span><span class="p">,</span>
+    <span class="s2">&quot;65+&quot;</span><span class="p">:</span> <span class="mi">67</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="c1"># Ages over which each profile is normalised before the ratio is taken. NTA</span>
+<span class="c1"># reports levels in each country&#39;s own currency, so only the SHAPE transfers;</span>
+<span class="c1"># normalising over prime working ages makes the two comparable.</span>
+<span class="n">NORMALISE_AGES</span> <span class="o">=</span> <span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">65</span><span class="p">)</span>
+
+<span class="c1"># The factor is held flat from this age: above it both NTA labour-income</span>
+<span class="c1"># profiles approach zero and their ratio becomes noise (hours by age are</span>
+<span class="c1"># observed to 80 in the 2016 survey, but the income ratio is not reliable).</span>
+<span class="n">FACTOR_TAPER_AGE</span> <span class="o">=</span> <span class="mi">67</span>
+
+<span class="c1"># Overseas workers&#39; pay. Since the revised 2007 accounts the Philippine NTA</span>
+<span class="c1"># counts overseas Filipino workers (OFWs) as members of their home household</span>
+<span class="c1"># and their pay as its labour income, at the worker&#39;s age (PIDS DP 2012-35,</span>
+<span class="c1"># DP 2014-24): about a third of NTA labour income in 2015. The model brings</span>
+<span class="c1"># remittances in separately and its hours (ILOSTAT, from the Labour Force</span>
+<span class="c1"># Survey) are hours worked in the Philippines, so the age shape uses domestic</span>
+<span class="c1"># labour income: NTA labour income less OFW pay.</span>
+<span class="c1">#</span>
+<span class="c1"># OFW pay by age is not published for 2015. Its shape is NTA&#39;s own 2011</span>
+<span class="c1"># profile per person (PIDS DP 2015-45 Fig. 14, digitised; it reproduces the</span>
+<span class="c1"># paper&#39;s 2011 total and its Table 2 split by age), shifted three years</span>
+<span class="c1"># older: the shift that reproduces the 2015 split across broad ages (PIDS</span>
+<span class="c1"># DP 2018-43 Table 1B) with nearly uniform scaling, and the best fit to OFW</span>
+<span class="c1"># remittances by age in the 2015 Survey on Overseas Filipinos. It is then</span>
+<span class="c1"># scaled to the Table 1B totals for 2015 in each broad age group.</span>
+<span class="n">OFW_AGE_SHIFT</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="n">OFW_TOTALS_2015</span> <span class="o">=</span> <span class="p">{</span>  <span class="c1"># PHP, PIDS DP 2018-43 Table 1B</span>
+    <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">25</span><span class="p">):</span> <span class="mf">186e9</span><span class="p">,</span>
+    <span class="p">(</span><span class="mi">25</span><span class="p">,</span> <span class="mi">65</span><span class="p">):</span> <span class="mf">2870e9</span><span class="p">,</span>
+    <span class="p">(</span><span class="mi">65</span><span class="p">,</span> <span class="mi">111</span><span class="p">):</span> <span class="mf">6e9</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="c1"># ages over which the scaling moves from one broad age group to the next</span>
+<span class="n">OFW_BLEND_AGES</span> <span class="o">=</span> <span class="p">((</span><span class="mi">22</span><span class="p">,</span> <span class="mi">28</span><span class="p">),</span> <span class="p">(</span><span class="mi">58</span><span class="p">,</span> <span class="mi">68</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_load_nta_profile</span><span class="p">(</span><span class="n">iso</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Read one NTA labour-income age profile written by</span>
+<span class="sd">    ``scripts/fetch_nta_age_profiles.py``.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        iso (str): &quot;PHL&quot; or &quot;USA&quot;</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        dict: {year (int): numpy array of income by single year of age 0-110}</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">NTA_DIR</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;nta_labor_income_</span><span class="si">{</span><span class="n">iso</span><span class="si">}</span><span class="s2">.csv&quot;</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">fh</span><span class="p">):</span>
+            <span class="n">ages</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">age</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">111</span><span class="p">):</span>
+                <span class="n">val</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Age</span><span class="si">{</span><span class="n">age</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+                <span class="n">ages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="k">if</span> <span class="n">val</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+            <span class="n">out</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Year&quot;</span><span class="p">])]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">ages</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_load_nta_population</span><span class="p">(</span><span class="n">year</span><span class="o">=</span><span class="mi">2015</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    NTA population of the Philippines by single year of age, 0-90+ (people;</span>
+<span class="sd">    the file is in thousands). It counts OFWs as household members, as the</span>
+<span class="sd">    census does.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">NTA_DIR</span><span class="p">,</span> <span class="s2">&quot;nta_population_PHL.csv&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">fh</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Year&quot;</span><span class="p">])</span> <span class="o">==</span> <span class="n">year</span><span class="p">:</span>
+                <span class="n">vals</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Age</span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">111</span><span class="p">)]</span>
+                <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+                    <span class="p">[</span>
+                        <span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1e3</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span>
+                        <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">vals</span>
+                    <span class="p">]</span>
+                <span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No NTA population for </span><span class="si">{</span><span class="n">year</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ofw_earnings_per_person</span><span class="p">(</span><span class="n">year</span><span class="o">=</span><span class="mi">2015</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Overseas workers&#39; pay per person by single year of age 0-110 in ``year``</span>
+<span class="sd">    (PHP): NTA&#39;s 2011 profile shifted ``OFW_AGE_SHIFT`` years older and</span>
+<span class="sd">    scaled to the 2015 totals by broad age (see ``OFW_TOTALS_2015``).</span>
+
+<span class="sd">    The scaling differs by broad age (the 2011 shape puts more pay at 65+</span>
+<span class="sd">    than the 2015 total), so it moves smoothly between the bands, over</span>
+<span class="sd">    ``OFW_BLEND_AGES``, with each band&#39;s total kept: a separate scale per</span>
+<span class="sd">    band would put a step in domestic income at the band edges.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">NTA_DIR</span><span class="p">,</span> <span class="s2">&quot;nta_ofw_earnings_PHL_2011.csv&quot;</span><span class="p">)</span>
+    <span class="n">shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">111</span><span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">fh</span><span class="p">):</span>
+            <span class="n">age</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;age&quot;</span><span class="p">])</span> <span class="o">+</span> <span class="n">OFW_AGE_SHIFT</span>
+            <span class="k">if</span> <span class="n">age</span> <span class="o">&lt;</span> <span class="mi">111</span><span class="p">:</span>
+                <span class="n">shape</span><span class="p">[</span><span class="n">age</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
+                    <span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;ofw_earnings_per_capita_2011&quot;</span><span class="p">]),</span> <span class="mf">0.0</span>
+                <span class="p">)</span>
+    <span class="n">shape</span><span class="p">[:</span><span class="mi">15</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>  <span class="c1"># no overseas workers below 15</span>
+    <span class="n">pop</span> <span class="o">=</span> <span class="n">_load_nta_population</span><span class="p">(</span><span class="n">year</span><span class="p">)</span>
+    <span class="n">ages</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">111</span><span class="p">)</span>
+    <span class="c1"># one weight per band: 1 inside it, linear across each blend range</span>
+    <span class="p">(</span><span class="n">a1</span><span class="p">,</span> <span class="n">b1</span><span class="p">),</span> <span class="p">(</span><span class="n">a2</span><span class="p">,</span> <span class="n">b2</span><span class="p">)</span> <span class="o">=</span> <span class="n">OFW_BLEND_AGES</span>
+    <span class="n">up1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">((</span><span class="n">ages</span> <span class="o">-</span> <span class="n">a1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">b1</span> <span class="o">-</span> <span class="n">a1</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">up2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">((</span><span class="n">ages</span> <span class="o">-</span> <span class="n">a2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">b2</span> <span class="o">-</span> <span class="n">a2</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">basis</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="o">-</span> <span class="n">up1</span><span class="p">,</span> <span class="n">up1</span> <span class="o">-</span> <span class="n">up2</span><span class="p">,</span> <span class="n">up2</span><span class="p">]</span>
+    <span class="n">bands</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">OFW_TOTALS_2015</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+        <span class="p">[</span>
+            <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">shape</span> <span class="o">*</span> <span class="n">pop</span> <span class="o">*</span> <span class="n">f</span><span class="p">)[</span><span class="n">lo</span><span class="p">:</span><span class="n">hi</span><span class="p">])</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">basis</span><span class="p">]</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">),</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">bands</span>
+        <span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">coef</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">t</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">bands</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="n">shape</span> <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span><span class="n">c</span> <span class="o">*</span> <span class="n">f</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">coef</span><span class="p">,</span> <span class="n">basis</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">domestic_labor_income</span><span class="p">(</span><span class="n">year</span><span class="o">=</span><span class="mi">2015</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    NTA labour income per person by age less overseas workers&#39; pay: the</span>
+<span class="sd">    labour income earned in the Philippines (PHP, ages 0-110).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">_load_nta_profile</span><span class="p">(</span><span class="s2">&quot;PHL&quot;</span><span class="p">)[</span><span class="n">year</span><span class="p">]</span> <span class="o">-</span> <span class="n">ofw_earnings_per_person</span><span class="p">(</span><span class="n">year</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">hours_per_person_nta_year</span><span class="p">(</span><span class="n">iso</span><span class="p">,</span> <span class="n">ages</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Weekly hours worked per person by age in the NTA year used for the age</span>
+<span class="sd">    shape (PHL 2015, USA 2011), at finer ages than ILOSTAT&#39;s bands</span>
+<span class="sd">    (``data/hours_by_age_nta_years.csv``): Philippine single ages from the</span>
+<span class="sd">    Labour Force Survey, US five-year bands from the Current Population</span>
+<span class="sd">    Survey. ILOSTAT reports hours by ten-year band and a single 65+ band:</span>
+<span class="sd">    placed at their midpoints they understate hours at 20-24 and at 67 in</span>
+<span class="sd">    both countries, by different amounts. Populations count overseas</span>
+<span class="sd">    workers, as NTA&#39;s does.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">NTA_DIR</span><span class="p">,</span> <span class="s2">&quot;hours_by_age_nta_years.csv&quot;</span><span class="p">)</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">fh</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;country&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">iso</span><span class="p">:</span>
+                <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;age_lo&quot;</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;age_hi&quot;</span><span class="p">])</span>
+                <span class="n">mid</span> <span class="o">=</span> <span class="n">lo</span> <span class="k">if</span> <span class="n">lo</span> <span class="o">==</span> <span class="n">hi</span> <span class="k">else</span> <span class="p">(</span><span class="n">lo</span> <span class="o">+</span> <span class="nb">min</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span> <span class="mi">84</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span>
+                <span class="n">x</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mid</span><span class="p">)</span>
+                <span class="n">y</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;hours_per_person&quot;</span><span class="p">]))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">x</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No NTA-year hours for </span><span class="si">{</span><span class="n">iso</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">ages</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">x</span><span class="p">)[</span><span class="n">order</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">y</span><span class="p">)[</span><span class="n">order</span><span class="p">])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">hours_per_person_band</span><span class="p">(</span><span class="n">iso</span><span class="p">,</span> <span class="n">year</span><span class="p">,</span> <span class="n">band</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    ILOSTAT hours worked per week per person in one age band (&quot;20-24&quot;,</span>
+<span class="sd">    &quot;65+&quot;): the band&#39;s employment-to-population ratio times the mean weekly</span>
+<span class="sd">    hours of the employed.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">NTA_DIR</span><span class="p">,</span> <span class="s2">&quot;ilo_hours_by_age.csv&quot;</span><span class="p">)</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">fh</span><span class="p">):</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">row</span><span class="p">[</span><span class="s2">&quot;country&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">iso</span>
+                <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;year&quot;</span><span class="p">])</span> <span class="o">==</span> <span class="n">year</span>
+                <span class="ow">and</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;age_band&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">band</span>
+            <span class="p">):</span>
+                <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;emp_pop_ratio&quot;</span><span class="p">])</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span>
+                    <span class="n">row</span><span class="p">[</span><span class="s2">&quot;mean_weekly_hours_employed&quot;</span><span class="p">]</span>
+                <span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No ILOSTAT hours for </span><span class="si">{</span><span class="n">iso</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">year</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">band</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">hours_per_person</span><span class="p">(</span><span class="n">iso</span><span class="p">,</span> <span class="n">year</span><span class="p">,</span> <span class="n">ages</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Weekly hours worked per person by single year of age: the ILOSTAT</span>
+<span class="sd">    employment-to-population ratio times the mean weekly hours of the</span>
+<span class="sd">    employed, written by ``scripts/fetch_ilo_hours_by_age.py``. Bands sit at</span>
+<span class="sd">    their midpoints; ages outside them take the nearest band&#39;s value.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        iso (str): &quot;PHL&quot; or &quot;USA&quot;</span>
+<span class="sd">        year (int): survey year</span>
+<span class="sd">        ages (array_like): ages to evaluate at</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        numpy array: hours per person per week at each age</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">NTA_DIR</span><span class="p">,</span> <span class="s2">&quot;ilo_hours_by_age.csv&quot;</span><span class="p">)</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">fh</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;country&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">iso</span> <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;year&quot;</span><span class="p">])</span> <span class="o">==</span> <span class="n">year</span><span class="p">:</span>
+                <span class="n">x</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">HOURS_BAND_MIDPOINTS</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;age_band&quot;</span><span class="p">]])</span>
+                <span class="n">y</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;emp_pop_ratio&quot;</span><span class="p">])</span>
+                    <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;mean_weekly_hours_employed&quot;</span><span class="p">])</span>
+                <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">x</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No ILOSTAT hours for </span><span class="si">{</span><span class="n">iso</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">year</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">ages</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">x</span><span class="p">)[</span><span class="n">order</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">y</span><span class="p">)[</span><span class="n">order</span><span class="p">])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">get_age_shape_factor</span><span class="p">(</span><span class="n">E</span><span class="p">,</span> <span class="n">S</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Ratio of the Philippines&#39; to the USA&#39;s labour income per hour by age, by</span>
+<span class="sd">    model age.</span>
+
+<span class="sd">    The Philippine side is domestic labour income (NTA less overseas</span>
+<span class="sd">    workers&#39; pay, ``domestic_labor_income``). Per hour it is flat from the</span>
+<span class="sd">    mid-30s to the late 50s, while US pay per hour keeps rising into the</span>
+<span class="sd">    50s; Philippine hours per person are about twice the US&#39;s after 65. The</span>
+<span class="sd">    factor is 2.22 at 20, 1.19 at 30, 0.91 at 55, 0.80 at 60 and 0.44 from</span>
+<span class="sd">    67, once both profiles are put on a common scale.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        E (int): age at which agents become economically active</span>
+<span class="sd">        S (int): number of model ages</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        numpy array of length S: multiplicative factor to apply to the OG-USA</span>
+<span class="sd">        earnings profile at each model age</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">phl</span><span class="p">,</span> <span class="n">usa</span> <span class="o">=</span> <span class="n">_load_nta_profile</span><span class="p">(</span><span class="s2">&quot;PHL&quot;</span><span class="p">),</span> <span class="n">_load_nta_profile</span><span class="p">(</span><span class="s2">&quot;USA&quot;</span><span class="p">)</span>
+    <span class="n">phl_year</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">phl</span><span class="p">)</span>
+    <span class="c1"># Nearest-year comparator, as the method specifies.</span>
+    <span class="n">usa_year</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">usa</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">y</span><span class="p">:</span> <span class="nb">abs</span><span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">phl_year</span><span class="p">))</span>
+    <span class="n">all_ages</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">phl</span><span class="p">[</span><span class="n">phl_year</span><span class="p">]))</span>
+    <span class="c1"># Labour income and hours both per person counting OFWs (NTA and</span>
+    <span class="c1"># ILOSTAT populations include them), with OFW pay taken out of income.</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">domestic_labor_income</span><span class="p">(</span><span class="n">phl_year</span><span class="p">)</span> <span class="o">/</span> <span class="n">hours_per_person_nta_year</span><span class="p">(</span>
+        <span class="s2">&quot;PHL&quot;</span><span class="p">,</span> <span class="n">all_ages</span>
+    <span class="p">)</span>
+    <span class="n">u</span> <span class="o">=</span> <span class="n">usa</span><span class="p">[</span><span class="n">usa_year</span><span class="p">]</span> <span class="o">/</span> <span class="n">hours_per_person_nta_year</span><span class="p">(</span><span class="s2">&quot;USA&quot;</span><span class="p">,</span> <span class="n">all_ages</span><span class="p">)</span>
+
+    <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">NORMALISE_AGES</span>
+    <span class="n">p_norm</span> <span class="o">=</span> <span class="n">p</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="n">lo</span><span class="p">:</span><span class="n">hi</span><span class="p">])</span>
+    <span class="n">u_norm</span> <span class="o">=</span> <span class="n">u</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">u</span><span class="p">[</span><span class="n">lo</span><span class="p">:</span><span class="n">hi</span><span class="p">])</span>
+
+    <span class="n">ages</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">E</span><span class="p">,</span> <span class="n">E</span> <span class="o">+</span> <span class="n">S</span><span class="p">)</span>
+    <span class="n">capped</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">ages</span><span class="p">,</span> <span class="n">FACTOR_TAPER_AGE</span><span class="p">)</span>
+    <span class="n">factor</span> <span class="o">=</span> <span class="n">p_norm</span><span class="p">[</span><span class="n">capped</span><span class="p">]</span> <span class="o">/</span> <span class="n">u_norm</span><span class="p">[</span><span class="n">capped</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">factor</span><span class="p">,</span> <span class="n">nan</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">posinf</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">neginf</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_age_shape</span><span class="p">(</span><span class="n">emat</span><span class="p">,</span> <span class="n">E</span><span class="p">,</span> <span class="n">S</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Reshape an earnings matrix by the Philippines/USA age factor.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        emat (numpy array): SxJ earnings matrix</span>
+<span class="sd">        E (int): age agents become economically active</span>
+<span class="sd">        S (int): number of model ages</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        numpy array: SxJ matrix with the Philippine age shape imposed</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">factor</span> <span class="o">=</span> <span class="n">get_age_shape_factor</span><span class="p">(</span><span class="n">E</span><span class="p">,</span> <span class="n">S</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">emat</span> <span class="o">*</span> <span class="n">factor</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
 </pre></div>
 
                 </article>

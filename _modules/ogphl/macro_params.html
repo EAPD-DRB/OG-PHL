@@ -373,6 +373,8 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
 
@@ -479,22 +481,22 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return macro-parameter overrides for the OG-PHL calibration.</span>
 
-<span class="sd">    Only ``g_y_annual`` is refreshed from a live API -- World Bank</span>
-<span class="sd">    GDP-per-capita growth over the pre-pandemic 2000-2019 window, its</span>
-<span class="sd">    documented source. Every other macro parameter is held in the packaged</span>
-<span class="sd">    JSON and is NOT pulled here, so a live update cannot clobber a value</span>
+<span class="sd">    Only ``g_y_annual`` is refreshed from a live API -- World Bank growth</span>
+<span class="sd">    of GDP per person employed over the pre-pandemic 2000-2019 window, its</span>
+<span class="sd">    documented source. Per person employed, not per capita: g_y is</span>
+<span class="sd">    labor-augmenting productivity growth, and the rise in the share of the</span>
+<span class="sd">    population at work (the demographic dividend) is already produced by the</span>
+<span class="sd">    model&#39;s own demographics, so per-capita growth would count it twice.</span>
+<span class="sd">    Every other macro parameter is held in the packaged JSON and is NOT</span>
+<span class="sd">    pulled here, so a live update cannot clobber a value</span>
 <span class="sd">    sourced elsewhere:</span>
 
-<span class="sd">      * alpha_T                    -- World Bank WDI (not the IMF GFS series,</span>
-<span class="sd">                                      which is 0 for PH)</span>
-<span class="sd">      * alpha_G                    -- DBM BESF FY2026, Table A2 (not an API)</span>
-<span class="sd">      * initial_foreign_debt_ratio, zeta_D, initial_debt_ratio -- Bureau of the</span>
-<span class="sd">                                      Treasury (not an API)</span>
-<span class="sd">      * gamma                      -- ILOSTAT-based private capital share,</span>
-<span class="sd">                                      frozen at the documented 0.53785</span>
-<span class="sd">                                      (0.588 total, less gamma_g=0.05)</span>
-<span class="sd">      * r_gov_shift, r_gov_scale   -- IMF / Li et al. (2021), frozen at the</span>
-<span class="sd">                                      recentered documented values</span>
+<span class="sd">      * the sourced fiscal, open-economy, capital and tax values --</span>
+<span class="sd">        written by ``python -m ogphl.market_basis`` (ogphl/market_basis.py,</span>
+<span class="sd">        ogphl/capital.py, ogphl/transfers.py, ogphl/pensions.py,</span>
+<span class="sd">        ogphl/informality.py)</span>
+<span class="sd">      * the tuned values (alpha_G, the tax settings, zeta_K, beta_annual,</span>
+<span class="sd">        chi_b, chi_n) -- set against ogphl/targets.py</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        dict: macro-parameter overlay (only ``g_y_annual`` when</span>
@@ -505,7 +507,11 @@
         <span class="k">try</span><span class="p">:</span>
             <span class="n">wb_data</span> <span class="o">=</span> <span class="n">_annual_index</span><span class="p">(</span>
                 <span class="n">_fetch_wb_data</span><span class="p">(</span>
-                    <span class="p">{</span><span class="s2">&quot;GDP per capita (constant 2015 US$)&quot;</span><span class="p">:</span> <span class="s2">&quot;NY.GDP.PCAP.KD&quot;</span><span class="p">},</span>
+                    <span class="p">{</span>
+                        <span class="s2">&quot;GDP per person employed (constant 2021 PPP $)&quot;</span><span class="p">:</span> <span class="p">(</span>
+                            <span class="s2">&quot;SL.GDP.PCAP.EM.KD&quot;</span>
+                        <span class="p">)</span>
+                    <span class="p">},</span>
                     <span class="n">country_iso</span><span class="p">,</span>
                     <span class="n">data_start_date</span><span class="o">.</span><span class="n">year</span><span class="p">,</span>
                     <span class="n">data_end_date</span><span class="o">.</span><span class="n">year</span><span class="p">,</span>
@@ -514,12 +520,17 @@
             <span class="p">)</span>
             <span class="c1"># Pre-pandemic window avoids COVID-era volatility distorting the</span>
             <span class="c1"># steady-state productivity target (docs/calibration/macro.md).</span>
-            <span class="n">macro_parameters</span><span class="p">[</span><span class="s2">&quot;g_y_annual&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">wb_data</span><span class="p">[</span><span class="s2">&quot;GDP per capita (constant 2015 US$)&quot;</span><span class="p">]</span>
+            <span class="c1"># OG-Core grows productivity at exp(g_y) a year, so g_y is the</span>
+            <span class="c1"># mean log growth: the compound rate in log form (3.11% a year</span>
+            <span class="c1"># over 2000-19 gives 0.0306). The arithmetic mean of annual</span>
+            <span class="c1"># growth rates, used before, overstated growth by about 0.07</span>
+            <span class="c1"># points (0.0313 entered as a log rate grows at 3.18%).</span>
+            <span class="n">series</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span>
+                <span class="n">wb_data</span><span class="p">[</span><span class="s2">&quot;GDP per person employed (constant 2021 PPP $)&quot;</span><span class="p">]</span>
                 <span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">GDP_GROWTH_START_YEAR</span><span class="p">:</span><span class="n">GDP_GROWTH_END_YEAR</span><span class="p">]</span>
-                <span class="o">.</span><span class="n">pct_change</span><span class="p">()</span>
-                <span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+                <span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
             <span class="p">)</span>
+            <span class="n">macro_parameters</span><span class="p">[</span><span class="s2">&quot;g_y_annual&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">series</span><span class="o">.</span><span class="n">diff</span><span class="p">()</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
             <span class="nb">print</span><span class="p">(</span>
                 <span class="s2">&quot;g_y_annual updated from World Bank API: &quot;</span>
                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">macro_parameters</span><span class="p">[</span><span class="s1">&#39;g_y_annual&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span>

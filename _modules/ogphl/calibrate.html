@@ -443,34 +443,24 @@
 
         <span class="c1"># Demographics and income are atomic because e depends on demography.</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="kn">from</span><span class="w"> </span><span class="nn">ogcore</span><span class="w"> </span><span class="kn">import</span> <span class="n">demographics</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">ogphl.demographic_gradients</span><span class="w"> </span><span class="kn">import</span> <span class="n">pop_objs</span>
 
-            <span class="bp">self</span><span class="o">.</span><span class="n">demographic_params</span> <span class="o">=</span> <span class="n">demographics</span><span class="o">.</span><span class="n">get_pop_objs</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">demographic_params</span> <span class="o">=</span> <span class="n">pop_objs</span><span class="p">(</span>
                 <span class="n">p</span><span class="o">.</span><span class="n">E</span><span class="p">,</span>
                 <span class="n">p</span><span class="o">.</span><span class="n">S</span><span class="p">,</span>
                 <span class="n">p</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
-                <span class="mi">0</span><span class="p">,</span>
-                <span class="mi">99</span><span class="p">,</span>
-                <span class="n">country_id</span><span class="o">=</span><span class="n">UN_COUNTRY_CODE</span><span class="p">,</span>
-                <span class="n">initial_data_year</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">start_year</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="n">final_data_year</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">start_year</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="n">income_percentiles</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">lambdas</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span>
-                <span class="n">GraphDiag</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                <span class="n">p</span><span class="o">.</span><span class="n">start_year</span><span class="p">,</span>
+                <span class="n">p</span><span class="o">.</span><span class="n">g_y_annual</span><span class="p">,</span>
+                <span class="n">p</span><span class="o">.</span><span class="n">lambdas</span><span class="p">,</span>
                 <span class="n">download_path</span><span class="o">=</span><span class="n">demographic_data_path</span><span class="p">,</span>
             <span class="p">)</span>
-
             <span class="c1"># demographics for 80 period lives (needed for getting e below)</span>
-            <span class="n">demog80</span> <span class="o">=</span> <span class="n">demographics</span><span class="o">.</span><span class="n">get_pop_objs</span><span class="p">(</span>
-                <span class="mi">20</span><span class="p">,</span>
-                <span class="mi">80</span><span class="p">,</span>
-                <span class="n">p</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
-                <span class="mi">0</span><span class="p">,</span>
-                <span class="mi">99</span><span class="p">,</span>
-                <span class="n">country_id</span><span class="o">=</span><span class="n">UN_COUNTRY_CODE</span><span class="p">,</span>
-                <span class="n">initial_data_year</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">start_year</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="n">final_data_year</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">start_year</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
-                <span class="n">income_percentiles</span><span class="o">=</span><span class="n">p</span><span class="o">.</span><span class="n">lambdas</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span>
-                <span class="n">GraphDiag</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">demog80</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">demographic_params</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">E</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">S</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">80</span><span class="p">)</span>
+                <span class="k">else</span> <span class="n">pop_objs</span><span class="p">(</span>
+                    <span class="mi">20</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">start_year</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">g_y_annual</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">lambdas</span>
+                <span class="p">)</span>
             <span class="p">)</span>
 
             <span class="c1"># earnings profiles</span>

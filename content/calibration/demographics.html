@@ -456,8 +456,8 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fertility-rates">Fertility rates</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mortality-rates">Mortality rates</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#immigration-rates">Immigration rates</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#differences-across-lifetime-income-groups">Differences across lifetime-income groups</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#population-steady-state-and-transition-path">Population steady-state and transition path</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#footnotes">Footnotes</a></li>
 </ul>
             </nav>
         </div>
@@ -471,169 +471,79 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="demographics">
 <span id="chap-demog"></span><h1>Demographics<a class="headerlink" href="#demographics" title="Link to this heading">#</a></h1>
-<p>Demographics are a key component of the macroeconmic model. <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../OGPHL_references.html#id59" title="Shinichi Nishiyama. Fiscal policy effects in a heterogeneous-agent olg economy with an aging population. Journal of Economic Dynamics and Control, 61:114-132, December 2015.">Nishiyama, 2015</a>]</span> and <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../OGPHL_references.html#id26" title="Jason DeBacker, Richard W. Evans, and Kerk L. Phillips. Integrating microsimulation models of tax policy into a dge macroeconomic model. Public Finance Review, 47(2):207-275, March 2019.">DeBacker <em>et al.</em>, 2019</a>]</span> have recently shown that demographic dynamics are likely the biggest influence on macroeconomic time series, exhibiting more influence than fiscal variables or household preference parameters.</p>
-<p>In this chapter, we characterize the equations and parameters that govern the transition dynamics of the population distribution by age. In <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code>, we take the approach of taking mortality rates and fertility rates from outside estimates. But we estimate our immigration rates as residuals using the mortality rates, fertility rates, and at least two consecutive periods of population distribution data. This approach makes sense if one is modeling a country in which one is not confident in the immigration rate data. If the country has good immigration data, then the immigration residual approach we describe below can be skipped.</p>
-<p>We define <span class="math notranslate nohighlight">\(\omega_{s,t}\)</span> as the number of households of age <span class="math notranslate nohighlight">\(s\)</span> alive at time <span class="math notranslate nohighlight">\(t\)</span>. A measure <span class="math notranslate nohighlight">\(\omega_{1,t}\)</span> of households is born in each period <span class="math notranslate nohighlight">\(t\)</span> and live for up to <span class="math notranslate nohighlight">\(E+S\)</span> periods, with <span class="math notranslate nohighlight">\(S\geq 4\)</span>.<a class="footnote-reference brackets" href="#calibage-note" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> Households are termed “youth”, and do not participate in market activity during ages <span class="math notranslate nohighlight">\(1\leq s\leq E\)</span>. The households enter the workforce and economy in period <span class="math notranslate nohighlight">\(E+1\)</span> and remain in the workforce until they unexpectedly die or live until age <span class="math notranslate nohighlight">\(s=E+S\)</span>. We model the population with households age <span class="math notranslate nohighlight">\(s\leq E\)</span> outside of the workforce and economy in order most closely match the empirical population dynamics.</p>
+<p>Demographics are a key component of the macroeconomic model. <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../OGPHL_references.html#id63" title="Shinichi Nishiyama. Fiscal policy effects in a heterogeneous-agent olg economy with an aging population. Journal of Economic Dynamics and Control, 61:114-132, December 2015.">Nishiyama, 2015</a>]</span> and <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../OGPHL_references.html#id30" title="Jason DeBacker, Richard W. Evans, and Kerk L. Phillips. Integrating microsimulation models of tax policy into a dge macroeconomic model. Public Finance Review, 47(2):207-275, March 2019.">DeBacker <em>et al.</em>, 2019</a>]</span> have shown that demographic dynamics are likely the biggest influence on macroeconomic time series, exhibiting more influence than fiscal variables or household preference parameters.</p>
+<p>In this chapter, we characterize the equations and parameters that govern the transition dynamics of the population distribution by age. In <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code>, we take the approach of taking mortality rates and fertility rates from outside estimates. But we estimate our immigration rates as residuals using the mortality rates, fertility rates, and at least two consecutive periods of population distribution data. The UN publishes no immigration rates by age, and the residual makes the population path consistent with the UN’s own population projections.</p>
+<p>We define <span class="math notranslate nohighlight">\(\omega_{s,t}\)</span> as the number of households of age <span class="math notranslate nohighlight">\(s\)</span> alive at time <span class="math notranslate nohighlight">\(t\)</span>. A measure <span class="math notranslate nohighlight">\(\omega_{1,t}\)</span> of households is born in each period <span class="math notranslate nohighlight">\(t\)</span> and live for up to <span class="math notranslate nohighlight">\(E+S\)</span> periods, with <span class="math notranslate nohighlight">\(S\geq 4\)</span>.<a class="footnote-reference brackets" href="#calibage-note" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> Households are termed “youth”, and do not participate in market activity during ages <span class="math notranslate nohighlight">\(1\leq s\leq E\)</span>. The households enter the workforce and economy in period <span class="math notranslate nohighlight">\(E+1\)</span> and remain in the workforce until they unexpectedly die or live until age <span class="math notranslate nohighlight">\(s=E+S\)</span>. We model the population with households age <span class="math notranslate nohighlight">\(s\leq E\)</span> outside of the workforce and economy in order to most closely match the empirical population dynamics.</p>
 <p>The population of agents of each age in each period <span class="math notranslate nohighlight">\(\omega_{s,t}\)</span> evolves according to the following function,</p>
 <div class="math notranslate nohighlight" id="equation-eqpoplawofmotion">
-<span class="eqno">(1)<a class="headerlink" href="#equation-eqpoplawofmotion" title="Link to this equation">#</a></span>\[\begin{split}    \omega_{1,t+1} &amp;= (1 - \rho_{0,t})\sum_{s=1}^{E+S} f_{s,t}\omega_{s,t} + i_1\omega_{1,t}\quad\forall t \\
+<span class="eqno">(2)<a class="headerlink" href="#equation-eqpoplawofmotion" title="Link to this equation">#</a></span>\[\begin{split}    \omega_{1,t+1} &amp;= (1 - \rho_{0,t})\sum_{s=1}^{E+S} f_{s,t}\omega_{s,t} + i_1\omega_{1,t}\quad\forall t \\
     \omega_{s+1,t+1} &amp;= (1 - \rho_{s,t})\omega_{s,t} + i_{s+1,t}\omega_{s+1,t}\quad\forall t\quad\text{and}\quad 1\leq s \leq E+S-1\end{split}\]</div>
 <p>where <span class="math notranslate nohighlight">\(f_{s,t}\geq 0\)</span> is an age-specific fertility rate, <span class="math notranslate nohighlight">\(i_{s,t}\)</span> is an age-specific net immigration rate, <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span> is an age-specific mortality hazard rate, and <span class="math notranslate nohighlight">\(\rho_{0,t}\)</span> is an infant mortality rate.<a class="footnote-reference brackets" href="#houseprob-note" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> The total population in the economy <span class="math notranslate nohighlight">\(N_t\)</span> at any period is simply the sum of households in the economy, the population growth rate in any period <span class="math notranslate nohighlight">\(t\)</span> from the previous period <span class="math notranslate nohighlight">\(t-1\)</span> is <span class="math notranslate nohighlight">\(g_{n,t}\)</span>, <span class="math notranslate nohighlight">\(\tilde{N}_t\)</span> is the working age population, and <span class="math notranslate nohighlight">\(\tilde{g}_{n,t}\)</span> is the working age population growth rate in any period <span class="math notranslate nohighlight">\(t\)</span> from the previous period <span class="math notranslate nohighlight">\(t-1\)</span>.</p>
 <div class="math notranslate nohighlight" id="equation-eqpopn">
-<span class="eqno">(2)<a class="headerlink" href="#equation-eqpopn" title="Link to this equation">#</a></span>\[  N_t\equiv\sum_{s=1}^{E+S} \omega_{s,t} \quad\forall t\]</div>
+<span class="eqno">(3)<a class="headerlink" href="#equation-eqpopn" title="Link to this equation">#</a></span>\[  N_t\equiv\sum_{s=1}^{E+S} \omega_{s,t} \quad\forall t\]</div>
 <div class="math notranslate nohighlight" id="equation-eqpopgrowth">
-<span class="eqno">(3)<a class="headerlink" href="#equation-eqpopgrowth" title="Link to this equation">#</a></span>\[  g_{n,t+1} \equiv \frac{N_{t+1}}{N_t} - 1 \quad\forall t\]</div>
+<span class="eqno">(4)<a class="headerlink" href="#equation-eqpopgrowth" title="Link to this equation">#</a></span>\[  g_{n,t+1} \equiv \frac{N_{t+1}}{N_t} - 1 \quad\forall t\]</div>
 <div class="math notranslate nohighlight" id="equation-eqpopntil">
-<span class="eqno">(4)<a class="headerlink" href="#equation-eqpopntil" title="Link to this equation">#</a></span>\[  \tilde{N}_t\equiv\sum_{s=E+1}^{E+S} \omega_{s,t} \quad\forall t\]</div>
+<span class="eqno">(5)<a class="headerlink" href="#equation-eqpopntil" title="Link to this equation">#</a></span>\[  \tilde{N}_t\equiv\sum_{s=E+1}^{E+S} \omega_{s,t} \quad\forall t\]</div>
 <div class="math notranslate nohighlight" id="equation-eqpopgrowthtil">
-<span class="eqno">(5)<a class="headerlink" href="#equation-eqpopgrowthtil" title="Link to this equation">#</a></span>\[  \tilde{g}_{n,t+1} \equiv \frac{\tilde{N}_{t+1}}{\tilde{N}_t} - 1 \quad\forall t\]</div>
+<span class="eqno">(6)<a class="headerlink" href="#equation-eqpopgrowthtil" title="Link to this equation">#</a></span>\[  \tilde{g}_{n,t+1} \equiv \frac{\tilde{N}_{t+1}}{\tilde{N}_t} - 1 \quad\forall t\]</div>
 <p>We discuss the approach to estimating fertility rates <span class="math notranslate nohighlight">\(f_{s,t}\)</span>, mortality rates <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span>, and immigration rates <span class="math notranslate nohighlight">\(i_{s,t}\)</span> in Sections <a class="reference internal" href="#secdemogfert"><span class="std std-ref">Fertility rates</span></a>, <a class="reference internal" href="#secdemogmort"><span class="std std-ref">Mortality rates</span></a>, and <a class="reference internal" href="#secdemogimm"><span class="std std-ref">Immigration rates</span></a>.</p>
 <section id="fertility-rates">
 <span id="secdemogfert"></span><h2>Fertility rates<a class="headerlink" href="#fertility-rates" title="Link to this heading">#</a></h2>
-<p>Our data for Philippines fertility rates by age come from United Nations fertility rate data for a country for some range of years (at least one year) and by age. The <code class="docutils literal notranslate"><span class="pre">country_id=608</span></code> is for the Philippines. These data come from the United Nations Data Portal API for UN population data (see <a class="reference external" href="https://population.un.org/dataportal/about/dataapi">https://population.un.org/dataportal/about/dataapi</a>). The UN variable code for Population by 1-year age groups and sex is “47” and that for Fertility rates by age of mother (1-year) is “68”.</p>
-<p><a class="reference internal" href="#figfertratesphl"><span class="std std-numref">Figure 2</span></a> was created using the <a class="reference external" href="https://github.com/PSLmodels/OG-Core/blob/master/ogcore/demographics.py#L146"><code class="docutils literal notranslate"><span class="pre">ogcore.demographics.get_fert()</span></code></a> function, which downloaded the data from the United National Data Portal API and plotted it in Python.<a class="footnote-reference brackets" href="#un-data-portal" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a></p>
-<div class="cell tag_hide-input tag_remove-output docutils container">
-<details class="admonition hide above-input">
-<summary aria-label="Toggle hidden content">
-<p class="collapsed admonition-title">Show code cell source</p>
-<p class="expanded admonition-title">Hide code cell source</p>
-</summary>
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">ogcore.demographics</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">demog</span>
-<span class="n">plot_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s1">&#39;&#39;</span><span class="p">),</span> <span class="s1">&#39;images&#39;</span><span class="p">)</span>
-
-<span class="n">fert_rates</span><span class="p">,</span> <span class="n">fig</span> <span class="o">=</span> <span class="n">demog</span><span class="o">.</span><span class="n">get_fert</span><span class="p">(</span>
-    <span class="n">totpers</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">min_age</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-    <span class="n">max_age</span><span class="o">=</span><span class="mi">99</span><span class="p">,</span>
-    <span class="n">country_id</span><span class="o">=</span><span class="s2">&quot;608&quot;</span><span class="p">,</span>
-    <span class="n">start_year</span><span class="o">=</span><span class="n">YEAR_TO_PLOT</span><span class="p">,</span>
-    <span class="n">end_year</span><span class="o">=</span><span class="n">YEAR_TO_PLOT</span><span class="p">,</span>
-    <span class="n">graph</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">plot_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">download_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">plot_path</span><span class="p">,</span> <span class="s2">&quot;fert_rates.png&quot;</span><span class="p">),</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
-</pre></div>
-</div>
-</div>
-</details>
-</div>
+<p>Fertility, mortality and population by age come from the United Nations World Population Prospects through OG-Core’s <code class="docutils literal notranslate"><span class="pre">ogcore.demographics</span></code> (country code 608; variables 47 for population, 68 for fertility and 80 for mortality), read from the UN Data Portal API or, without a token, from the EAPD-DRB <a class="reference external" href="https://github.com/EAPD-DRB/Population-Data">Population-Data</a> archive.<a class="footnote-reference brackets" href="#un-data-portal" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> The rates are read for every year from 2023 to 2098 and held at their 2098 values after, so the projections, not one year’s rates, set the long-run population. The packaged parameters are the offline baseline; <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">ogphl.update_baseline_demographics</span></code> rebuilds them, together with what depends on the population (earnings ability, the remittance and transfer allocations and the remittance growth path).</p>
 <figure class="align-default" id="figfertratesphl">
 <a class="reference internal image-reference" href="../../_images/fert_rates.png"><img alt="../../_images/fert_rates.png" src="../../_images/fert_rates.png" style="height: 400px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 2 </span><span class="caption-text">Philippines fertility rates by age <span class="math notranslate nohighlight">\(\left(f_s\right)\)</span> for <span class="math notranslate nohighlight">\(E+S=100\)</span>: year 2023</span><a class="headerlink" href="#figfertratesphl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 7 </span><span class="caption-text">UN fertility rates by age for the calendar years 2025, 2050 and 2075, in OG-Core’s units: births per person of both sexes (half the rate per woman), before they are spread across lifetime-income groups (below). Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figfertratesphl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<p>The fertility rates in the UN data are births per 1,000 women of age-<span class="math notranslate nohighlight">\(s\)</span>. We adjust the units of those rates to represent the number of births per total population of both men and women of age-<span class="math notranslate nohighlight">\(s\)</span>.</p>
 </section>
 <section id="mortality-rates">
 <span id="secdemogmort"></span><h2>Mortality rates<a class="headerlink" href="#mortality-rates" title="Link to this heading">#</a></h2>
-<p>The mortality rates in our model <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span> are a one-period hazard rate and represent the probability of dying within one year, given that an household is alive at the beginning of the period in which they are age-<span class="math notranslate nohighlight">\(s\)</span>. These data come from the United Nations Population Data Portal API for UN population data (see <a class="reference external" href="https://population.un.org/dataportal/about/dataapi">https://population.un.org/dataportal/about/dataapi</a>). The model uses neonatal mortality rates (deaths per 1,000 live births, divided by 1,000) for the infant mortality rate from World Bank World Development Indicators, available at <a class="reference external" href="https://data.worldbank.org/indicator/SH.DYN.NMRT">https://data.worldbank.org/indicator/SH.DYN.NMRT</a></p>
-<p>The mortality rates are a population-weighted average of the male and female mortality rates by one-year age increments reported by United Nations. The maximum age in years in our model is truncated to 100-years old. In addition, we constrain the mortality rate to be 1.0 or 100 percent at the maximum age of 100.</p>
-<div class="cell tag_hide-input tag_remove-output docutils container">
-<details class="admonition hide above-input">
-<summary aria-label="Toggle hidden content">
-<p class="collapsed admonition-title">Show code cell source</p>
-<p class="expanded admonition-title">Hide code cell source</p>
-</summary>
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">ogcore.demographics</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">demog</span>
-
-<span class="n">plot_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s1">&#39;&#39;</span><span class="p">),</span> <span class="s1">&#39;images&#39;</span><span class="p">)</span>
-<span class="n">mort_rates</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">fig</span> <span class="o">=</span> <span class="n">demog</span><span class="o">.</span><span class="n">get_mort</span><span class="p">(</span>
-    <span class="n">totpers</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">min_age</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-    <span class="n">max_age</span><span class="o">=</span><span class="mi">99</span><span class="p">,</span>
-    <span class="n">country_id</span><span class="o">=</span><span class="s2">&quot;608&quot;</span><span class="p">,</span>
-    <span class="n">start_year</span><span class="o">=</span><span class="n">YEAR_TO_PLOT</span><span class="p">,</span>
-    <span class="n">end_year</span><span class="o">=</span><span class="n">YEAR_TO_PLOT</span><span class="p">,</span>
-    <span class="n">graph</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">plot_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">download_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;Age ($s$)&quot;</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;Mortality rate ($\rho_s$)&quot;</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">plot_path</span><span class="p">,</span> <span class="s2">&quot;mort_rates.png&quot;</span><span class="p">),</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
-</pre></div>
-</div>
-</div>
-</details>
-</div>
+<p>The mortality rates <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span> are one-year hazard rates: the probability of dying within the year for someone alive at its start at age <span class="math notranslate nohighlight">\(s\)</span>, from the UN’s both-sexes series, with infant mortality from the UN’s rate at age 0. The maximum age is 100, where the rate is set to one. Rates vary by year to 2098 and by lifetime-income group (below).</p>
 <figure class="align-default" id="figmortratesphl">
 <a class="reference internal image-reference" href="../../_images/mort_rates.png"><img alt="../../_images/mort_rates.png" src="../../_images/mort_rates.png" style="height: 400px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 3 </span><span class="caption-text">Philippines mortality rates by age <span class="math notranslate nohighlight">\(\left(\rho_{s,t}\right)\)</span> for <span class="math notranslate nohighlight">\(E+S=100\)</span>: year 2023</span><a class="headerlink" href="#figmortratesphl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 8 </span><span class="caption-text">Mortality rates by age (log scale) for the lowest income group, the average across lifetime-income groups (weighted by group size) and the top 1%, in 2025 and in the long run, from the packaged parameters. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figmortratesphl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="immigration-rates">
 <span id="secdemogimm"></span><h2>Immigration rates<a class="headerlink" href="#immigration-rates" title="Link to this heading">#</a></h2>
-<p>Because of the difficulty in getting accurate immigration rate data by age, we estimate the immigration rates by age in our model <span class="math notranslate nohighlight">\(i_s\)</span> as the average residual that reconciles the current-period population distribution with next period’s population distribution given fertility rates <span class="math notranslate nohighlight">\(f_s\)</span> and mortality rates <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span>. Solving equations <a class="reference internal" href="#equation-eqpoplawofmotion">(1)</a> for the immigration rate <span class="math notranslate nohighlight">\(i_s\)</span> gives the following characterization of the immigration rates in given population levels in any two consecutive periods <span class="math notranslate nohighlight">\(\omega_{s,t}\)</span> and <span class="math notranslate nohighlight">\(\omega_{s,t+1}\)</span> and the fertility rates <span class="math notranslate nohighlight">\(f_s\)</span> and mortality rates <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span>.</p>
+<p>Because of the difficulty in getting accurate immigration rate data by age, we estimate the immigration rates by age in our model <span class="math notranslate nohighlight">\(i_s\)</span> as the residual that reconciles the current-period population distribution with next period’s population distribution given fertility rates <span class="math notranslate nohighlight">\(f_s\)</span> and mortality rates <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span>. Solving equations <a class="reference internal" href="#equation-eqpoplawofmotion">(2)</a> for the immigration rate <span class="math notranslate nohighlight">\(i_s\)</span> gives the following characterization of the immigration rates in given population levels in any two consecutive periods <span class="math notranslate nohighlight">\(\omega_{s,t}\)</span> and <span class="math notranslate nohighlight">\(\omega_{s,t+1}\)</span> and the fertility rates <span class="math notranslate nohighlight">\(f_s\)</span> and mortality rates <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span>.</p>
 <div class="math notranslate nohighlight" id="equation-eqpopimmrates">
-<span class="eqno">(6)<a class="headerlink" href="#equation-eqpopimmrates" title="Link to this equation">#</a></span>\[\begin{split}    i_{1,t} &amp;= \frac{\omega_{1,t+1} - (1 - \rho_{0,t})\sum_{s=1}^{E+S}f_{s,t}\omega_{s,t}}{\omega_{1,t}}\quad\forall t \\
-    i_{s+1,t+1} &amp;= \frac{\omega_{s+1,t+1} - (1 - \rho_{s,t})\omega_{s,t}}{\omega_{s+1,t}}\qquad\qquad\forall t\quad\text{and}\quad 1\leq s \leq E+S-1\end{split}\]</div>
-<div class="cell tag_hide-input tag_remove-output docutils container">
-<details class="admonition hide above-input">
-<summary aria-label="Toggle hidden content">
-<p class="collapsed admonition-title">Show code cell source</p>
-<p class="expanded admonition-title">Hide code cell source</p>
-</summary>
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">ogcore.demographics</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">demog</span>
-<span class="n">plot_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s1">&#39;&#39;</span><span class="p">),</span> <span class="s1">&#39;images&#39;</span><span class="p">)</span>
-
-<span class="n">imm_rates</span><span class="p">,</span> <span class="n">fig</span> <span class="o">=</span> <span class="n">demog</span><span class="o">.</span><span class="n">get_imm_rates</span><span class="p">(</span>
-    <span class="n">totpers</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">min_age</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-    <span class="n">max_age</span><span class="o">=</span><span class="mi">99</span><span class="p">,</span>
-    <span class="n">fert_rates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">mort_rates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">infmort_rates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">pop_dist</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">country_id</span><span class="o">=</span><span class="s2">&quot;608&quot;</span><span class="p">,</span>
-    <span class="n">start_year</span><span class="o">=</span><span class="n">YEAR_TO_PLOT</span><span class="p">,</span>
-    <span class="n">end_year</span><span class="o">=</span><span class="n">YEAR_TO_PLOT</span> <span class="o">+</span> <span class="mi">50</span><span class="p">,</span>
-    <span class="n">graph</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">plot_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">download_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">plot_path</span><span class="p">,</span> <span class="s2">&quot;imm_rates.png&quot;</span><span class="p">),</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
-</pre></div>
-</div>
-</div>
-</details>
-</div>
+<span class="eqno">(7)<a class="headerlink" href="#equation-eqpopimmrates" title="Link to this equation">#</a></span>\[\begin{split}    i_{1,t} &amp;= \frac{\omega_{1,t+1} - (1 - \rho_{0,t})\sum_{s=1}^{E+S}f_{s,t}\omega_{s,t}}{\omega_{1,t}}\quad\forall t \\
+    i_{s+1,t} &amp;= \frac{\omega_{s+1,t+1} - (1 - \rho_{s,t})\omega_{s,t}}{\omega_{s+1,t}}\qquad\qquad\forall t\quad\text{and}\quad 1\leq s \leq E+S-1\end{split}\]</div>
 <figure class="align-default" id="figimmratesphl">
 <a class="reference internal image-reference" href="../../_images/imm_rates.png"><img alt="../../_images/imm_rates.png" src="../../_images/imm_rates.png" style="height: 400px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 4 </span><span class="caption-text">Philippines immigration rates by age <span class="math notranslate nohighlight">\(\left(i_s\right)\)</span> for <span class="math notranslate nohighlight">\(E+S=100\)</span>: year 2023</span><a class="headerlink" href="#figimmratesphl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 9 </span><span class="caption-text">Net immigration rates by age in 2025, 2050 and 2075, averaged across income groups, from the packaged parameters. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figimmratesphl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<p>We calculate our immigration rates for the consecutive-year-periods of population distribution data 2022 and 2023. The immigration rates <span class="math notranslate nohighlight">\(i_{s,t}\)</span> that we use in our model are the the residuals described in <a class="reference internal" href="#equation-eqpopimmrates">(6)</a> implied by these two consecutive periods. <a class="reference internal" href="#figimmratesphl"><span class="std std-numref">Figure 4</span></a> shows the estimated immigration rates for <span class="math notranslate nohighlight">\(E+S=100\)</span> and given the fertility rates from Section <a class="reference internal" href="#secdemogfert"><span class="std std-ref">Fertility rates</span></a> and the mortality rates from Section <a class="reference internal" href="#secdemogmort"><span class="std std-ref">Mortality rates</span></a>.</p>
-<p>At the end of Section <a class="reference internal" href="#secdemogpopsstp"><span class="std std-ref">Population steady-state and transition path</span></a>, we describe a small adjustment that we make to the immigration rates after a certain number of periods in order to make computation of the transition path equilibrium of the model compute more robustly.</p>
+<p>The immigration rates are the residuals of <a class="reference internal" href="#equation-eqpopimmrates">(7)</a> for each year of UN data, 2023 to 2098, held after. They absorb whatever the UN’s population, fertility and mortality series do not reconcile, not only migration: at the oldest ages they rise steeply (23% at 99 in 2025, 15% in 2075), where the UN’s population counts are larger than its mortality rates imply. At working ages they are small and slightly negative.</p>
+</section>
+<section id="differences-across-lifetime-income-groups">
+<span id="secdemoggradients"></span><h2>Differences across lifetime-income groups<a class="headerlink" href="#differences-across-lifetime-income-groups" title="Link to this heading">#</a></h2>
+<p>OG-Core lets fertility and mortality differ across the model’s lifetime-income groups, and <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> uses that: poorer Filipino households have more children and higher mortality at every age up to 75, and leaving that out would overstate how long low-income households live and understate how many children they have. The gradients follow the EAPD-DRB <a class="reference external" href="https://github.com/EAPD-DRB/Demographic-Gradients">Demographic-Gradients</a> library’s calibration guide (<code class="docutils literal notranslate"><span class="pre">ogphl/demographic_gradients.py</span></code>). A gradient is the slope of the log rate on wealth rank from 0 to 1. OG-Core reads a log-odds slope per centered percentile point, so each gradient is passed as <span class="math notranslate nohighlight">\(\text{gradient}/(100\,(1-p))\)</span>, with <span class="math notranslate nohighlight">\(p\)</span> OG-Core’s own rate at that age and year; without the division by <span class="math notranslate nohighlight">\(1-p\)</span>, fertility gradients come out 3–7% too flat.</p>
+<ul class="simple">
+<li><p><strong>Fertility, infant and child mortality</strong> use the Philippines’ own measurements, the DHS 2022 wealth-quintile gradients: fertility <span class="math notranslate nohighlight">\(-0.99\)</span> (3.1 children per woman in the poorest quintile against 1.4 in the richest), infant mortality <span class="math notranslate nohighlight">\(-1.60\)</span> (24 against 6 deaths per 1,000) and child mortality at ages 1–4 <span class="math notranslate nohighlight">\(-2.95\)</span> (11 against 1 per 1,000). Fertility goes in by age, because the rich-poor gap is mostly one of timing: the library’s pooled age offsets are added to the Philippine gradient, so poorer women have their children earlier.</p></li>
+<li><p><strong>Adult mortality</strong> has no Philippine measurement (the Philippine DHS has no module on deaths at all ages), so it comes from the library’s general gradient on income: <span class="math notranslate nohighlight">\(\text{gradient}(_{45}q_{15}) = 2.975 - 0.432 \ln(\text{GDP per capita, PPP, 2021 \$})\)</span>, <span class="math notranslate nohighlight">\(-1.04\)</span> at the Philippines’ $10,748 in 2025 (95% prediction interval <span class="math notranslate nohighlight">\(-1.75\)</span> to <span class="math notranslate nohighlight">\(-0.33\)</span>), spread across ages with the library’s offsets for ages 15–59: <span class="math notranslate nohighlight">\(-1.45\)</span> at 5–29 (ages 5–14 take the 15–29 value), <span class="math notranslate nohighlight">\(-1.22\)</span> at 30–44 and <span class="math notranslate nohighlight">\(-0.83\)</span> at 45–59, falling in a straight line to zero at 75, with none after; the straight line replaces the library’s 60–74 offset so that the gradient fades out rather than dropping to zero at 75. The rule steepens with income, so the gradient follows GDP per head along the model’s growth path, held at the rule’s upper end of $18,000 (as in OG-ETH).</p></li>
+</ul>
+<p>The result: at age 50 the poorest group’s mortality rate is about twice the richest group’s in 2025 (1.08% against 0.53%), widening to 2.5 times by the early 2040s, when GDP per head reaches the rule’s $18,000 upper end; at 70 the gap is 1.3 times. Aggregate fertility and mortality still match the UN totals; the gradients only redistribute them across groups. The adult gradient is the least certain piece: an extrapolation from other countries, with a wide prediction interval.</p>
 </section>
 <section id="population-steady-state-and-transition-path">
 <span id="secdemogpopsstp"></span><h2>Population steady-state and transition path<a class="headerlink" href="#population-steady-state-and-transition-path" title="Link to this heading">#</a></h2>
-<p>This model requires information about mortality rates <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span> in order to solve for the household’s problem each period. It also requires the steady-state stationary population distribution <span class="math notranslate nohighlight">\(\bar{\omega}_{s}\)</span> and population growth rate <span class="math notranslate nohighlight">\(\bar{g}_n\)</span> as well as the full transition path of the stationary population distribution <span class="math notranslate nohighlight">\(\hat{\omega}_{s,t}\)</span> and population grow rate <span class="math notranslate nohighlight">\(\tilde{g}_{n,t}\)</span> from the current state to the steady-state. To solve for the steady-state and the transition path of the stationary population distribution, we write the stationary population dynamic equations <a class="reference internal" href="#equation-eqpoplawofmotionstat">(7)</a> and their matrix representation <a class="reference internal" href="#equation-eqpoplomstatmat">(8)</a>.</p>
+<p>This model requires information about mortality rates <span class="math notranslate nohighlight">\(\rho_{s,t}\)</span> in order to solve for the household’s problem each period. It also requires the steady-state stationary population distribution <span class="math notranslate nohighlight">\(\bar{\omega}_{s}\)</span> and population growth rate <span class="math notranslate nohighlight">\(\bar{g}_n\)</span> as well as the full transition path of the stationary population distribution <span class="math notranslate nohighlight">\(\hat{\omega}_{s,t}\)</span> and population growth rate <span class="math notranslate nohighlight">\(\tilde{g}_{n,t}\)</span> from the current state to the steady state. The theory below counts ages as years of life, <span class="math notranslate nohighlight">\(s = 1\)</span> to <span class="math notranslate nohighlight">\(100\)</span>; the tables and figures label model ages 20–99, the age at the start of each year. To solve for the steady-state and the transition path of the stationary population distribution, we write the stationary population dynamic equations <a class="reference internal" href="#equation-eqpoplawofmotionstat">(8)</a> and their matrix representation <a class="reference internal" href="#equation-eqpoplomstatmat">(9)</a>.</p>
 <div class="math notranslate nohighlight" id="equation-eqpoplawofmotionstat">
-<span class="eqno">(7)<a class="headerlink" href="#equation-eqpoplawofmotionstat" title="Link to this equation">#</a></span>\[\begin{split}    \hat{\omega}_{1,t+1} &amp;= \frac{(1-\rho_{0,t})\sum_{s=1}^{E+S} f_{s,t}\hat{\omega}_{s,t} + i_{1,t}\hat{\omega}_{1,t}}{1+\tilde{g}_{n,t+1}}\quad\forall t \\
+<span class="eqno">(8)<a class="headerlink" href="#equation-eqpoplawofmotionstat" title="Link to this equation">#</a></span>\[\begin{split}    \hat{\omega}_{1,t+1} &amp;= \frac{(1-\rho_{0,t})\sum_{s=1}^{E+S} f_{s,t}\hat{\omega}_{s,t} + i_{1,t}\hat{\omega}_{1,t}}{1+\tilde{g}_{n,t+1}}\quad\forall t \\
     \hat{\omega}_{s+1,t+1} &amp;= \frac{(1 - \rho_{s,t})\hat{\omega}_{s,t} + i_{s+1,t}\hat{\omega}_{s+1,t}}{1+\tilde{g}_{n,t+1}}\qquad\quad\:\forall t\quad\text{and}\quad 1\leq s \leq E+S-1\end{split}\]</div>
 <div class="math notranslate nohighlight" id="equation-eqpoplomstatmat">
-<span class="eqno">(8)<a class="headerlink" href="#equation-eqpoplomstatmat" title="Link to this equation">#</a></span>\[\begin{split}    &amp; \begin{bmatrix}
-      \hat{\omega}_{1,t+1} \\ \hat{\omega}_{2,t+1} \\ \hat{\omega}_{2,t+1} \\ \vdots \\ \hat{\omega}_{E+S-1,t+1} \\ \hat{\omega}_{E+S,t+1}
-    \end{bmatrix}= \frac{1}{1 + g_{n,t+1}} \times ... \\
+<span class="eqno">(9)<a class="headerlink" href="#equation-eqpoplomstatmat" title="Link to this equation">#</a></span>\[\begin{split}    &amp; \begin{bmatrix}
+      \hat{\omega}_{1,t+1} \\ \hat{\omega}_{2,t+1} \\ \hat{\omega}_{3,t+1} \\ \vdots \\ \hat{\omega}_{E+S-1,t+1} \\ \hat{\omega}_{E+S,t+1}
+    \end{bmatrix}= \frac{1}{1 + \tilde{g}_{n,t+1}} \times ... \\
     &amp; \begin{bmatrix}
       (1-\rho_0)f_1+i_1 &amp; (1-\rho_0)f_2 &amp; (1-\rho_0)f_3 &amp; \cdots &amp; (1-\rho_0)f_{E+S-1} &amp; (1-\rho_0)f_{E+S} \\
       1-\rho_1 &amp; i_2 &amp; 0 &amp; \cdots &amp; 0 &amp; 0 \\
@@ -643,14 +553,14 @@
       0 &amp; 0 &amp; 0 &amp; \cdots &amp; 1-\rho_{E+S-1} &amp; i_{E+S}
     \end{bmatrix}
     \begin{bmatrix}
-      \hat{\omega}_{1,t} \\ \hat{\omega}_{2,t} \\ \hat{\omega}_{2,t} \\ \vdots \\ \hat{\omega}_{E+S-1,t} \\ \hat{\omega}_{E+S,t}
+      \hat{\omega}_{1,t} \\ \hat{\omega}_{2,t} \\ \hat{\omega}_{3,t} \\ \vdots \\ \hat{\omega}_{E+S-1,t} \\ \hat{\omega}_{E+S,t}
     \end{bmatrix}\end{split}\]</div>
-<p>We can write system <a class="reference internal" href="#equation-eqpoplomstatmat">(8)</a> more simply in the following way.</p>
+<p>We can write system <a class="reference internal" href="#equation-eqpoplomstatmat">(9)</a> more simply in the following way.</p>
 <div class="math notranslate nohighlight" id="equation-eqpoplomstatmat2">
-<span class="eqno">(9)<a class="headerlink" href="#equation-eqpoplomstatmat2" title="Link to this equation">#</a></span>\[  \boldsymbol{\hat{\omega}}_{t+1} = \frac{1}{1+g_{n,t+1}}\boldsymbol{\Omega}\boldsymbol{\hat{\omega}}_t \quad\forall t\]</div>
-<p>The stationary steady-state population distribution <span class="math notranslate nohighlight">\(\boldsymbol{\bar{\omega}}\)</span> is the eigenvector <span class="math notranslate nohighlight">\(\boldsymbol{\omega}\)</span> with eigenvalue <span class="math notranslate nohighlight">\((1+\bar{g}_n)\)</span> of the matrix <span class="math notranslate nohighlight">\(\boldsymbol{\Omega}\)</span> that satisfies the following version of <a class="reference internal" href="#equation-eqpoplomstatmat2">(9)</a>.</p>
+<span class="eqno">(10)<a class="headerlink" href="#equation-eqpoplomstatmat2" title="Link to this equation">#</a></span>\[  \boldsymbol{\hat{\omega}}_{t+1} = \frac{1}{1+\tilde{g}_{n,t+1}}\boldsymbol{\Omega}\boldsymbol{\hat{\omega}}_t \quad\forall t\]</div>
+<p>The stationary steady-state population distribution <span class="math notranslate nohighlight">\(\boldsymbol{\bar{\omega}}\)</span> is the eigenvector <span class="math notranslate nohighlight">\(\boldsymbol{\omega}\)</span> with eigenvalue <span class="math notranslate nohighlight">\((1+\bar{g}_n)\)</span> of the matrix <span class="math notranslate nohighlight">\(\boldsymbol{\Omega}\)</span> that satisfies the following version of <a class="reference internal" href="#equation-eqpoplomstatmat2">(10)</a>.</p>
 <div class="math notranslate nohighlight" id="equation-eqpoplomss">
-<span class="eqno">(10)<a class="headerlink" href="#equation-eqpoplomss" title="Link to this equation">#</a></span>\[  (1+\bar{g}_n)\boldsymbol{\bar{\omega}} = \boldsymbol{\Omega}\boldsymbol{\bar{\omega}}\]</div>
+<span class="eqno">(11)<a class="headerlink" href="#equation-eqpoplomss" title="Link to this equation">#</a></span>\[  (1+\bar{g}_n)\boldsymbol{\bar{\omega}} = \boldsymbol{\Omega}\boldsymbol{\bar{\omega}}\]</div>
 <div class="tip admonition">
 <p class="admonition-title">Proposition</p>
 <p>If the age <span class="math notranslate nohighlight">\(s=1\)</span> immigration rate is <span class="math notranslate nohighlight">\(i_1&gt;-(1-\rho_0)f_1\)</span> and the other immigration rates are strictly positive <span class="math notranslate nohighlight">\(i_s&gt;0\)</span> for all <span class="math notranslate nohighlight">\(s\geq 2\)</span> such that all elements of <span class="math notranslate nohighlight">\(\boldsymbol{\Omega}\)</span> are nonnegative, then there exists a unique positive real eigenvector <span class="math notranslate nohighlight">\(\boldsymbol{\bar{\omega}}\)</span> of the matrix <span class="math notranslate nohighlight">\(\boldsymbol{\Omega}\)</span>, and it is a stable equilibrium.</p>
@@ -703,79 +613,26 @@ First, note that the matrix <span class="math notranslate nohighlight">\(\boldsy
   \end{bmatrix}
 \end{split}\]</div>
 <p>Existence of an <span class="math notranslate nohighlight">\(m \in \mathbb{N}\)</span> such that <span class="math notranslate nohighlight">\(\left(\bf\Omega^m\right)_{ij} \neq 0 ~~ ( &gt; 0)\)</span> is one of the definitions of an irreducible (primitive) matrix. It is equivalent to saying that the directed graph associated with the matrix is strongly connected. Now the Perron-Frobenius Theorem for irreducible matrices gives us that the equilibrium vector is unique.</p>
-<p>We also know from that theorem that the eigenvalue associated with the positive real eigenvector will be real and positive. This eigenvalue, <span class="math notranslate nohighlight">\(p\)</span>, is the Perron eigenvalue and it is the steady state population growth rate of the model. By the PF Theorem for irreducible matrices, <span class="math notranslate nohighlight">\(| \lambda_i | \leq p\)</span> for all eigenvalues <span class="math notranslate nohighlight">\(\lambda_i\)</span> and there will be exactly <span class="math notranslate nohighlight">\(h\)</span> eigenvalues that are equal, where <span class="math notranslate nohighlight">\(h\)</span> is the period of the matrix. Since our matrix <span class="math notranslate nohighlight">\(\bf\Omega\)</span> is aperiodic, the steady state growth rate is the unique largest eigenvalue in magnitude. This implies that almost all initial vectors will converge to this eigenvector under iteration.</p>
+<p>We also know from that theorem that the eigenvalue associated with the positive real eigenvector will be real and positive. This eigenvalue, <span class="math notranslate nohighlight">\(p\)</span>, is the Perron eigenvalue, and it equals one plus the steady-state population growth rate of the model, <span class="math notranslate nohighlight">\(1+\bar{g}_n\)</span>. By the PF Theorem for irreducible matrices, <span class="math notranslate nohighlight">\(| \lambda_i | \leq p\)</span> for all eigenvalues <span class="math notranslate nohighlight">\(\lambda_i\)</span> and there will be exactly <span class="math notranslate nohighlight">\(h\)</span> eigenvalues that are equal, where <span class="math notranslate nohighlight">\(h\)</span> is the period of the matrix. Since our matrix <span class="math notranslate nohighlight">\(\bf\Omega\)</span> is aperiodic, the steady state growth rate is the unique largest eigenvalue in magnitude. This implies that almost all initial vectors will converge to this eigenvector under iteration.</p>
 </div>
-<p>For a full treatment and proof of the Perron-Frobenius Theorem, see <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../OGPHL_references.html#id68" title="Kotaro Suzumura. Perron-frobenius theorem on non-negative square matrices: an elementary proof. Hitotsubashi Journal of Economics, 24:137-141, 1983.">Suzumura, 1983</a>]</span>. Because the population growth process is exogenous to the model, we calibrate it to annual age data for age years <span class="math notranslate nohighlight">\(s=1\)</span> to <span class="math notranslate nohighlight">\(s=100\)</span>.</p>
-<p><a class="reference internal" href="#figorigvsfixsspop"><span class="std std-numref">Figure 5</span></a> shows the steady-state population distribution <span class="math notranslate nohighlight">\(\boldsymbol{\bar{\omega}}\)</span> and the population distribution after 120 periods <span class="math notranslate nohighlight">\(\boldsymbol{\hat{\omega}}_{120}\)</span>. Although the two distributions look very close to each other, they are not exactly the same.</p>
-<figure class="align-default" id="figorigvsfixsspop">
-<a class="reference internal image-reference" href="../../_images/OrigVsFixSSpop.png"><img alt="../../_images/OrigVsFixSSpop.png" src="../../_images/OrigVsFixSSpop.png" style="height: 500px;" />
-</a>
-<figcaption>
-<p><span class="caption-number">Fig. 5 </span><span class="caption-text">Theoretical steady-state population distribution vs. population distribution at period <span class="math notranslate nohighlight">\(t=120\)</span></span><a class="headerlink" href="#figorigvsfixsspop" title="Link to this image">#</a></p>
-</figcaption>
-</figure>
-<p>Further, we find that the maximum absolute difference between the population levels <span class="math notranslate nohighlight">\(\hat{\omega}_{s,t}\)</span> and <span class="math notranslate nohighlight">\(\hat{\omega}_{s,t+1}\)</span> was around <span class="math notranslate nohighlight">\(1\times 10^{-5}\)</span> after 160 periods. That is to say, that after 160 periods, given the estimated mortality, fertility, and immigration rates, the population has not achieved its steady state. For convergence in our solution method over a reasonable time horizon, we want the population to reach a stationary distribution after <span class="math notranslate nohighlight">\(T\)</span> periods. To do this, we artificially impose that the population distribution in period <span class="math notranslate nohighlight">\(t=120\)</span> is the steady-state. As can be seen from <a class="reference internal" href="#figorigvsfixsspop"><span class="std std-numref">Figure 5</span></a>, this assumption is not very restrictive. <a class="reference internal" href="#figimmratechg"><span class="std std-numref">Figure 6</span></a> shows the change in immigration rates that would make the period <span class="math notranslate nohighlight">\(t=120\)</span> population distribution equal be the steady-state. The maximum absolute difference between any two corresponding immigration rates in <a class="reference internal" href="#figimmratechg"><span class="std std-numref">Figure 6</span></a> is 0.0028.</p>
-<figure class="align-default" id="figimmratechg">
-<a class="reference internal image-reference" href="../../_images/OrigVsAdjImm.png"><img alt="../../_images/OrigVsAdjImm.png" src="../../_images/OrigVsAdjImm.png" style="height: 500px;" />
-</a>
-<figcaption>
-<p><span class="caption-number">Fig. 6 </span><span class="caption-text">Original immigration rates vs. adjusted immigration rates to make fixed steady-state population distribution</span><a class="headerlink" href="#figimmratechg" title="Link to this image">#</a></p>
-</figcaption>
-</figure>
-<p>The most recent year of population data come from <span class="bibtex-citation" id="id7">[<a class="reference internal" href="../OGPHL_references.html#id18" title="Census Bureau. Annual estimates of the resident population by single year of age and sex: april 1, 2010 to july 1, 2013 (both sexes). National Characteristics Vintage 2013, U.S. Census Bureau, http://www.census.gov/popest/data/national/asrh/2013/index.html, 2015.">Census Bureau, 2015</a>]</span> population estimates for both sexes for 2013. We those data and use the population transition matrix <a class="reference internal" href="#equation-eqpoplomstatmat2">(9)</a> to age it to the current model year of 2015. We then use <a class="reference internal" href="#equation-eqpoplomstatmat2">(9)</a> to generate the transition path of the population distribution over the time period of the model. <a class="reference internal" href="#figpopdistpath"><span class="std std-numref">Figure 7</span></a> shows the progression from the 2013 population data to the fixed steady-state at period <span class="math notranslate nohighlight">\(t=120\)</span>. The time path of the growth rate of the economically active population <span class="math notranslate nohighlight">\(\tilde{g}_{n,t}\)</span> is shown in <a class="reference internal" href="#figpopdistpath"><span class="std std-numref">Figure 7</span></a>.</p>
+<p>The Philippine immigration rates are slightly negative at some working ages, so the proposition’s premise does not hold exactly for them; OG-Core imposes the stationary distribution at the end of the time path instead (below).</p>
+<p>For a full treatment and proof of the Perron-Frobenius Theorem, see <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../OGPHL_references.html#id72" title="Kotaro Suzumura. Perron-frobenius theorem on non-negative square matrices: an elementary proof. Hitotsubashi Journal of Economics, 24:137-141, 1983.">Suzumura, 1983</a>]</span>. Because the population growth process is exogenous to the model, we calibrate it to annual age data for age years <span class="math notranslate nohighlight">\(s=1\)</span> to <span class="math notranslate nohighlight">\(s=100\)</span>.</p>
+<p>Population growth converges slowly, so OG-Core imposes that the population reaches its steady state at a fixed period. <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> sets that period at the end of the time path, <span class="math notranslate nohighlight">\(T-1\)</span> (period 319), by which the projected population has converged, rather than OG-Core’s default of <span class="math notranslate nohighlight">\(1.5S\)</span>; the immigration rates of that last period are adjusted to make it exact.</p>
+<p>The model’s first period, 2025, starts from the UN’s population for 2024 (OG-Core takes the population at the start of the first model year from the previous year’s data). <a class="reference internal" href="#figpopdistpath"><span class="std std-numref">Figure 10</span></a> shows the population by age along the transition and in the steady state, and <a class="reference internal" href="#figgrowthpath"><span class="std std-numref">Figure 11</span></a> the growth of the population aged 20–99, from 1.95% a year in 2025 to −0.91% in the steady state. The population ages fast: people 60 and over are 14% of adults in 2025 and 43% in the steady state. That ageing drives the long-run paths of pensions, transfers and wealth (<a class="reference internal" href="government.html#chap-govcalib"><span class="std std-ref">Calibration of Government Parameters</span></a>, <a class="reference internal" href="households.html#chap-householdcalib"><span class="std std-ref">Calibration of Household Preference Parameters</span></a>).</p>
 <figure class="align-default" id="figpopdistpath">
 <a class="reference internal image-reference" href="../../_images/pop_distribution.png"><img alt="../../_images/pop_distribution.png" src="../../_images/pop_distribution.png" style="height: 500px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 7 </span><span class="caption-text">Exogenous stationary population distribution at periods along transition path</span><a class="headerlink" href="#figpopdistpath" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 10 </span><span class="caption-text">Population by age (share of people aged 20–99) in 2025, 2050, 2075 and 2125, and in the steady state, from the packaged parameters. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figpopdistpath" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<div class="cell tag_hide-input tag_remove-output docutils container">
-<details class="admonition hide above-input">
-<summary aria-label="Toggle hidden content">
-<p class="collapsed admonition-title">Show code cell source</p>
-<p class="expanded admonition-title">Hide code cell source</p>
-</summary>
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">ogcore.demographics</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">demog</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
-<span class="n">YEAR_TO_PLOT</span> <span class="o">=</span> <span class="mi">2023</span>
-<span class="n">plot_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s1">&#39;&#39;</span><span class="p">),</span> <span class="s1">&#39;images&#39;</span><span class="p">)</span>
-<span class="n">fig</span> <span class="o">=</span> <span class="n">pp</span><span class="o">.</span><span class="n">plot_pop_growth</span><span class="p">(</span>
-    <span class="n">p</span><span class="p">,</span>
-    <span class="n">start_year</span><span class="o">=</span><span class="n">YEAR_TO_PLOT</span><span class="p">,</span>
-    <span class="n">num_years_to_plot</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span>
-    <span class="n">include_title</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-    <span class="n">path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="c1"># Add average growth rate with this</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
-    <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">YEAR_TO_PLOT</span><span class="p">,</span> <span class="n">YEAR_TO_PLOT</span> <span class="o">+</span> <span class="mi">150</span><span class="p">),</span>
-    <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">150</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">g_n</span><span class="p">[:</span><span class="mi">150</span><span class="p">]),</span>
-    <span class="n">linestyle</span><span class="o">=</span><span class="s2">&quot;-&quot;</span><span class="p">,</span>
-    <span class="n">linewidth</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-    <span class="n">color</span><span class="o">=</span><span class="s2">&quot;red&quot;</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;Model Period ($t$)&quot;</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;Population Growth Rate ($g_{n,t}$)&quot;</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">plot_path</span><span class="p">,</span> <span class="s2">&quot;population_growth_rates.png&quot;</span><span class="p">),</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
-</pre></div>
-</div>
-</div>
-</details>
-</div>
 <figure class="align-default" id="figgrowthpath">
 <a class="reference internal image-reference" href="../../_images/population_growth_rates.png"><img alt="../../_images/population_growth_rates.png" src="../../_images/population_growth_rates.png" style="height: 500px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 8 </span><span class="caption-text">Time path of the population growth rate <span class="math notranslate nohighlight">\(\tilde{g}_{n,t}\)</span></span><a class="headerlink" href="#figgrowthpath" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 11 </span><span class="caption-text">Growth of the population aged 20–99, <span class="math notranslate nohighlight">\(\tilde{g}_{n,t}\)</span>, and its steady-state value. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figgrowthpath" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-</section>
-<section id="footnotes">
-<h2>Footnotes<a class="headerlink" href="#footnotes" title="Link to this heading">#</a></h2>
 <hr class="footnotes docutils" />
 <aside class="footnote-list brackets">
 <aside class="footnote brackets" id="calibage-note" role="doc-footnote">
@@ -863,8 +720,8 @@ First, note that the matrix <span class="math notranslate nohighlight">\(\boldsy
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fertility-rates">Fertility rates</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mortality-rates">Mortality rates</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#immigration-rates">Immigration rates</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#differences-across-lifetime-income-groups">Differences across lifetime-income groups</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#population-steady-state-and-transition-path">Population steady-state and transition path</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#footnotes">Footnotes</a></li>
 </ul>
   </nav></div>
 

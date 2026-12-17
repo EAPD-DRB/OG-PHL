@@ -405,11 +405,9 @@
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#government-transfers-as-a-share-of-gdp">Government Transfers as a Share of GDP</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#government-spending-as-a-share-of-gdp">Government Spending as a Share of GDP</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#government-spending-on-infrastructure-as-a-share-of-gdp">Government spending on infrastructure as a share of GDP</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cash-transfers">Cash transfers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#public-investment">Public investment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#public-pensions">Public pensions</a></li>
 </ul>
             </nav>
         </div>
@@ -423,17 +421,121 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="calibration-of-government-parameters">
 <span id="chap-govcalib"></span><h1>Calibration of Government Parameters<a class="headerlink" href="#calibration-of-government-parameters" title="Link to this heading">#</a></h1>
-<section id="government-transfers-as-a-share-of-gdp">
-<h2>Government Transfers as a Share of GDP<a class="headerlink" href="#government-transfers-as-a-share-of-gdp" title="Link to this heading">#</a></h2>
-<p>We calibrate Philippine government spending on transfer programs as a percent of GDP as <span class="math notranslate nohighlight">\(\alpha_T=[0.0448]\)</span>, using World Bank World Development Indicators data for 2023.</p>
+<p>The government in <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> is one consolidated general government: the national government, local governments and the social security institutions (GSIS, SSS and PhilHealth), with debt one part holds on another netted out. Its debt, the debt anchor, the fiscal programme, government consumption and the interest rate on its debt are in <a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>; its taxes in <a class="reference internal" href="taxes.html#chap-tax"><span class="std std-ref">Taxes in OG-PHL</span></a>. This chapter covers cash transfers and old-age pensions to households, and public investment. Every share below is of GDP at market prices; the packaged parameters that OG-Core multiplies by its own output are 1.0798 times larger (see <a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>).</p>
+<section id="cash-transfers">
+<h2>Cash transfers<a class="headerlink" href="#cash-transfers" title="Link to this heading">#</a></h2>
+<p>Cash transfers to households were 1.98% of GDP in 2024, uniformed-service pensions included. They are built programme by programme (<code class="docutils literal notranslate"><span class="pre">ogphl/transfers.py</span></code>), each with the ages and lifetime-income groups its rules reach, and every eligible person in a programme receives the same amount:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Programme</p></th>
+<th class="head"><p>₱ billion, 2024</p></th>
+<th class="head"><p>Who receives it in the model</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>4Ps conditional cash grants (less administration)</p></td>
+<td><p>85.7</p></td>
+<td><p>parents aged 20–49, bottom 25%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Social pension for indigent seniors</p></td>
+<td><p>47.6</p></td>
+<td><p>60 and over, bottom half</p></td>
+</tr>
+<tr class="row-even"><td><p>AICS crisis assistance</p></td>
+<td><p>34.2</p></td>
+<td><p>all adults, bottom half</p></td>
+</tr>
+<tr class="row-odd"><td><p>AKAP assistance to near-poor workers</p></td>
+<td><p>26.7</p></td>
+<td><p>20–64, second and third groups</p></td>
+</tr>
+<tr class="row-even"><td><p>Sustainable Livelihood Program</p></td>
+<td><p>7.3</p></td>
+<td><p>20–64, bottom 25%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Food credits</p></td>
+<td><p>1.9</p></td>
+<td><p>all adults, bottom 25%</p></td>
+</tr>
+<tr class="row-even"><td><p>TUPAD emergency employment</p></td>
+<td><p>28.9</p></td>
+<td><p>20–64, bottom half</p></td>
+</tr>
+<tr class="row-odd"><td><p>Fuel subsidies</p></td>
+<td><p>2.5</p></td>
+<td><p>20–64, bottom 70%</p></td>
+</tr>
+<tr class="row-even"><td><p>SSS benefits other than old-age pensions</p></td>
+<td><p>108.4</p></td>
+<td><p>adults, by pension coverage</p></td>
+</tr>
+<tr class="row-odd"><td><p>GSIS benefits other than old-age pensions (estimated)</p></td>
+<td><p>57.8</p></td>
+<td><p>adults, by pension coverage</p></td>
+</tr>
+<tr class="row-even"><td><p>Military and uniformed-service pensions</p></td>
+<td><p>111.5</p></td>
+<td><p>56 and over, by pension coverage</p></td>
+</tr>
+<tr class="row-odd"><td><p>Veterans’ pensions</p></td>
+<td><p>10.6</p></td>
+<td><p>70 and over, all groups</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Sources: DSWD 2024 Annual Report (obligations); the 2024 General Appropriations Act (TUPAD, fuel subsidies); SSS 2024 audited financial statements, note 28; GSIS 2024 audited financial statements (its ₱176.8 billion of social-insurance benefits less the old-age estimate below); BESF FY2026 Table B.1, 2024 actual (uniformed-service pensions; the appropriation was ₱129.8 billion); PVAO. SSS and GSIS old-age pensions are modelled separately (below); transfers to local governments and enterprises are not household income.</p>
+<p>Uniformed-service pensions are paid from the national budget, without contributions, and rise by law with the pay of active personnel (Presidential Decree 1638 section 17, Republic Act 8551 section 34). A transfer that grows with GDP per adult follows that rule; OG-Core’s defined-benefit pension, fixed in real terms once paid, would not. They start at 56, the compulsory retirement age of officers below general and of enlisted personnel (Republic Act 11709) and of the police (Republic Act 8551), and go to the groups with pension coverage.</p>
+<p>Under current policy each programme pays a set benefit per eligible person, so spending follows the number eligible: each benefit per eligible person is held at its 2024 size relative to GDP per adult, and transfers’ share of GDP rises from 1.98% in 2025 to 2.3% in 2050 and 3.0% in the long run as the eligible population (mostly the old) grows. <code class="docutils literal notranslate"><span class="pre">alpha_T</span></code> is that path, and OG-Core’s allocation <code class="docutils literal notranslate"><span class="pre">eta</span></code> is built from each year’s population (PSLmodels/OG-Core#1297, in the pinned OG-Core build), replacing OG-Core’s US default, so a person’s transfer keeps its intended size as the population ages.</p>
+<p><strong>Family transfers</strong> between living adults (OG-Core’s <code class="docutils literal notranslate"><span class="pre">phi_FT</span></code>) are left at zero. Children do support their parents: 58% of people 60 and over get money from children in the country and 26% monthly (Longitudinal Study of Ageing and Health in the Philippines, 2018). But no source measures the net amount cleanly: the National Transfer Accounts’ net private transfers to people 65 and over change sign across 2000–2015, because the part within households follows who heads it; the part between households is about 3–14% of older people’s consumption (0.2–0.4% of GDP), and the survey’s cash flows net of money given back and of money from children abroad (already in remittances) are 2–7%. <code class="docutils literal notranslate"><span class="pre">phi_FT</span></code> is also a fixed lump sum, so it could not shrink as public pensions grow, as Philippine private support does (<span class="bibtex-citation" id="id1">[<a class="reference internal" href="../OGPHL_references.html#id90" title="Donald Cox, Bruce E. Hansen, and Emmanuel Jimenez. How responsive are private transfers to income? evidence from a laissez-faire economy. Journal of Public Economics, 88(9–10):2193–2219, 2004.">Cox <em>et al.</em>, 2004</a>]</span>).</p>
 </section>
-<section id="government-spending-as-a-share-of-gdp">
-<h2>Government Spending as a Share of GDP<a class="headerlink" href="#government-spending-as-a-share-of-gdp" title="Link to this heading">#</a></h2>
-<p>The Department of Budget and Management (DBM), Budget of Expenditures and Sources of Financing (BESF) for FY 2026, Table A2 (<a class="reference external" href="https://www.dbm.gov.ph/wp-content/uploads/BESF/BESF2026/A2.pdf">source</a>) forecasts total federal disbursements as a percent of GDP in 2026, 2027, and 2028 as 21.5%, 20.8%, and 20.6%, respectively. To get the portion that is net of transfers, we subtract off the calibrated share of spending on transfers <span class="math notranslate nohighlight">\(\alpha_T=[0.0448]\)</span> from each. This gives our calibration for government spending net of transfers as a percent of GDP for 2026, 2027, and 2028 as <span class="math notranslate nohighlight">\(\alpha_G=[0.1702, 0.1632, 0.1612]\)</span>.</p>
-<section id="government-spending-on-infrastructure-as-a-share-of-gdp">
-<h3>Government spending on infrastructure as a share of GDP<a class="headerlink" href="#government-spending-on-infrastructure-as-a-share-of-gdp" title="Link to this heading">#</a></h3>
-<p>We calibrate the vector <span class="math notranslate nohighlight">\(\alpha_I=[0.051, 0.051, 0.052]\)</span>. These values are forecasts for 2026, 2027, and 2028, taken directly from the “Infrastructure Program (Disbursements), Percent of GDP” row of the DBM, BESF for FY 2026, Table A2 (<a class="reference external" href="https://www.dbm.gov.ph/wp-content/uploads/BESF/BESF2026/A2.pdf">source</a>).</p>
+<section id="public-investment">
+<h2>Public investment<a class="headerlink" href="#public-investment" title="Link to this heading">#</a></h2>
+<p>Public investment follows the infrastructure programme in the Budget of Expenditures and Sources of Financing (BESF) FY2027, Table A.2 (memo), less subsidies and equity to government corporations, which are outside general government and outside the public capital stock, and keeping infrastructure transfers to local governments: 4.45% of GDP in 2025, then 3.95%, 3.8%, 3.8% and 3.75% in 2029, held after (<code class="docutils literal notranslate"><span class="pre">alpha_I</span></code>). Not all of local governments’ development transfers are fixed investment, so this is an approximation. Part of public investment is assumed not to become capital: 28% (<code class="docutils literal notranslate"><span class="pre">infra_investment_leakage_rate</span></code>), about the midpoint (28.5%) of the two gaps the IMF’s Public Investment Management Assessment reports for the Philippines against the most efficient emerging markets, 34% overall and 23% by perceived quality; these compare infrastructure output with public capital, so the conversion is an assumption, and the starting public capital stock is net of the same leakage (<a class="reference internal" href="firms.html#chap-firmcalib"><span class="std std-ref">Calibration of Firms Parameters</span></a>).</p>
 </section>
+<section id="public-pensions">
+<h2>Public pensions<a class="headerlink" href="#public-pensions" title="Link to this heading">#</a></h2>
+<p>Two contributory schemes pay old-age pensions: the Social Security System (SSS) for private-sector workers and the Government Service Insurance System (GSIS) for civil servants. Their old-age pensions cost 1.13% of GDP in 2025 (<code class="docutils literal notranslate"><span class="pre">ogphl/pensions.py</span></code>):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Scheme</p></th>
+<th class="head"><p>₱ billion, 2025</p></th>
+<th class="head"><p>% of GDP</p></th>
+<th class="head"><p>Source</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>SSS retirement benefits</p></td>
+<td><p>191.2</p></td>
+<td><p>0.68</p></td>
+<td><p>2025 annual report, note 27 (including the 13th month, the ₱1,000 allowance, lump sums and the first 2025–27 increase)</p></td>
+</tr>
+<tr class="row-odd"><td><p>GSIS old-age pensions</p></td>
+<td><p>126.0</p></td>
+<td><p>0.45</p></td>
+<td><p>estimate (below)</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>317.3</strong></p></td>
+<td><p><strong>1.13</strong></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>GSIS publishes no split of its ₱176.8 billion of 2024 social-insurance benefits; from its monthly pension payments and retirement lump sums, its old-age pensions are estimated at 0.36–0.53% of GDP, and the calibration takes 0.45% (no 2025 figure is published). Other contributory benefits (survivor, disability, maternity and the rest) and uniformed-service pensions are cash transfers above.</p>
+<p>The model uses OG-Core’s defined-benefit system with the SSS rules (Republic Act 11199):</p>
+<ul class="simple">
+<li><p><strong>Pension age</strong> 60. OG-Core counts ages as years of life, so <code class="docutils literal notranslate"><span class="pre">retirement_age</span></code> is 61 to pay the first pension at 60. Careers are 40 years (<code class="docutils literal notranslate"><span class="pre">yr_contrib</span></code>).</p></li>
+<li><p><strong>Benefit rate</strong> <code class="docutils literal notranslate"><span class="pre">alpha_db</span></code> = 0.0217 per year of contribution: the SSS benefit is 20% of average monthly salary credit plus 2% for each credited year beyond ten, about 2% a year over a 40-year career, paid 13 times a year, so <span class="math notranslate nohighlight">\(0.02 \times 13/12\)</span>.</p></li>
+<li><p><strong>Earnings base</strong> the last five years (<code class="docutils literal notranslate"><span class="pre">avg_earn_num_years</span></code> = 5): the SSS pays on the greater of the last 60 months’ average or the career average, and with unindexed salary credits the last five years is the larger. The formula’s flat ₱1,000 and ₱300 components are not modelled.</p></li>
+<li><p><strong>The ceiling</strong> by lifetime-income group, in <code class="docutils literal notranslate"><span class="pre">replacement_rate_adjust</span></code>: SSS benefits use salary credits of at most ₱20,000 a month, which binds for the higher groups at 2025 earnings; weighted by SSS’s 60% share of old-age spending (GSIS has no ceiling in the model), the adjustment per covered person falls from 1.00 in the third group to 0.45 in the top 1%.</p></li>
+<li><p><strong>Pensions in payment</strong> are fixed in real terms, OG-Core’s rule and the OECD’s long-run assumption for the Philippines’ ad hoc increases. The SSS increases of 10% in September 2025, June 2026 and September 2027 (SSS Circular 2026-002) go to those who were already pensioners, in real terms with the GDP deflator: a 2025 pensioner’s SSS pension is 14% higher in real terms from 2028.</p></li>
+</ul>
+<p><strong>Coverage by birth cohort.</strong> A cohort keeps for life the coverage it earned while working. The share of people aged 60 and over drawing an SSS or GSIS retirement pension rose from 11% in 2000 to 21% in 2018, as better-covered cohorts reached 60, while the share of the economically active contributing rose from 27% to 41% (PSA OpenSTAT). PSA’s published shares are over the Labor Force Survey’s population, which was reweighted in 2016 (the population aged 60 and over jumps from 6.8 to 8.1 million); the pensioners are counted over one consistent population (the NTA’s, and the UN’s for 2020). A straight line in birth year fits that series within about a point (2000–2018), and cohorts reach today’s coverage of workers, 40% of people weighted by group, from birth year 1982. In OG-Core, <code class="docutils literal notranslate"><span class="pre">pension_regimes</span></code> set <code class="docutils literal notranslate"><span class="pre">alpha_db</span></code> by cohort: each cohort’s coverage times the groups’ coverage (the informal groups, the bottom half, draw no pension; the third group half; the rest fully). The model’s share of people 60 and over with a pension is 26% in 2025, 29% in 2030, 35% in 2040 and 41% in 2050.</p>
+<p><strong>The benefit scale</strong> is set so the model pays 2025’s 1.13% of GDP (it pays 1.13%). With coverage measured, no phase-in of the benefit is needed: today’s retirees keep the pensions they have. The solved baseline pays 1.4% of GDP in 2030, 1.8% in 2040, 2.4% in 2050, 4.3% in 2075 and 5.4% in the steady state, as better-covered cohorts retire and the population ages.</p>
+<p>Contributions are in <a class="reference internal" href="taxes.html#chap-tax"><span class="std std-ref">Taxes in OG-PHL</span></a>: only the covered groups pay, at one rate set to collections.</p>
+<p><strong>A long-run fiscal consequence.</strong> With tax rates held at today’s collections, old-age pensions and transfers to an aged population squeeze the rest of the budget in the long run: government consumption falls to 5.4% of GDP in the steady state, against 11.9% in 2025 (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>).</p>
 </section>
 </section>
 
@@ -503,11 +605,9 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#government-transfers-as-a-share-of-gdp">Government Transfers as a Share of GDP</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#government-spending-as-a-share-of-gdp">Government Spending as a Share of GDP</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#government-spending-on-infrastructure-as-a-share-of-gdp">Government spending on infrastructure as a share of GDP</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cash-transfers">Cash transfers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#public-investment">Public investment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#public-pensions">Public pensions</a></li>
 </ul>
   </nav></div>
 

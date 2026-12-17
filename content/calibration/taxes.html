@@ -406,9 +406,13 @@
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#personal-income-taxes">Personal income taxes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#corporate-income-taxes">Corporate income taxes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#value-added-taxes">Value-added taxes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#footnotes">Footnotes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#taxes-on-saving">Taxes on saving</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#social-security-contributions">Social security contributions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#corporate-income-tax">Corporate income tax</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#taxes-on-goods-and-services">Taxes on goods and services</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wealth-taxes-taxes-on-property-held">Wealth taxes: taxes on property held</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#estate-and-donor-s-taxes">Estate and donor’s taxes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-tax-side-does-not-capture">What the tax side does not capture</a></li>
 </ul>
             </nav>
         </div>
@@ -422,35 +426,111 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="taxes-in-og-phl">
 <span id="chap-tax"></span><h1>Taxes in OG-PHL<a class="headerlink" href="#taxes-in-og-phl" title="Link to this heading">#</a></h1>
-<p>The government is not an optimizing agent in <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code>. The government levies taxes on household income, corporate income, and value added. With these resources, the government provides transfers to households, spends resources on public goods, and makes rule-based adjustments to stabilize the economy in the long-run. The government can run budget deficits or surpluses in a given year and must, therefore, be able to accumulate debt or savings.  The spending and debt parameters are discussed in Chapter <a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>.  Taxes are discussed in this chapter.</p>
+<p>The government in <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> levies taxes on personal income, payroll (social security contributions), corporate income, consumption, household wealth and bequests. With these resources it pays transfers and pensions, invests, consumes, and from 2036 adjusts its spending by a rule to keep debt at its anchor (before that, its spending follows a path for the primary balance) (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>, <a class="reference internal" href="government.html#chap-govcalib"><span class="std std-ref">Calibration of Government Parameters</span></a>). The household budget constraint and the tax functions are documented in the <a class="reference external" href="https://pslmodels.github.io/OG-Core/content/theory/government.html">OG-Core government chapter</a>.</p>
+<p><strong>The organizing principle is effective, not statutory, rates.</strong> A large share of Philippine economic activity is informal, exempt or below filing thresholds, so statutory rates applied to the model’s whole tax base would collect far more than the government does. Each instrument is set so the model’s collections in <strong>2025</strong>, the first year of the transition, match actual collections as a share of GDP, from the OECD’s <em>Revenue Statistics in Asia and the Pacific 2025</em> for 2023, the most recent standardized accounting of Philippine revenue by instrument <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../OGPHL_references.html#id15" title="OECD. Revenue statistics in asia and the pacific 2025: the philippines. Technical Report, OECD Publishing, 2025. Country note; tax revenue by instrument, percent of GDP, 2023. URL: https://doi.org/10.1787/6c04402f-en.">OECD, 2025</a>]</span>. They are scored in 2025, not in the steady state, because the data describe today’s economy; with the rates fixed, collections then move with their tax bases as the population ages.</p>
+<p>All shares are of GDP at market prices, the basis the OECD publishes; the model’s collections are divided by its output plus the consumption tax before comparing (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>).</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Revenue line, % of GDP</p></th>
+<th class="head"><p>Data, 2023</p></th>
+<th class="head"><p>Model instrument</p></th>
+<th class="head"><p>Model, 2025</p></th>
+<th class="head"><p>Model, long run</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Personal income tax</p></td>
+<td><p>3.12</p></td>
+<td><p>TRAIN schedule x compliance</p></td>
+<td><p>3.13</p></td>
+<td><p>3.33</p></td>
+</tr>
+<tr class="row-odd"><td><p>Social security contributions</p></td>
+<td><p>2.78</p></td>
+<td><p>tau_payroll</p></td>
+<td><p>2.81</p></td>
+<td><p>2.83</p></td>
+</tr>
+<tr class="row-even"><td><p>Corporate income tax (2.93) + income taxes not allocable (0.27)</p></td>
+<td><p>3.20</p></td>
+<td><p>cit_rate x collections factor</p></td>
+<td><p>3.20</p></td>
+<td><p>3.18</p></td>
+</tr>
+<tr class="row-odd"><td><p>Taxes on goods and services (VAT, excises, customs)</p></td>
+<td><p>7.39</p></td>
+<td><p>tau_c</p></td>
+<td><p>7.37</p></td>
+<td><p>7.89</p></td>
+</tr>
+<tr class="row-even"><td><p>Taxes on property held</p></td>
+<td><p>0.485</p></td>
+<td><p>wealth tax p_wealth</p></td>
+<td><p>0.485</p></td>
+<td><p>0.494</p></td>
+</tr>
+<tr class="row-odd"><td><p>Estate and donor’s taxes</p></td>
+<td><p>0.043</p></td>
+<td><p>tau_bq</p></td>
+<td><p>0.044</p></td>
+<td><p>0.084</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Total</strong></p></td>
+<td><p><strong>17.02</strong></p></td>
+<td><p></p></td>
+<td><p><strong>17.04</strong></p></td>
+<td><p><strong>17.81</strong></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The model columns are from the baseline solved by <code class="docutils literal notranslate"><span class="pre">examples/run_og_phl.py</span></code>. What the model does not carry is netted against government spending, which is tuned to the primary balance (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>): non-tax revenue (Treasury income from government capital, fees and charges), the documentary stamp tax (0.74% of GDP, a duty on documents such as loans, share issues and deeds) and miscellaneous taxes (0.12%). These items do not change when a reform changes their bases.</p>
 <section id="personal-income-taxes">
 <h2>Personal income taxes<a class="headerlink" href="#personal-income-taxes" title="Link to this heading">#</a></h2>
-<p>The government sector influences households through two terms in the household budget constraint <a class="reference internal" href="#equation-eqhhbc">(13)</a>—government transfers <span class="math notranslate nohighlight">\(TR_{t}\)</span> and through the total tax liability function <span class="math notranslate nohighlight">\(T_{s,t}\)</span>, which can be decomposed into the effective tax rate times total income as shown in the OG-Core documentation.<a class="footnote-reference brackets" href="#taxeq" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>. In this chapter, we detail the household tax component of government activity <span class="math notranslate nohighlight">\(T_{s,t}\)</span> in <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code>.</p>
-<div class="math notranslate nohighlight" id="equation-eqhhbc">
-<span class="eqno">(13)<a class="headerlink" href="#equation-eqhhbc" title="Link to this equation">#</a></span>\[\begin{split}  c_{j,s,t} + b_{j,s+1,t+1} &amp;= (1 + r_{hh,t})b_{j,s,t} + w_t e_{j,s} n_{j,s,t} + \\
-  &amp;\quad\quad\zeta_{j,s}\frac{BQ_t}{\lambda_j\omega_{s,t}} + \eta_{j,s,t}\frac{TR_{t}}{\lambda_j\omega_{s,t}} + ubi_{j,s,t} - T_{s,t}  \\
-  &amp;\quad\forall j,t\quad\text{and}\quad s\geq E+1 \quad\text{where}\quad b_{j,E+1,t}=0\quad\forall j,t\end{split}\]</div>
-<p>The total tax function, <span class="math notranslate nohighlight">\(T_{s,t}\)</span>, is a function of personal income taxes, taxes on bequests, and wealth taxes. In the default calibration, wealth taxes are set to zero in <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code>. The bequest tax <span class="math notranslate nohighlight">\(\tau_{bq}\)</span> is set to 6%, matching the statutory estate tax rate established by the TRAIN Law (Republic Act No. 10963), as published by the Bureau of Internal Revenue (<a class="reference external" href="https://www.bir.gov.ph/estate-tax">source</a>).</p>
-<p>Personal income taxes are modeled as linear taxes and set to average effective and marginal tax rates. The <a class="reference external" href="https://pslmodels.github.io/OG-Core/content/theory/government.html#taxes">OG-Core documentation</a> details more sophisticated ways to match the progressivity of the tax system. But given limited data for the Philippines, we start with simple linear tax rates: a 20% effective tax rate on personal income (<code class="docutils literal notranslate"><span class="pre">etr_params</span></code>, calibrated to equal the marginal tax rate on labor income), a 20% marginal tax rate on labor income (<code class="docutils literal notranslate"><span class="pre">mtrx_params</span></code>, calibrated using Department of Finance data), and a 6% marginal tax rate on capital income (<code class="docutils literal notranslate"><span class="pre">mtry_params</span></code>, set to the flat capital gains rate established by the TRAIN Law per the Bureau of Internal Revenue).</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">mean_income_data</span></code> parameter, used in tax function estimation, is set to ₱353,230 — the mean family income from the Philippine Statistics Authority’s Family Income and Expenditure Survey for 2023 (<a class="reference external" href="https://psa.gov.ph/statistics/income-expenditure/fies/index">source</a>).</p>
+<p>Personal income taxes use the Gouveia-Strauss (GS) functional form (<code class="docutils literal notranslate"><span class="pre">tax_func_type</span> <span class="pre">=</span> <span class="pre">&quot;GS&quot;</span></code>), which represents a progressive schedule with three parameters <span class="math notranslate nohighlight">\((\phi_0, \phi_1, \phi_2)\)</span>: the effective rate is zero at the bottom and rises smoothly toward <span class="math notranslate nohighlight">\(\phi_0\)</span> at the top. This matches the shape of the Philippine schedule under the TRAIN Law (Republic Act No. 10963, schedule effective 2023): income below ₱250,000 is exempt, and marginal rates step through 15%, 20%, 25% and 30% before reaching 35% above ₱8 million.</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(\phi_0 = 0.35\)</span> is the statutory top rate, which the GS effective rate approaches.</p></li>
+<li><p><span class="math notranslate nohighlight">\(\phi_1 = 1.196\)</span> and <span class="math notranslate nohighlight">\(\phi_2 = 5.0 \times 10^{-8}\)</span> are fitted by least squares to the schedule’s true effective rate over incomes from ₱100,000 to ₱30 million (within 4 percentage points, the largest gaps near the ₱250,000 exemption).</p></li>
+</ul>
+<p>The statutory schedule applied to every peso of model income would collect about 1.7 times actual collections, so what keeps collections below it is modelled as <strong>non-compliance by lifetime-income group</strong> (OG-Core’s <code class="docutils literal notranslate"><span class="pre">labor_income_tax_noncompliance_rate</span></code>). The informal groups, the bottom half of lifetime income, which draw no pension, pay no tax on their labor income; the third group is half covered; the covered groups pay a share of their statutory liability on labor income, one setting tuned to collections: 0.490, reflecting exemptions, under-reporting and withholding gaps; capital income pays the full statutory rate. The resulting non-compliance rates are [1, 1, 0.755, 0.51, 0.51, 0.51, 0.51] by group.</p>
+<p>Tax functions are evaluated in pesos through OG-Core’s <code class="docutils literal notranslate"><span class="pre">factor</span></code>, which scales the model’s steady-state average income per person aged 20 and over to <code class="docutils literal notranslate"><span class="pre">mean_income_data</span></code>, ₱290,348. It is set so that the model’s 2025 GDP per adult equals the data’s, ₱380,203 (PSA GDP of ₱28.01 trillion over 73.67 million people aged 20 and over, UN World Population Prospects 2024), so incomes sit where they do in the 2025 tax brackets. Individual income tax was the same share of GDP in 2023 and 2025 (2.88% and 2.89%, DOF collections in the budget, BESF Table C.3), so the 2023 collections target still applies. The 2025 income tax is 3.12% of GDP, as in the data.</p>
 </section>
-<section id="corporate-income-taxes">
-<h2>Corporate income taxes<a class="headerlink" href="#corporate-income-taxes" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> uses the top statutory rate of 25% for the corporate income tax rate.</p>
+<section id="taxes-on-saving">
+<h2>Taxes on saving<a class="headerlink" href="#taxes-on-saving" title="Link to this heading">#</a></h2>
+<p>The marginal tax on the return to saving is separate from the effective tax paid (OG-Core’s <code class="docutils literal notranslate"><span class="pre">mtry_params</span></code>, which enter only the household’s saving decision): a flat 6% for every group, with no non-compliance on top (<code class="docutils literal notranslate"><span class="pre">informality.capital_mtry_params</span></code>; a GS function that is flat at 6% except at incomes near zero). OG-Core taxes the whole return on the household’s portfolio, domestically owned capital and resident-held government debt, and its return on capital is already after the business tax, so the rate is the personal tax per peso of portfolio income, each statutory rate weighted by its share of that income. Government debt is 5.3% of portfolio income in 2025 (17.5% of wealth, but it earns 4% against 15% on capital); its interest pays a 20% final tax on the nominal return, 27% of the real return. Of the income from capital, corporations earn about two-thirds (PSA income and outlay accounts, 2023: corporate operating surplus less land rents and profits), and their owners pay 10% on dividends and little on gains (0.1% on listed shares, 15% on unlisted ones when sold); household businesses earn about 29%, taxed on the income-tax schedule with low compliance and often below its ₱250,000 zero bracket; owner-occupied dwellings earn about 5%, untaxed. These shares add up to 39.1% of GDP against the model’s 38.8%. With a dividend payout of 30–60% and business compliance from the income-tax calibration, both assumptions, the rate is 3.3–9.1%, central 5.8%: 6%. The tax actually paid on capital income still comes from the TRAIN effective-rate function on total income, so the informal groups pay it on their capital income.</p>
 </section>
-<section id="value-added-taxes">
-<h2>Value-added taxes<a class="headerlink" href="#value-added-taxes" title="Link to this heading">#</a></h2>
-<p>A value-added tax rate of 12% is applied with the <code class="docutils literal notranslate"><span class="pre">tau_c</span></code> parameter.</p>
+<section id="social-security-contributions">
+<h2>Social security contributions<a class="headerlink" href="#social-security-contributions" title="Link to this heading">#</a></h2>
+<p>Contributions (SSS, GSIS, PhilHealth, Pag-IBIG) are OG-Core’s payroll tax, <code class="docutils literal notranslate"><span class="pre">tau_payroll</span></code>, on labor income on top of the income tax. Only the groups the pension covers pay: one rate, 8.06%, on the covered groups (half of it on the half-covered third group, none on the informal groups; <code class="docutils literal notranslate"><span class="pre">pensions.payroll_tax_by_group</span></code>), set to collections (2.81% of GDP in 2025, against 2.78%). The statutory SSS rate is 15% of the monthly salary credit, employer and employee combined, but salary credits are capped and coverage is partial. The model has no contribution ceiling; the ₱20,000 monthly salary-credit ceiling enters benefits only (<a class="reference internal" href="government.html#chap-govcalib"><span class="std std-ref">Calibration of Government Parameters</span></a>). <code class="docutils literal notranslate"><span class="pre">frac_tax_payroll</span></code> (0.4712, contributions over contributions plus income tax) splits household tax revenue between income tax and contributions only when contributions are part of the income-tax function; with <code class="docutils literal notranslate"><span class="pre">tau_payroll</span></code> set, OG-Core computes payroll revenue directly and does not use it.</p>
 </section>
-<section id="footnotes">
-<h2>Footnotes<a class="headerlink" href="#footnotes" title="Link to this heading">#</a></h2>
-<hr class="footnotes docutils" />
-<aside class="footnote-list brackets">
-<aside class="footnote brackets" id="taxeq" role="doc-footnote">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
-<p>See the online OG-Core documentation, Chapter <a class="reference external" href="https://pslmodels.github.io/OG-Core/content/theory/government.html">“Government”</a>, Section <a class="reference external" href="https://pslmodels.github.io/OG-Core/content/theory/government.html#effective-and-marginal-tax-rates">“Effective and Marginal Tax Rates”</a>, equation <a class="reference external" href="https://pslmodels.github.io/OG-Core/content/theory/government.html#equation-eqtaxcalcliabetr2">(57)</a>.</p>
-</aside>
-</aside>
+<section id="corporate-income-tax">
+<h2>Corporate income tax<a class="headerlink" href="#corporate-income-tax" title="Link to this heading">#</a></h2>
+<p>The statutory corporate rate is 25% under the CREATE Act (Republic Act No. 11534; 20% for small corporations), held in <code class="docutils literal notranslate"><span class="pre">cit_rate</span></code>. OG-Core composes the effective business-tax rate as <code class="docutils literal notranslate"><span class="pre">cit_rate</span></code> × <code class="docutils literal notranslate"><span class="pre">c_corp_share_of_assets</span></code> × <code class="docutils literal notranslate"><span class="pre">adjustment_factor_for_cit_receipts</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">c_corp_share_of_assets</span></code> = 0.634, corporations’ share of non-government value added (₱13.87 of ₱21.86 trillion in 2023, PSA income and outlay accounts), a proxy for their share of capital. It only scales the rate with the factor below, so it has no effect on its own.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">adjustment_factor_for_cit_receipts</span></code> = 0.721, set so the business-tax line collects the OECD’s taxes on corporate income, 3.20% of GDP (3.20% in 2025): corporate income taxes (2.93%, OECD code 1200) and income taxes not allocable between persons and corporations (0.27%, code 1300), all of it taken as corporate. The effective rate is <span class="math notranslate nohighlight">\(0.25 \times 0.634 \times 0.721 = 11.4\%\)</span> of business income.</p></li>
+</ul>
+<p><strong>Incentives.</strong> Registered business enterprises under CREATE (Republic Act No. 11534, amended by CREATE MORE, Republic Act No. 12066) can take an income-tax holiday and then a 5% special corporate income tax on gross income instead of the regular rate, or enhanced deductions. The income-tax holiday and the 5% special rate cost ₱85.7 billion, 0.35% of GDP, in 2023 (BESF 2026, Table J.1.a). The single factor tuned to collections averages over these reliefs: the model’s corporate rate is the average effective rate, not the rate a firm outside the incentive regime pays.</p>
+<p><strong>The tax base.</strong> OG-Core lets firms deduct tax depreciation, <code class="docutils literal notranslate"><span class="pre">delta_tau_annual</span></code> = 0.055: straight-line allowances on historical cost under assumed tax lives (structures 25 years, machinery 10, transport and other 5), weighted by the Penn World Table’s 2023 private asset mix, with 4% real investment growth and 3.5% inflation eroding historical cost; range 0.047–0.062, an approximation, since Philippine rules (NIRC Sec. 34(F)) have no general schedule of useful lives. The investment tax credit, <code class="docutils literal notranslate"><span class="pre">inv_tax_credit</span></code>, is zero: Philippine law has no general credit on investment, and the reliefs tied to investment (enhanced-deduction depreciation, duty exemptions on imported capital goods) are small, at most about 0.5% of investment.</p>
+</section>
+<section id="taxes-on-goods-and-services">
+<h2>Taxes on goods and services<a class="headerlink" href="#taxes-on-goods-and-services" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">tau_c</span></code> covers all taxes on products: VAT, excises (fuel, tobacco, alcohol, automobiles, sweetened beverages) and customs duties, 7.39% of GDP in 2023. The rate is tuned so 2025 collections match: <code class="docutils literal notranslate"><span class="pre">tau_c</span></code> = 0.103. It lands below the 12% statutory VAT rate, as an economy-wide effective rate should, with exemptions and informality narrowing the VAT base and excises and customs adding revenue on top. Government fees and charges are not taxes on products and are netted against spending. In the long run consumption-tax collections rise to 7.9% of GDP with the rate fixed, because consumption rises relative to output as the population ages.</p>
+</section>
+<section id="wealth-taxes-taxes-on-property-held">
+<h2>Wealth taxes: taxes on property held<a class="headerlink" href="#wealth-taxes-taxes-on-property-held" title="Link to this heading">#</a></h2>
+<p>OG-Core’s wealth tax carries the taxes levied on property people hold, 0.485% of GDP in 2023: the recurrent real property tax collected by local governments (0.392%, OECD code 4100), other local taxes (0.061%) and the stock transaction tax (0.032%, code 4400), a tax on trades rather than holdings, kept here because it is small. Household wealth is the model’s nearest base. Setting <code class="docutils literal notranslate"><span class="pre">h_wealth</span></code> = 1 and <code class="docutils literal notranslate"><span class="pre">m_wealth</span></code> = 0.001 makes the effective rate essentially flat at <code class="docutils literal notranslate"><span class="pre">p_wealth</span></code> for any positive wealth and zero at zero wealth; <code class="docutils literal notranslate"><span class="pre">p_wealth</span></code> = 0.0026, a 0.26% annual effective rate on household wealth, is tuned to 2025 collections. Recurrent property taxes are a real distortion on the saving margin, so the instrument fits. The documentary stamp tax (0.74%) is a duty on documents, not an annual tax on wealth, so it is netted against spending rather than carried here, where it would tax every peso saved. Collections are 0.49% of GDP in the long run relative to output.</p>
+</section>
+<section id="estate-and-donor-s-taxes">
+<h2>Estate and donor’s taxes<a class="headerlink" href="#estate-and-donor-s-taxes" title="Link to this heading">#</a></h2>
+<p>The bequest tax <code class="docutils literal notranslate"><span class="pre">tau_bq</span></code> is 1.36%, an effective rate, against the 6% statutory estate tax under the TRAIN Law. Estate and donor’s taxes together collected 0.043% of GDP in 2023 (the estate tax about 0.015%, the donor’s tax about 0.027%; OECD codes 4310 and 4320; 0.042% in 2024); OG-Core has no gifts, so its bequests stand for all transfers between generations. The gap to the statutory rate is the ₱5 million standard deduction, the family-home exemption and widespread non-filing of small estates. The rate is tuned to 2025 collections because bequests rise from 3.2% of GDP in 2025 to 6.3% in the long run as the population ages; a rate fitted to the steady state would miss today’s collections.</p>
+</section>
+<section id="what-the-tax-side-does-not-capture">
+<h2>What the tax side does not capture<a class="headerlink" href="#what-the-tax-side-does-not-capture" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>The wage base is too large.</strong> OG-Core has no land and no pure profits, so land rents (about 3.8% of GDP) and profits (about 5%) are paid as wages (<a class="reference internal" href="firms.html#chap-firmcalib"><span class="std std-ref">Calibration of Firms Parameters</span></a>): the model’s wage bill is 0.58 of its output against 0.49 measured, about 20% larger. Collections match the data, so marginal tax rates on labor income (income tax and contributions) are understated by about that much.</p></li>
+<li><p><strong>Payments abroad are untaxed.</strong> OG-Core does not tax what it pays foreign owners; in the data, dividends and interest paid abroad pay withholding taxes (20–25% under the National Internal Revenue Code, less under tax treaties). The balance-of-payments comparison (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>) is before these taxes in both model and data.</p></li>
+</ul>
 </section>
 </section>
 
@@ -521,9 +601,13 @@
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#personal-income-taxes">Personal income taxes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#corporate-income-taxes">Corporate income taxes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#value-added-taxes">Value-added taxes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#footnotes">Footnotes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#taxes-on-saving">Taxes on saving</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#social-security-contributions">Social security contributions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#corporate-income-tax">Corporate income tax</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#taxes-on-goods-and-services">Taxes on goods and services</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wealth-taxes-taxes-on-property-held">Wealth taxes: taxes on property held</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#estate-and-donor-s-taxes">Estate and donor’s taxes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-tax-side-does-not-capture">What the tax side does not capture</a></li>
 </ul>
   </nav></div>
 

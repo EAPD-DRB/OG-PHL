@@ -425,7 +425,7 @@
 <span id="ogphl-income"></span><h2>ogphl.income<a class="headerlink" href="#module-ogphl.income" title="Link to this heading">#</a></h2>
 <dl class="py function">
 <dt class="sig sig-object py" id="ogphl.income.get_e_interp">
-<span class="sig-prename descclassname"><span class="pre">ogphl.income.</span></span><span class="sig-name descname"><span class="pre">get_e_interp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">E</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">S</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">J</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lambdas</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">age_wgts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gini_to_match</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">40.7</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/income.html#get_e_interp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.income.get_e_interp" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">ogphl.income.</span></span><span class="sig-name descname"><span class="pre">get_e_interp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">E</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">S</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">J</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lambdas</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">age_wgts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gini_to_match</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">39.3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/income.html#get_e_interp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.income.get_e_interp" title="Link to this definition">#</a></dt>
 <dd><p>This function takes the calibrated lifetime earnings profiles
 (abilities, e matrix) from OG-USA and then adjusts the shape of those
 profiles to match the Gini coefficient for another economy. The
@@ -452,8 +452,9 @@ group, length S; an SxJ age-by-income distribution (as
 returned by ogcore &gt;= 0.18) is also accepted, in which case
 the age distribution is its sum over income groups</p></li>
 <li><p><strong>gini_to_match</strong> (<em>float</em>) – Gini coefficient to match, default is
-40.7, the Gini coefficient for PHL in 2023
-<a class="reference external" href="https://data.worldbank.org/indicator/SI.POV.GINI">https://data.worldbank.org/indicator/SI.POV.GINI</a></p></li>
+39.3, the World Bank PIP income Gini for PHL in 2023 (FIES;
+the same income concept as the US reference of 41.5, not the
+PIP consumption Gini of 35.2), <a class="reference external" href="https://pip.worldbank.org">https://pip.worldbank.org</a></p></li>
 <li><p><strong>plot</strong> (<em>bool</em>) – if True, creates plots of emat_orig and the new
 interpolated emat_new</p></li>
 </ul>
