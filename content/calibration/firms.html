@@ -68,7 +68,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="Calibration of Macroeconomic Parameters" href="macro.html" />
+    <link rel="next" title="Multi-Industry Calibration" href="multi_industry.html" />
     <link rel="prev" title="Calibration of Household Preference Parameters" href="households.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -182,7 +182,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/public_api.html">API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/calibrate.html">Main Calibration Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/income.html">Life-cycle productivity profiles</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/input_output.html">Output-Consumption Bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/input_output.html">Multi-Industry Builder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/macro_params.html">Macro Parameter Estimation Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/utils.html">Calibration Utilities</a></li>
 </ul>
@@ -192,6 +192,7 @@
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="households.html">Calibration of Household Preference Parameters</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Calibration of Firms Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi_industry.html">Multi-Industry Calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="macro.html">Calibration of Macroeconomic Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="demographics.html">Demographics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="earnings.html">Lifetime Earnings Profiles</a></li>
@@ -442,7 +443,7 @@
 <li><p><span class="math notranslate nohighlight">\(\gamma_{g,m}\)</span> is the share of government (infrastructure) capital in industry <span class="math notranslate nohighlight">\(m\)</span>.</p></li>
 <li><p><span class="math notranslate nohighlight">\(Z_{m,t}\)</span> is total factor productivity in industry <span class="math notranslate nohighlight">\(m\)</span> at time <span class="math notranslate nohighlight">\(t\)</span>.</p></li>
 </ul>
-<p><code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> ships a single-industry calibration (<span class="math notranslate nohighlight">\(M=1\)</span>), whose parameters are described below.</p>
+<p><code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> ships a single-industry calibration (<span class="math notranslate nohighlight">\(M=1\)</span>), whose parameters are described below, and a multi-industry one (<span class="math notranslate nohighlight">\(M=8\)</span>, <a class="reference internal" href="multi_industry.html#chap-multiindustry"><span class="std std-ref">Multi-Industry Calibration</span></a>).</p>
 <section id="elasticity-of-substitution">
 <h3>Elasticity of substitution<a class="headerlink" href="#elasticity-of-substitution" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> uses an elasticity of substitution of <span class="math notranslate nohighlight">\(\varepsilon=1.0\)</span>, a Cobb-Douglas production function. No Philippine estimate of the capital-labor substitution elasticity is available, and <span class="math notranslate nohighlight">\(\varepsilon=1\)</span> is the OG-Core default and the value the sibling country models use.</p>
@@ -495,7 +496,7 @@
 <p>Shares of model output are the market-price shares times 1.0798, because the model’s output excludes taxes on products (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>).</p>
 <p><strong>Public capital.</strong> No Philippine estimate of public capital’s output elasticity exists. The statistical evidence is Bom and Ligthart’s meta-analysis of 578 estimates from 68 studies: 0.106 on average, and for central-government capital 0.083 in the short run and 0.122 in the long run. <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> takes 0.12, the long-run value, the concept closest to the model’s long-run paths; earlier versions of the same work give 0.08 to 0.146. The studies are mostly of OECD economies. Part of public investment is assumed not to become capital: 28% (<code class="docutils literal notranslate"><span class="pre">infra_investment_leakage_rate</span></code>), about the midpoint (28.5%) of the two gaps the IMF’s Public Investment Management Assessment (mission 2018, published 2019) reports for the Philippines against the most efficient emerging markets, 34% overall and 23% by perceived quality. Those compare infrastructure output with public capital, not spending with the capital it buys, so the 28% is an assumption.</p>
 <p><strong>What OG-Core does with the shares, and what it costs.</strong> OG-Core pays labor <span class="math notranslate nohighlight">\(1 - \gamma - \gamma_g = 0.581\)</span> of output, against the 0.486 measured, because it has no land and no profits: rents and profits are paid as wages, the better choice inside OG-Core than counting them as capital, which would raise the return to private capital owners (<span class="math notranslate nohighlight">\(r_K\)</span>, below) further. Two costs follow. The wage base is about 20% larger than measured, so marginal tax rates on labor are understated (<a class="reference internal" href="taxes.html#chap-tax"><span class="std std-ref">Taxes in OG-PHL</span></a>); and rents and profits are paid by earnings ability, so retirees get none of them. Separately, OG-Core passes public capital’s product to the owners of private capital, as measured operating surplus does: the owners’ return <span class="math notranslate nohighlight">\(r_K\)</span> is the firm’s return plus a public-capital rent, <span class="math notranslate nohighlight">\((1-\tau_b)\gamma_g Y/K\)</span>, 5.0 points in 2025. The return to private capital is therefore 13.0% in 2025, against a realised real return to foreign investors of about 3.4% and a cost of capital of about 6% (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>). Blended with the lower rate on government debt it is 11.6% in 2025, which OG-Core would pay foreign owners too; OG-PHL pays them the 3.5% world rate instead, and domestic owners keep the difference, so their return is 13.4% (<a class="reference internal" href="macro.html#chap-macrocalib"><span class="std std-ref">Calibration of Macroeconomic Parameters</span></a>). The firm’s own return on capital is 7.9% in 2025 and in the long run.</p>
-<p>The multi-industry calibration builds the same shares industry by industry from the 2018 social accounting matrix (labor including the self-employed, rents where they arise, profits in corporate industries; <code class="docutils literal notranslate"><span class="pre">ogphl/factor_shares.py</span></code>), aggregating to the single-industry <span class="math notranslate nohighlight">\(\gamma\)</span>.</p>
+<p>The multi-industry calibration builds the same shares industry by industry from the 2025 social accounting matrix (labor including the self-employed, rents where they arise, profits in corporate industries; <code class="docutils literal notranslate"><span class="pre">ogphl/factor_shares.py</span></code>), aggregating to the single-industry <span class="math notranslate nohighlight">\(\gamma\)</span> (<a class="reference internal" href="multi_industry.html#chap-multiindustry"><span class="std std-ref">Multi-Industry Calibration</span></a>).</p>
 </section>
 <section id="capital-stock-and-depreciation">
 <h3>Capital stock and depreciation<a class="headerlink" href="#capital-stock-and-depreciation" title="Link to this heading">#</a></h3>
@@ -554,11 +555,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="macro.html"
+       href="multi_industry.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Calibration of Macroeconomic Parameters</p>
+        <p class="prev-next-title">Multi-Industry Calibration</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

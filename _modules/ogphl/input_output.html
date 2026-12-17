@@ -179,7 +179,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../content/api/public_api.html">API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../content/api/calibrate.html">Main Calibration Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../content/api/income.html">Life-cycle productivity profiles</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../content/api/input_output.html">Output-Consumption Bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../content/api/input_output.html">Multi-Industry Builder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../content/api/macro_params.html">Macro Parameter Estimation Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../content/api/utils.html">Calibration Utilities</a></li>
 </ul>
@@ -189,6 +189,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../../content/calibration/households.html">Calibration of Household Preference Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../content/calibration/firms.html">Calibration of Firms Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../content/calibration/multi_industry.html">Multi-Industry Calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../content/calibration/macro.html">Calibration of Macroeconomic Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../content/calibration/demographics.html">Demographics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../content/calibration/earnings.html">Lifetime Earnings Profiles</a></li>
@@ -357,123 +358,892 @@
                 <article class="bd-article">
                   
   <h1>Source code for ogphl.input_output</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">The multi-industry overlay (ogphl_multi_industry_parameters.json): 8</span>
+<span class="sd">industries and 6 consumption goods from the IFPRI 2023 social accounting</span>
+<span class="sd">matrix for the Philippines, brought to PSA&#39;s 2025 national accounts, with the</span>
+<span class="sd">single-industry model&#39;s values for everything economy-wide.</span>
+
+<span class="sd">    python -m ogphl.input_output          # rewrites the packaged overlay</span>
+
+<span class="sd">Steps (docs: calibration/multi_industry.md):</span>
+
+<span class="sd">1. read the SAM (IFPRI 2023);</span>
+<span class="sd">2. rebalance it to the 2025 accounts (cross-entropy): value added by</span>
+<span class="sd">   industry, household and government consumption, investment, exports and</span>
+<span class="sd">   imports, taxes on products; household electricity from utility sales;</span>
+<span class="sd">3. trace household demand for each good to value added by industry through</span>
+<span class="sd">   the domestic Leontief inverse (io_matrix), with budget shares and taxes by</span>
+<span class="sd">   good;</span>
+<span class="sd">4. capital shares by industry (factor_shares, on the single model&#39;s</span>
+<span class="sd">   boundary), productivity Z that makes every industry&#39;s price one in the</span>
+<span class="sd">   first year, and goods units that keep the single model&#39;s preferences;</span>
+<span class="sd">5. government consumption, infrastructure and capital goods by industry,</span>
+<span class="sd">   import shares of final demand and the export mix.</span>
+
+<span class="sd">The rebalanced table ships as data/SAM_PHL_2025.csv, the table ogclews-link</span>
+<span class="sd">reads for electricity&#39;s cost share in each industry.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">ogphl</span><span class="w"> </span><span class="kn">import</span> <span class="n">factor_shares</span> <span class="k">as</span> <span class="n">fs</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ogphl.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">CONS_DICT</span><span class="p">,</span> <span class="n">PROD_DICT</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ogphl.market_basis</span><span class="w"> </span><span class="kn">import</span> <span class="n">PUBLIC_INVESTMENT</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">ogphl.targets</span><span class="w"> </span><span class="kn">import</span> <span class="n">CONS_TAX_SHARE</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;build&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;read_sam&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;read_SAM&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;accounts&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;national_accounts&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;rebalance&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;write_table&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;io_rows&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;budget_and_taxes&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;capital_shares&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;final_demand_and_trade&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;INDUSTRIES&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;GOODS&quot;</span><span class="p">,</span>
+<span class="p">]</span>
 
 <span class="n">CUR_DIR</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="vm">__file__</span><span class="p">))</span>
-<span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">Read in Social Accounting Matrix (SAM) file</span>
-<span class="sd">&quot;&quot;&quot;</span>
-<span class="n">sam_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">CUR_DIR</span><span class="p">,</span> <span class="s2">&quot;data&quot;</span><span class="p">,</span> <span class="s2">&quot;002_IFPRI_SAM_PHL_2018_SAM.csv&quot;</span><span class="p">)</span>
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">CUR_DIR</span><span class="p">,</span> <span class="s2">&quot;data&quot;</span><span class="p">)</span>
+<span class="c1"># IFPRI&#39;s 2023 SAM as published (CC BY 4.0, doi:10.7910/DVN/WQXUQW); its</span>
+<span class="c1"># file name leaves out &quot;SAM&quot; so that ogclews-link, which reads the first</span>
+<span class="c1"># data/*SAM*.csv, reads the rebalanced table the calibration uses</span>
+<span class="c1"># (TABLE_PATH, written by build), whose electricity cells are the checked</span>
+<span class="c1"># ones.</span>
+<span class="n">SAM_PATH</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">DATA</span><span class="p">,</span> <span class="s2">&quot;IFPRI_PHL_2023_social_accounting_matrix.csv&quot;</span><span class="p">)</span>
+<span class="n">TABLE_PATH</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">DATA</span><span class="p">,</span> <span class="s2">&quot;SAM_PHL_2025.csv&quot;</span><span class="p">)</span>
+<span class="n">BASE_JSON</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">CUR_DIR</span><span class="p">,</span> <span class="s2">&quot;ogphl_default_parameters.json&quot;</span><span class="p">)</span>
+<span class="n">OVERLAY_JSON</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">CUR_DIR</span><span class="p">,</span> <span class="s2">&quot;ogphl_multi_industry_parameters.json&quot;</span><span class="p">)</span>
+<span class="n">YEAR</span> <span class="o">=</span> <span class="mi">2025</span>
+
+<span class="c1"># ---------------------------------------------------------------- mappings</span>
+<span class="c1"># Model industries and goods (OG-Core order, construction last). The literal</span>
+<span class="c1"># maps live in constants.py, where ogclews-link reads them.</span>
+<span class="n">INDUSTRIES</span> <span class="o">=</span> <span class="n">PROD_DICT</span>
+<span class="n">LAST_INDUSTRY</span> <span class="o">=</span> <span class="s2">&quot;Construction&quot;</span>
+<span class="n">GOODS</span> <span class="o">=</span> <span class="n">CONS_DICT</span>
+<span class="c1"># PSA&#39;s value added items (psa_gva_by_industry.csv) -&gt; the SAM&#39;s activities</span>
+<span class="n">NA_GROUPS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;Crops&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span>
+            <span class="s2">&quot;Palay&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Corn&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Coconut including copra&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Sugarcane including muscovado sugar-making in the farm&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Banana&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Mango&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Pineapple&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Coffee&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Cassava&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Rubber&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Cacao&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Abaca&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Tobacco&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Other agricultural crops, n.e.c&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Support activities to agriculture, forestry and fishing&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">fs</span><span class="o">.</span><span class="n">CROPS</span> <span class="k">if</span> <span class="n">x</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;aocer&quot;</span><span class="p">,)],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Animals&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span><span class="s2">&quot;Livestock&quot;</span><span class="p">,</span> <span class="s2">&quot;Poultry and egg production&quot;</span><span class="p">,</span> <span class="s2">&quot;Other animal production&quot;</span><span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;acatt&quot;</span><span class="p">,</span> <span class="s2">&quot;apoul&quot;</span><span class="p">,</span> <span class="s2">&quot;aoliv&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Forestry&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Forestry and logging&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;afore&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Fishing&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Fishing and aquaculture&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;afish&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Mining&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Mining and quarrying&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;amine&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Food products&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Manufacture of food products&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;afood&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Beverages and tobacco&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span><span class="s2">&quot;Manufacture of beverages&quot;</span><span class="p">,</span> <span class="s2">&quot;Manufacture of tobacco products&quot;</span><span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;abeve&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Textiles, apparel and leather&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span>
+            <span class="s2">&quot;Manufacture of textiles&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of wearing apparel&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of leather and related products, including footwear&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;atext&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Wood, paper and printing&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span>
+            <span class="s2">&quot;Manufacture of wood, bamboo, cane, rattan articles and related &quot;</span>
+            <span class="s2">&quot;products&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of paper and paper products&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Printing and reproduction of recorded media&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;awood&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Petroleum, chemicals, rubber and plastics&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span>
+            <span class="s2">&quot;Manufacture of coke and refined petroleum products&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of chemical and chemical products&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of basic pharmaceutical products and pharmaceutical &quot;</span>
+            <span class="s2">&quot;preparations&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of rubber and plastic products&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;achem&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Non-metallic minerals&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span><span class="s2">&quot;Manufacture of other non-metallic mineral products&quot;</span><span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;anmet&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Metals&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span>
+            <span class="s2">&quot;Manufacture of basic metals&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of fabricated metal products, except machinery and &quot;</span>
+            <span class="s2">&quot;equipment&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;ametl&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Electronics and machinery&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span>
+            <span class="s2">&quot;Manufacture of computer, electronic and optical products&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of electrical equipment&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of machinery and equipment except electrical&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;Manufacture of transport equipment&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;amach&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Other manufacturing&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span><span class="s2">&quot;Manufacture of furniture&quot;</span><span class="p">,</span> <span class="s2">&quot;Other manufacturing&quot;</span><span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;aoman&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Electricity and steam&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Electricity&quot;</span><span class="p">,</span> <span class="s2">&quot;Steam&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;aelec&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Water and waste&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Water supply&quot;</span><span class="p">,</span> <span class="s2">&quot;Waste management&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;awatr&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Construction&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Construction&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;acons&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Trade&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span>
+            <span class="s2">&quot;Wholesale and retail trade; repair of motor vehicles and &quot;</span>
+            <span class="s2">&quot;motorcycles&quot;</span>
+        <span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;atrad&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Transport&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Transportation and storage&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;atran&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Accommodation and food&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span><span class="s2">&quot;Accommodation and food service activities&quot;</span><span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;ahotl&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Information and communication&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span><span class="s2">&quot;Information and communication&quot;</span><span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;acomm&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Finance&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Financial and insurance activities&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;afsrv&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Real estate&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Real estate and ownership of dwellings&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;areal&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Business services&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Professional and business services&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;absrv&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Public administration&quot;</span><span class="p">:</span> <span class="p">(</span>
+        <span class="p">[</span><span class="s2">&quot;Public administration and defense; compulsory social activities&quot;</span><span class="p">],</span>
+        <span class="p">[</span><span class="s2">&quot;apadm&quot;</span><span class="p">],</span>
+    <span class="p">),</span>
+    <span class="s2">&quot;Education&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Education&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;aeduc&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Health&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Human health and social work activities&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;aheal&quot;</span><span class="p">]),</span>
+    <span class="s2">&quot;Other services&quot;</span><span class="p">:</span> <span class="p">([</span><span class="s2">&quot;Other services&quot;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;aosrv&quot;</span><span class="p">]),</span>
+<span class="p">}</span>
+
+<span class="c1"># ---------------------------------------------------------------- evidence</span>
+<span class="c1"># Refined fuels in household purchases of chemicals and petroleum products</span>
+<span class="c1"># (cchem): PSA&#39;s 2018-based CPI weights (from FIES 2018), household budget</span>
+<span class="c1"># shares of LPG 1.273, kerosene 0.043, gasoline 1.766, diesel 0.598, other</span>
+<span class="c1"># vehicle fuels 0.004 and lubricants 0.022 (sum 3.706%), over cchem&#39;s share</span>
+<span class="c1"># of household spending in the table (14.3%).</span>
+<span class="n">FUEL_SHARE_OF_CCHEM</span> <span class="o">=</span> <span class="mf">0.26</span>
+<span class="c1"># Household electricity, share of household consumption, 2025: DOE</span>
+<span class="c1"># residential sales (41,205 GWh in 2024, the latest) at Meralco&#39;s 2025 average</span>
+<span class="c1"># residential rate (PHP 13.42/kWh, Integrated Report 2025, p. 75) give 2.58%</span>
+<span class="c1"># of 2025 HFCE; electric cooperatives charge less (2.2-2.4% if PHP 1-2 less),</span>
+<span class="c1"># and 2.89% if the rates exclude VAT. The table has 3.4%.</span>
+<span class="n">HOUSEHOLD_ELECTRICITY_SHARE</span> <span class="o">=</span> <span class="mf">0.026</span>
+<span class="c1"># Imports of business services, 2025 over 2023 in pesos: BSP&#39;s BPM6 services</span>
+<span class="c1"># imports (Table 1.2, annual, US$ million) of other business services (8,881</span>
+<span class="c1"># and 8,272), telecommunications, computer and information services (1,935 and</span>
+<span class="c1"># 2,186) and charges for the use of intellectual property (452 and 382),</span>
+<span class="c1"># 11,268 and 10,840, at BSP&#39;s average peso-dollar rates (55.630 and 57.505).</span>
+<span class="c1"># The rebalancing would otherwise spread the growth of total imports freely</span>
+<span class="c1"># across products (business services +38% against +14% for all imports).</span>
+<span class="n">BUSINESS_SERVICES_IMPORT_GROWTH</span> <span class="o">=</span> <span class="p">(</span><span class="mi">10_840</span> <span class="o">*</span> <span class="mf">57.505</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">11_268</span> <span class="o">*</span> <span class="mf">55.630</span><span class="p">)</span>
+<span class="c1"># Service products (ISIC sections F to S): made where they are delivered, so</span>
+<span class="c1"># none is imported and re-exported</span>
+<span class="n">SERVICES</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;ccons&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ctrad&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ctran&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;chotl&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ccomm&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;cfsrv&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;creal&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;cbsrv&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;cpadm&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ceduc&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;cheal&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;cosrv&quot;</span><span class="p">,</span>
+<span class="p">]</span>
+<span class="c1"># VAT on electricity (12%, statutory), on household purchases; the table</span>
+<span class="c1"># books no product tax on electricity.</span>
+<span class="n">ELECTRICITY_VAT</span> <span class="o">=</span> <span class="mf">0.12</span>
+<span class="c1"># Electricity bought by producers and government, 2025, billions of pesos:</span>
+<span class="c1"># DOE sales by class, 2024 (industrial 31,074 GWh; commercial 28,033 GWh and</span>
+<span class="c1"># others 3,596 GWh, DOE Key Energy Statistics 2024, p. 49, as cited in the</span>
+<span class="c1"># PR #113 review; DOE&#39;s site blocks automated access) at Meralco&#39;s 2025</span>
+<span class="c1"># average rates (industrial PHP 10.04, commercial 11.48/kWh; Integrated</span>
+<span class="c1"># Report 2025, p. 75): 312 and 363, or 279 and 324 if the rates include VAT</span>
+<span class="c1"># (creditable for producers); the midpoints. Industrial</span>
+<span class="c1"># is mining, manufacturing, construction and the utilities; commercial and</span>
+<span class="c1"># others the rest of the activities and government.</span>
+<span class="n">BUSINESS_ELECTRICITY_2025</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;industrial&quot;</span><span class="p">:</span> <span class="mf">295.3</span><span class="p">,</span> <span class="s2">&quot;commercial&quot;</span><span class="p">:</span> <span class="mf">343.6</span><span class="p">}</span>
+<span class="n">INDUSTRIAL_ELECTRICITY_USERS</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">&quot;amine&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;afood&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;abeve&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;atext&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;awood&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;achem&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;anmet&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ametl&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;amach&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;aoman&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;aelec&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;awatr&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;acons&quot;</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># ---------------------------------------------------------------- settings</span>
+<span class="c1"># The single model&#39;s solved first year (official baseline run, commit</span>
+<span class="c1"># b6173ab, TPI_vars at t = 0): output, capital, labour and public capital,</span>
+<span class="c1"># in model units. The table describes the first year, so productivity is set</span>
+<span class="c1"># at these factor quantities.</span>
+<span class="n">SINGLE_YEAR0</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Y&quot;</span><span class="p">:</span> <span class="mf">0.315749</span><span class="p">,</span> <span class="s2">&quot;K&quot;</span><span class="p">:</span> <span class="mf">0.667703</span><span class="p">,</span> <span class="s2">&quot;L&quot;</span><span class="p">:</span> <span class="mf">0.265636</span><span class="p">,</span> <span class="s2">&quot;K_g&quot;</span><span class="p">:</span> <span class="mf">0.113026</span><span class="p">}</span>
+<span class="c1"># Rescales of each industry&#39;s Z that bring every industry&#39;s price to one in</span>
+<span class="c1"># the multi-industry baseline&#39;s first year (TPI_vars p_m at t = 0), found by</span>
+<span class="c1"># solving it (examples/run_og_phl_multi_industry.py) and multiplying by the</span>
+<span class="c1"># first-year p_m to the power 0.625, round by round (prices respond about</span>
+<span class="c1"># 1.6 times the rescale, as the wage moves with them; OG-ETH); divided by</span>
+<span class="c1"># their value-added-weighted geometric mean, so the economy&#39;s productivity</span>
+<span class="c1"># level is unchanged. Stale after any change here or in the single model.</span>
+<span class="c1"># Round 1 (run of 775e12c, first-year p_m 0.977 to 1.041); round 2 (run of</span>
+<span class="c1"># 7e22008, 0.969 to 1.015); round 3 (run of 44d64f8, 0.981 to 1.008);</span>
+<span class="c1"># round 4, with import shares by good (run of 70a5f50, 0.989 to 1.021);</span>
+<span class="c1"># round 5, with the reviewed table and capital shares and OG-Core&#39;s</span>
+<span class="c1"># order-free world-rate wage (run of 11889a1, 0.994 to 1.011).</span>
+<span class="n">BASE_YEAR_Z_SCALE</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="mf">1.006038</span><span class="p">,</span>
+    <span class="mf">1.002529</span><span class="p">,</span>
+    <span class="mf">1.002807</span><span class="p">,</span>
+    <span class="mf">0.994042</span><span class="p">,</span>
+    <span class="mf">1.006065</span><span class="p">,</span>
+    <span class="mf">1.017079</span><span class="p">,</span>
+    <span class="mf">0.991482</span><span class="p">,</span>
+    <span class="mf">0.993291</span><span class="p">,</span>
+<span class="p">]</span>
+<span class="c1"># Dials tuned in the multi-industry model to the single model&#39;s 2025 targets</span>
+<span class="c1"># (ogphl/targets.py): the business tax adjustment and the consumption tax</span>
+<span class="c1"># level as scales on the single model&#39;s values, and zeta_K. zeta_K is the</span>
+<span class="c1"># share of the excess of capital demand at the world rate over domestic</span>
+<span class="c1"># capital that foreigners hold; with several industries that demand is valued</span>
+<span class="c1"># at the wage at which the capital good costs one at the world rate</span>
+<span class="c1"># (OG-Core int/phl-pin-v4), a different wage from the single model&#39;s, so</span>
+<span class="c1"># zeta_K differs from the single model&#39;s 0.117. Fitted to the measured</span>
+<span class="c1"># foreign-owned share of private capital in 2025, 21.3%: 0.219 gave 21.26%</span>
+<span class="c1"># (run of 11889a1).</span>
+<span class="n">MULTI_DIALS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;cit_scale&quot;</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">&quot;tau_c_scale&quot;</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">&quot;zeta_K&quot;</span><span class="p">:</span> <span class="mf">0.219</span><span class="p">}</span>
+<span class="c1"># The lowest private capital share an industry may take (capital share less</span>
+<span class="c1"># gamma_g).</span>
+<span class="n">GAMMA_FLOOR</span> <span class="o">=</span> <span class="mf">0.03</span>
+<span class="n">STATUS_YEAR</span> <span class="o">=</span> <span class="s2">&quot;2025&quot;</span>
+
+
+<span class="c1"># ---------------------------------------------------------------- data</span>
+<div class="viewcode-block" id="national_accounts">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.national_accounts">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">national_accounts</span><span class="p">(</span><span class="n">year</span><span class="o">=</span><span class="n">YEAR</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;PSA&#39;s accounts for ``year``, billions of pesos: value added by</span>
+<span class="sd">    NA_GROUPS group at basic prices (PSA&#39;s industry values, which add up to</span>
+<span class="sd">    GDP, scaled to GDP less taxes on products), GDP by expenditure and taxes</span>
+<span class="sd">    on products (the single model&#39;s CONS_TAX_SHARE of GDP).&quot;&quot;&quot;</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">DATA</span><span class="p">,</span> <span class="s2">&quot;psa_gva_by_industry.csv&quot;</span><span class="p">))</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="n">g</span><span class="p">[</span><span class="n">g</span><span class="p">[</span><span class="s2">&quot;year&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">year</span><span class="p">]</span>
+    <span class="n">gva_items</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="s2">&quot;industry&quot;</span><span class="p">],</span> <span class="n">g</span><span class="p">[</span><span class="s2">&quot;php_million&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e3</span><span class="p">))</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">DATA</span><span class="p">,</span> <span class="s2">&quot;psa_gdp_by_expenditure.csv&quot;</span><span class="p">))</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="n">e</span><span class="p">[</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;year&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">year</span><span class="p">]</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">&quot;item&quot;</span><span class="p">)[</span><span class="s2">&quot;php_million&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e3</span>
+    <span class="n">na</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;GDP&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;Gross Domestic Product&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;PFCE&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;Household Final Consumption Expenditure&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;GFCE&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;Government Final Consumption Expenditure&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;GFCF&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;Gross fixed capital formation&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="n">e</span><span class="p">[</span><span class="s2">&quot;Valuables&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;stocks&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;Changes in Inventories&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;exports&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;Exports of Goods and services&quot;</span><span class="p">]),</span>
+        <span class="s2">&quot;imports&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">&quot;Imports of goods and services&quot;</span><span class="p">]),</span>
+    <span class="p">}</span>
+    <span class="n">na</span><span class="p">[</span><span class="s2">&quot;NX&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;exports&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;imports&quot;</span><span class="p">]</span>
+    <span class="n">e0</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">DATA</span><span class="p">,</span> <span class="s2">&quot;psa_gdp_by_expenditure.csv&quot;</span><span class="p">))</span>
+    <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GDP_2024&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
+        <span class="n">e0</span><span class="p">[</span>
+            <span class="p">(</span><span class="n">e0</span><span class="p">[</span><span class="s2">&quot;year&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">year</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">e0</span><span class="p">[</span><span class="s2">&quot;item&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;Gross Domestic Product&quot;</span><span class="p">)</span>
+        <span class="p">][</span><span class="s2">&quot;php_million&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="o">/</span> <span class="mf">1e3</span>
+    <span class="p">)</span>
+    <span class="n">na</span><span class="p">[</span><span class="s2">&quot;product_taxes&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">CONS_TAX_SHARE</span> <span class="o">*</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GDP&quot;</span><span class="p">]</span>
+    <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GVA&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GDP&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;product_taxes&quot;</span><span class="p">]</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">gva_items</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">v</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">NA_GROUPS</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">-</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GDP&quot;</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mf">1e-3</span> <span class="o">*</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GDP&quot;</span><span class="p">]</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GVA&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="nb">sum</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+    <span class="n">na</span><span class="p">[</span><span class="s2">&quot;gva&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">kk</span><span class="p">:</span> <span class="n">v</span> <span class="o">*</span> <span class="n">k</span> <span class="k">for</span> <span class="n">kk</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">raw</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="n">spend</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">na</span><span class="p">[</span><span class="s2">&quot;PFCE&quot;</span><span class="p">]</span>
+        <span class="o">+</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GFCE&quot;</span><span class="p">]</span>
+        <span class="o">+</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GFCF&quot;</span><span class="p">]</span>
+        <span class="o">+</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;stocks&quot;</span><span class="p">]</span>
+        <span class="o">+</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;exports&quot;</span><span class="p">]</span>
+        <span class="o">-</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;imports&quot;</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">spend</span> <span class="o">-</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GDP&quot;</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mf">1.0</span>
+    <span class="k">return</span> <span class="n">na</span></div>
+
+
+
+<div class="viewcode-block" id="read_sam">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.read_sam">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_sam</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="n">SAM_PATH</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The SAM with total rows and columns dropped; rows equal columns.&quot;&quot;&quot;</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">thousands</span><span class="o">=</span><span class="s2">&quot;,&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">how</span><span class="o">=</span><span class="s2">&quot;all&quot;</span><span class="p">)</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="n">raw</span><span class="o">.</span><span class="n">columns</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">to_numeric</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">&quot;coerce&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="s2">&quot;total&quot;</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span>
+        <span class="n">columns</span><span class="o">=</span><span class="s2">&quot;total&quot;</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">&quot;ignore&quot;</span>
+    <span class="p">)</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">s</span><span class="o">.</span><span class="n">index</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">i</span><span class="o">.</span><span class="n">strip</span><span class="p">()]]</span>
+    <span class="k">assert</span> <span class="nb">list</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">index</span><span class="p">)</span> <span class="o">==</span> <span class="nb">list</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">columns</span><span class="p">),</span> <span class="s2">&quot;SAM rows and columns differ&quot;</span>
+    <span class="k">return</span> <span class="n">s</span></div>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">read_SAM</span><span class="p">():</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Read in the packaged Social Accounting Matrix (SAM) file.</span>
-
-<span class="sd">    Returns:</span>
-<span class="sd">        SAM (pd.DataFrame | None): Social Accounting Matrix, or None</span>
-<span class="sd">            if unavailable</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">sam</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">sam_path</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">thousands</span><span class="o">=</span><span class="s2">&quot;,&quot;</span><span class="p">)</span>
-        <span class="n">sam</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">sam</span>
-    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to read packaged SAM file: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="k">return</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The table the calibration uses, the rebalanced 2025 SAM, under the</span>
+<span class="sd">    name earlier versions of OG-PHL exported.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">read_sam</span><span class="p">(</span><span class="n">TABLE_PATH</span><span class="p">)</span>
 
 
-<div class="viewcode-block" id="get_alpha_c">
-<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.get_alpha_c">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_alpha_c</span><span class="p">(</span><span class="n">sam</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cons_dict</span><span class="o">=</span><span class="n">CONS_DICT</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Calibrate the alpha_c vector, showing the shares of household</span>
-<span class="sd">    expenditures for each consumption category</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">accounts</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Activities, commodities, households and factors of the SAM.&quot;&quot;&quot;</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">s</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;a&quot;</span><span class="p">)]</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">s</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;c&quot;</span><span class="p">)]</span>
+    <span class="n">h</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">s</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;hhd&quot;</span><span class="p">)]</span>
+    <span class="n">f</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;flab-n&quot;</span><span class="p">,</span> <span class="s2">&quot;flab-p&quot;</span><span class="p">,</span> <span class="s2">&quot;flab-s&quot;</span><span class="p">,</span> <span class="s2">&quot;flnd&quot;</span><span class="p">,</span> <span class="s2">&quot;fcap&quot;</span><span class="p">]</span>
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">==</span> <span class="mi">41</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">==</span> <span class="mi">42</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">h</span><span class="p">)</span> <span class="o">==</span> <span class="mi">10</span>
+    <span class="k">return</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">f</span>
 
-<span class="sd">    Args:</span>
-<span class="sd">        sam (pd.DataFrame): SAM file</span>
-<span class="sd">        cons_dict (dict): Dictionary of consumption categories</span>
 
-<span class="sd">    Returns:</span>
-<span class="sd">        alpha_c (dict): Dictionary of shares of household expenditures</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="n">sam</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">sam</span> <span class="o">=</span> <span class="n">read_SAM</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">sam</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&quot;SAM data is unavailable. Cannot compute alpha_c.&quot;</span><span class="p">)</span>
-    <span class="n">hh_cols</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="s2">&quot;hhd-r1&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hhd-r2&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hhd-r3&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hhd-r4&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hhd-r5&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hhd-u1&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hhd-u2&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hhd-u3&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hhd-u4&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hhd-u5&quot;</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">good_weights</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Share of each commodity&#39;s household purchases in each good.&quot;&quot;&quot;</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="p">{</span><span class="n">g</span><span class="p">:</span> <span class="p">{</span><span class="n">x</span><span class="p">:</span> <span class="mf">1.0</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">cs</span><span class="p">}</span> <span class="k">for</span> <span class="n">g</span><span class="p">,</span> <span class="n">cs</span> <span class="ow">in</span> <span class="n">GOODS</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="n">w</span><span class="p">[</span><span class="s2">&quot;Fuels&quot;</span><span class="p">][</span><span class="s2">&quot;cchem&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">FUEL_SHARE_OF_CCHEM</span>
+    <span class="n">w</span><span class="p">[</span><span class="s2">&quot;Other non-durables&quot;</span><span class="p">][</span><span class="s2">&quot;cchem&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">FUEL_SHARE_OF_CCHEM</span>
+    <span class="k">return</span> <span class="n">w</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">check_mappings</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Every mapping is a partition of the SAM&#39;s codes; electricity is one</span>
+<span class="sd">    industry and one good on its own (what ogclews-link needs);</span>
+<span class="sd">    construction is last.&quot;&quot;&quot;</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">groups</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="s2">&quot;groups&quot;</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">NA_GROUPS</span><span class="o">.</span><span class="n">items</span><span class="p">()}),</span>
+        <span class="p">(</span><span class="s2">&quot;industries&quot;</span><span class="p">,</span> <span class="n">INDUSTRIES</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="n">flat</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">v</span><span class="p">]</span>
+        <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">flat</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">flat</span><span class="p">))</span> <span class="ow">and</span> <span class="nb">set</span><span class="p">(</span><span class="n">flat</span><span class="p">)</span> <span class="o">==</span> <span class="nb">set</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="n">name</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">good_weights</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
+        <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">w</span><span class="p">[</span><span class="n">g</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">w</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">,</span> <span class="n">x</span>
+    <span class="k">assert</span> <span class="n">INDUSTRIES</span><span class="p">[</span><span class="s2">&quot;Electricity&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;aelec&quot;</span><span class="p">]</span>
+    <span class="k">assert</span> <span class="n">GOODS</span><span class="p">[</span><span class="s2">&quot;Electricity&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;celec&quot;</span><span class="p">]</span>
+    <span class="k">assert</span> <span class="nb">list</span><span class="p">(</span><span class="n">INDUSTRIES</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">LAST_INDUSTRY</span>
+
+
+<span class="c1"># ---------------------------------------------------------------- rebalance</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_cross_entropy</span><span class="p">(</span><span class="n">s0</span><span class="p">,</span> <span class="n">fixed</span><span class="p">,</span> <span class="n">cons</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;min sum x ln(x / x0) over the prior&#39;s positive cells subject to every</span>
+<span class="sd">    account balancing and the linear constraints ``cons`` (list of</span>
+<span class="sd">    ({(row, col): coef}, rhs)); fixed cells (at their given values) and the</span>
+<span class="sd">    prior&#39;s other negative cells are constants. Newton&#39;s method on the dual</span>
+<span class="sd">    (Robinson, Cattaneo and El-Said 2001).&quot;&quot;&quot;</span>
+    <span class="n">idx</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">s0</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+    <span class="n">allfixed</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">fixed</span><span class="p">)</span>
+    <span class="n">vals</span> <span class="o">=</span> <span class="n">s0</span><span class="o">.</span><span class="n">values</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ri</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">idx</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">cj</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">idx</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">vals</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="p">(</span><span class="n">ri</span><span class="p">,</span> <span class="n">cj</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">allfixed</span><span class="p">:</span>
+                <span class="n">allfixed</span><span class="p">[(</span><span class="n">ri</span><span class="p">,</span> <span class="n">cj</span><span class="p">)]</span> <span class="o">=</span> <span class="n">vals</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+    <span class="n">cells</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">(</span><span class="n">ri</span><span class="p">,</span> <span class="n">cj</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ri</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">cj</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">idx</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">vals</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="p">(</span><span class="n">ri</span><span class="p">,</span> <span class="n">cj</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">allfixed</span>
     <span class="p">]</span>
-    <span class="n">alpha_c</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="n">overall_sum</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">cons_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="c1"># note the subtraction of the row to focus on domestic consumption</span>
-        <span class="n">category_total</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="n">sam</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">sam</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="n">hh_cols</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">pos</span> <span class="o">=</span> <span class="p">{</span><span class="n">cell</span><span class="p">:</span> <span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">cell</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cells</span><span class="p">)}</span>
+    <span class="n">x0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">cells</span><span class="p">])</span>
+    <span class="n">rows</span><span class="p">,</span> <span class="n">rhs</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">idx</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>  <span class="c1"># account balance; the last is redundant</span>
+        <span class="n">coef</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">idx</span><span class="p">:</span>
+            <span class="n">coef</span><span class="p">[(</span><span class="n">k</span><span class="p">,</span> <span class="n">j</span><span class="p">)]</span> <span class="o">=</span> <span class="n">coef</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">k</span><span class="p">,</span> <span class="n">j</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="n">coef</span><span class="p">[(</span><span class="n">j</span><span class="p">,</span> <span class="n">k</span><span class="p">)]</span> <span class="o">=</span> <span class="n">coef</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">j</span><span class="p">,</span> <span class="n">k</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">coef</span><span class="p">)</span>
+        <span class="n">rhs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">coef</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">cons</span><span class="p">:</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">coef</span><span class="p">)</span>
+        <span class="n">rhs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">cells</span><span class="p">)))</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="n">coef</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">cell</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">coef</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">pos</span><span class="p">:</span>
+                <span class="n">A</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">pos</span><span class="p">[</span><span class="n">cell</span><span class="p">]]</span> <span class="o">+=</span> <span class="n">v</span>
+            <span class="k">elif</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">allfixed</span><span class="p">:</span>
+                <span class="n">b</span><span class="p">[</span><span class="n">r</span><span class="p">]</span> <span class="o">-=</span> <span class="n">v</span> <span class="o">*</span> <span class="n">allfixed</span><span class="p">[</span><span class="n">cell</span><span class="p">]</span>
+    <span class="n">lam</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">dual</span><span class="p">(</span><span class="n">lm</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">x0</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">lm</span><span class="p">,</span> <span class="o">-</span><span class="mi">50</span><span class="p">,</span> <span class="mi">50</span><span class="p">))</span> <span class="o">-</span> <span class="n">b</span> <span class="o">@</span> <span class="n">lm</span>
+
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_iter</span><span class="p">):</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">x0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">lam</span><span class="p">,</span> <span class="o">-</span><span class="mi">50</span><span class="p">,</span> <span class="mi">50</span><span class="p">))</span>
+        <span class="n">g</span> <span class="o">=</span> <span class="n">A</span> <span class="o">@</span> <span class="n">x</span> <span class="o">-</span> <span class="n">b</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">g</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">&lt;</span> <span class="n">tol</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">H</span> <span class="o">=</span> <span class="p">(</span><span class="n">A</span> <span class="o">*</span> <span class="n">x</span><span class="p">)</span> <span class="o">@</span> <span class="n">A</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="mf">1e-12</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">lstsq</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="o">-</span><span class="n">g</span><span class="p">,</span> <span class="n">rcond</span><span class="o">=</span><span class="kc">None</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">t</span><span class="p">,</span> <span class="n">f0</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">dual</span><span class="p">(</span><span class="n">lam</span><span class="p">)</span>
+        <span class="k">while</span> <span class="n">dual</span><span class="p">(</span><span class="n">lam</span> <span class="o">+</span> <span class="n">t</span> <span class="o">*</span> <span class="n">step</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">f0</span> <span class="o">+</span> <span class="mf">1e-4</span> <span class="o">*</span> <span class="n">t</span> <span class="o">*</span> <span class="p">(</span><span class="n">g</span> <span class="o">@</span> <span class="n">step</span><span class="p">)</span> <span class="ow">and</span> <span class="n">t</span> <span class="o">&gt;</span> <span class="mf">1e-10</span><span class="p">:</span>
+            <span class="n">t</span> <span class="o">*=</span> <span class="mf">0.5</span>
+        <span class="n">lam</span> <span class="o">=</span> <span class="n">lam</span> <span class="o">+</span> <span class="n">t</span> <span class="o">*</span> <span class="n">step</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">x0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">lam</span><span class="p">,</span> <span class="o">-</span><span class="mi">50</span><span class="p">,</span> <span class="mi">50</span><span class="p">))</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">s0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="o">*</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">),</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">),</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">allfixed</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="k">return</span> <span class="n">out</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">A</span> <span class="o">@</span> <span class="n">x</span> <span class="o">-</span> <span class="n">b</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+
+
+<div class="viewcode-block" id="rebalance">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.rebalance">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">rebalance</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">na</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The SAM brought to the 2025 accounts. A proportional update (each</span>
+<span class="sd">    activity keeps its input pattern, each final-demand column its mix) is</span>
+<span class="sd">    the prior of a cross-entropy rebalancing to value added by group,</span>
+<span class="sd">    household and government consumption, fixed investment, exports, net</span>
+<span class="sd">    exports and taxes on products. Changes in inventories keep the table&#39;s</span>
+<span class="sd">    pattern at PSA&#39;s total; electricity sold to households (with VAT), to</span>
+<span class="sd">    producers and to government is set from utility sales.&quot;&quot;&quot;</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">f</span> <span class="o">=</span> <span class="n">accounts</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+    <span class="n">gdp_sam</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">f</span><span class="p">,</span> <span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">+</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[[</span><span class="s2">&quot;mtax&quot;</span><span class="p">,</span> <span class="s2">&quot;stax&quot;</span><span class="p">],</span> <span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="p">)</span>
+    <span class="n">s0</span> <span class="o">=</span> <span class="n">s</span> <span class="o">*</span> <span class="p">(</span><span class="n">na</span><span class="p">[</span><span class="s2">&quot;GDP&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="n">gdp_sam</span><span class="p">)</span>
+    <span class="n">groups</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">NA_GROUPS</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="n">va0</span> <span class="o">=</span> <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">f</span><span class="p">,</span> <span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">g</span><span class="p">,</span> <span class="n">codes</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">kk</span> <span class="o">=</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;gva&quot;</span><span class="p">][</span><span class="n">g</span><span class="p">]</span> <span class="o">/</span> <span class="n">va0</span><span class="p">[</span><span class="n">codes</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">codes</span><span class="p">:</span>
+            <span class="n">s0</span><span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="o">*=</span> <span class="n">kk</span>
+            <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="o">*=</span> <span class="n">kk</span>
+    <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">tot</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;gov&quot;</span><span class="p">,</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GFCE&quot;</span><span class="p">]),</span> <span class="p">(</span><span class="s2">&quot;s-i&quot;</span><span class="p">,</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GFCF&quot;</span><span class="p">])):</span>
+        <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">col</span><span class="p">]</span> <span class="o">*=</span> <span class="n">tot</span> <span class="o">/</span> <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">hh</span> <span class="o">=</span> <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">+</span> <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span> <span class="o">*=</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;PFCE&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="n">hh</span>
+    <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span> <span class="o">*=</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;PFCE&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="n">hh</span>
+    <span class="c1"># changes in inventories: fixed at PSA&#39;s total in the table&#39;s pattern</span>
+    <span class="n">fixed</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">st</span> <span class="o">=</span> <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="s2">&quot;dstk&quot;</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="n">st</span> <span class="o">/</span> <span class="n">st</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">*</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;stocks&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">v</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">fixed</span><span class="p">[(</span><span class="n">x</span><span class="p">,</span> <span class="s2">&quot;dstk&quot;</span><span class="p">)]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="n">fixed</span><span class="p">[(</span><span class="s2">&quot;dstk&quot;</span><span class="p">,</span> <span class="s2">&quot;s-i&quot;</span><span class="p">)]</span> <span class="o">=</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;stocks&quot;</span><span class="p">]</span>
+    <span class="c1"># household electricity, spread over households as in the table, and</span>
+    <span class="c1"># VAT on it</span>
+    <span class="n">el_hh</span> <span class="o">=</span> <span class="n">HOUSEHOLD_ELECTRICITY_SHARE</span> <span class="o">*</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;PFCE&quot;</span><span class="p">]</span>
+    <span class="n">row</span> <span class="o">=</span> <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">&quot;celec&quot;</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="n">row</span> <span class="o">/</span> <span class="n">row</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">*</span> <span class="n">el_hh</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">fixed</span><span class="p">[(</span><span class="s2">&quot;celec&quot;</span><span class="p">,</span> <span class="n">x</span><span class="p">)]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="n">fixed</span><span class="p">[(</span><span class="s2">&quot;stax&quot;</span><span class="p">,</span> <span class="s2">&quot;celec&quot;</span><span class="p">)]</span> <span class="o">=</span> <span class="n">el_hh</span> <span class="o">*</span> <span class="n">ELECTRICITY_VAT</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">ELECTRICITY_VAT</span><span class="p">)</span>
+    <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">&quot;stax&quot;</span><span class="p">,</span> <span class="s2">&quot;celec&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">fixed</span><span class="p">[(</span><span class="s2">&quot;stax&quot;</span><span class="p">,</span> <span class="s2">&quot;celec&quot;</span><span class="p">)]</span>
+    <span class="c1"># electricity bought by producers and government, by user class, spread</span>
+    <span class="c1"># within each class as in the table</span>
+    <span class="n">commercial</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">a</span> <span class="k">if</span> <span class="n">x</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">INDUSTRIAL_ELECTRICITY_USERS</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">codes</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="n">INDUSTRIAL_ELECTRICITY_USERS</span><span class="p">,</span> <span class="s2">&quot;industrial&quot;</span><span class="p">),</span>
+        <span class="p">(</span><span class="n">commercial</span> <span class="o">+</span> <span class="p">[</span><span class="s2">&quot;gov&quot;</span><span class="p">],</span> <span class="s2">&quot;commercial&quot;</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="n">s0</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">&quot;celec&quot;</span><span class="p">,</span> <span class="n">codes</span><span class="p">]</span>
+        <span class="n">tot</span> <span class="o">=</span> <span class="n">BUSINESS_ELECTRICITY_2025</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="n">row</span> <span class="o">/</span> <span class="n">row</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">*</span> <span class="n">tot</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">fixed</span><span class="p">[(</span><span class="s2">&quot;celec&quot;</span><span class="p">,</span> <span class="n">x</span><span class="p">)]</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="c1"># business-services imports follow BSP&#39;s services imports</span>
+    <span class="n">fixed</span><span class="p">[(</span><span class="s2">&quot;row&quot;</span><span class="p">,</span> <span class="s2">&quot;cbsrv&quot;</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">&quot;row&quot;</span><span class="p">,</span> <span class="s2">&quot;cbsrv&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">BUSINESS_SERVICES_IMPORT_GROWTH</span>
+    <span class="p">)</span>
+    <span class="n">cons</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">({(</span><span class="n">fa</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">fa</span> <span class="ow">in</span> <span class="n">f</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">codes</span><span class="p">},</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;gva&quot;</span><span class="p">][</span><span class="n">g</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">g</span><span class="p">,</span> <span class="n">codes</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">]</span>
+    <span class="n">cons</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="p">({(</span><span class="n">t</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;mtax&quot;</span><span class="p">,</span> <span class="s2">&quot;stax&quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">},</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;product_taxes&quot;</span><span class="p">])</span>
+    <span class="p">)</span>
+    <span class="n">cons</span><span class="o">.</span><span class="n">append</span><span class="p">(({(</span><span class="n">x</span><span class="p">,</span> <span class="s2">&quot;row&quot;</span><span class="p">):</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">},</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;exports&quot;</span><span class="p">]))</span>
+    <span class="n">cons</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="p">(</span>
+            <span class="p">{</span>
+                <span class="o">**</span><span class="p">{(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">h</span><span class="p">},</span>
+                <span class="o">**</span><span class="p">{(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">a</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">h</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="n">na</span><span class="p">[</span><span class="s2">&quot;PFCE&quot;</span><span class="p">],</span>
         <span class="p">)</span>
-        <span class="n">alpha_c</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">category_total</span>
-        <span class="n">overall_sum</span> <span class="o">+=</span> <span class="n">category_total</span>
-    <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">cons_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="n">alpha_c</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">alpha_c</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">/</span> <span class="n">overall_sum</span>
+    <span class="p">)</span>
+    <span class="n">cons</span><span class="o">.</span><span class="n">append</span><span class="p">(({(</span><span class="n">x</span><span class="p">,</span> <span class="s2">&quot;gov&quot;</span><span class="p">):</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">},</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GFCE&quot;</span><span class="p">]))</span>
+    <span class="n">cons</span><span class="o">.</span><span class="n">append</span><span class="p">(({(</span><span class="n">x</span><span class="p">,</span> <span class="s2">&quot;s-i&quot;</span><span class="p">):</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">},</span> <span class="n">na</span><span class="p">[</span><span class="s2">&quot;GFCF&quot;</span><span class="p">]))</span>
+    <span class="n">cons</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+        <span class="p">(</span>
+            <span class="p">{</span><span class="o">**</span><span class="p">{(</span><span class="n">x</span><span class="p">,</span> <span class="s2">&quot;row&quot;</span><span class="p">):</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">},</span> <span class="o">**</span><span class="p">{(</span><span class="s2">&quot;row&quot;</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span> <span class="o">-</span><span class="mi">1</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">}},</span>
+            <span class="n">na</span><span class="p">[</span><span class="s2">&quot;NX&quot;</span><span class="p">],</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">out</span><span class="p">,</span> <span class="n">resid</span> <span class="o">=</span> <span class="n">_cross_entropy</span><span class="p">(</span><span class="n">s0</span><span class="p">,</span> <span class="n">fixed</span><span class="p">,</span> <span class="n">cons</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">resid</span> <span class="o">&lt;</span> <span class="mf">1e-4</span><span class="p">,</span> <span class="n">resid</span>  <span class="c1"># billions of pesos</span>
 
-    <span class="k">return</span> <span class="n">alpha_c</span></div>
+    <span class="k">return</span> <span class="n">out</span></div>
 
 
 
-<div class="viewcode-block" id="get_io_matrix">
-<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.get_io_matrix">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_io_matrix</span><span class="p">(</span><span class="n">sam</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cons_dict</span><span class="o">=</span><span class="n">CONS_DICT</span><span class="p">,</span> <span class="n">prod_dict</span><span class="o">=</span><span class="n">PROD_DICT</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Calibrate the io_matrix array.  This array relates the share of each</span>
-<span class="sd">    production category in each consumption category</span>
+<span class="c1"># ---------------------------------------------------------------- inputs</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_trace</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Domestic Leontief inverse at basic prices: margins go to trade and</span>
+<span class="sd">    transport, product taxes leave, imports leave in proportion to supply.</span>
+<span class="sd">    P maps commodities to the activities that make them (a commodity with no</span>
+<span class="sd">    activity, such as other cereals, is all imported). The VAT on</span>
+<span class="sd">    electricity is paid by households alone (ELECTRICITY_VAT; producers</span>
+<span class="sd">    credit it), so it comes off households&#39; electricity only: other buyers</span>
+<span class="sd">    pay its basic price.&quot;&quot;&quot;</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">make</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>  <span class="c1"># activity x commodity</span>
+    <span class="n">D</span> <span class="o">=</span> <span class="n">make</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">P</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">divide</span><span class="p">(</span><span class="n">make</span><span class="p">,</span> <span class="n">D</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:],</span> <span class="n">out</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">make</span><span class="p">),</span> <span class="n">where</span><span class="o">=</span><span class="n">D</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">Mi</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">&quot;row&quot;</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">sig</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">D</span> <span class="o">+</span> <span class="n">Mi</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">D</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">D</span> <span class="o">+</span> <span class="n">Mi</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">D</span> <span class="o">+</span> <span class="n">Mi</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">T</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="p">(</span><span class="n">D</span> <span class="o">+</span> <span class="n">Mi</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">T</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="c1"># services cannot be imported and re-exported (UN Handbook on Supply and</span>
+    <span class="c1"># Use Tables, 2018, 8.33 and 8.77): their exports are made at home, and</span>
+    <span class="c1"># their imports go to home uses</span>
+    <span class="n">E</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="s2">&quot;row&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="o">*</span> <span class="n">b</span>
+    <span class="n">svc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">x</span> <span class="ow">in</span> <span class="n">SERVICES</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">])</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">E</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">sig_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">sig</span><span class="p">)</span>
+    <span class="n">home_supply</span> <span class="o">=</span> <span class="n">D</span> <span class="o">+</span> <span class="n">Mi</span> <span class="o">-</span> <span class="n">E</span>
+    <span class="n">sig</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+        <span class="n">svc</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">home_supply</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">D</span> <span class="o">-</span> <span class="n">E</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">home_supply</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">home_supply</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+        <span class="n">sig</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">T</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">&quot;trc&quot;</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">T</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">msh</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="s2">&quot;trc&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="o">/</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="s2">&quot;trc&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">b_hh</span> <span class="o">=</span> <span class="n">b</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s2">&quot;celec&quot;</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
+        <span class="n">k</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">&quot;celec&quot;</span><span class="p">)</span>
+        <span class="n">tax</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">&quot;stax&quot;</span><span class="p">,</span> <span class="s2">&quot;celec&quot;</span><span class="p">]</span>
+        <span class="n">hh</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">&quot;celec&quot;</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">tax</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">g</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">Mi</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+            <span class="n">b_hh</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">hh</span> <span class="o">-</span> <span class="n">tax</span><span class="p">)</span> <span class="o">/</span> <span class="n">hh</span>
 
-<span class="sd">    Args:</span>
-<span class="sd">        sam (pd.DataFrame): SAM file</span>
-<span class="sd">        cons_dict (dict): Dictionary of consumption categories</span>
-<span class="sd">        prod_dict (dict): Dictionary of production categories</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_basic</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">households</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">d</span> <span class="o">*</span> <span class="p">(</span><span class="n">b_hh</span> <span class="k">if</span> <span class="n">households</span> <span class="k">else</span> <span class="n">b</span><span class="p">)</span> <span class="o">+</span> <span class="n">msh</span> <span class="o">*</span> <span class="p">(</span><span class="n">d</span> <span class="o">*</span> <span class="n">g</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+    <span class="n">U</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">Ub</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">to_basic</span><span class="p">(</span><span class="n">U</span><span class="p">[:,</span> <span class="n">j</span><span class="p">])</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">))])</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">P</span> <span class="o">@</span> <span class="p">(</span><span class="n">sig</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">Ub</span><span class="p">)</span> <span class="o">/</span> <span class="n">X</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="n">L</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">))</span> <span class="o">-</span> <span class="n">A</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">X</span><span class="p">,</span> <span class="n">sig</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Ub</span><span class="p">,</span> <span class="n">to_basic</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">sig_x</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">by_industry</span><span class="p">(</span><span class="n">series</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span>
+        <span class="p">{</span><span class="n">m</span><span class="p">:</span> <span class="n">series</span><span class="p">[</span><span class="n">codes</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">codes</span> <span class="ow">in</span> <span class="n">INDUSTRIES</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_home_by_commodity</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Home consumption, booked by activity, on the commodity it makes.&quot;&quot;&quot;</span>
+    <span class="n">home</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">({</span><span class="n">x</span><span class="p">:</span> <span class="n">home</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;a&quot;</span> <span class="o">+</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">},</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="io_rows">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.io_rows">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">io_rows</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">f</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Value added by industry per unit of each good (rows sum to 1).&quot;&quot;&quot;</span>
+    <span class="n">X</span><span class="p">,</span> <span class="n">sig</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">to_basic</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_trace</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">f</span><span class="p">,</span> <span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">values</span> <span class="o">/</span> <span class="n">X</span>
+    <span class="n">mk</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">values</span>
+    <span class="n">home</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">values</span>  <span class="c1"># home consumption by activity</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">good_weights</span><span class="p">()</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">GOODS</span><span class="p">:</span>
+        <span class="n">wc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">w</span><span class="p">[</span><span class="n">g</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">])</span>
+        <span class="n">wa</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">w</span><span class="p">[</span><span class="n">g</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;c&quot;</span> <span class="o">+</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">a</span><span class="p">])</span>
+        <span class="n">va</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span>
+            <span class="n">v</span> <span class="o">*</span> <span class="p">(</span><span class="n">L</span> <span class="o">@</span> <span class="p">(</span><span class="n">P</span> <span class="o">@</span> <span class="p">(</span><span class="n">to_basic</span><span class="p">(</span><span class="n">mk</span> <span class="o">*</span> <span class="n">wc</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span> <span class="o">*</span> <span class="n">sig</span><span class="p">)</span> <span class="o">+</span> <span class="n">home</span> <span class="o">*</span> <span class="n">wa</span><span class="p">)),</span>
+            <span class="n">index</span><span class="o">=</span><span class="n">a</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">rows</span><span class="p">[</span><span class="n">g</span><span class="p">]</span> <span class="o">=</span> <span class="n">by_industry</span><span class="p">(</span><span class="n">va</span><span class="p">)</span>
+    <span class="n">io</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+    <span class="k">return</span> <span class="n">io</span><span class="o">.</span><span class="n">div</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="budget_and_taxes">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.budget_and_taxes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">budget_and_taxes</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Budget shares at purchasers&#39; prices (home consumption included) and</span>
+<span class="sd">    the product-tax rate on each good&#39;s household purchases: the table&#39;s</span>
+<span class="sd">    rate on each commodity&#39;s sales (taxes over sales before tax), except</span>
+<span class="sd">    electricity, whose VAT the rebalancing books on households&#39; purchases</span>
+<span class="sd">    only (ELECTRICITY_VAT; producers credit it).&quot;&quot;&quot;</span>
+    <span class="n">mk</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">home</span> <span class="o">=</span> <span class="n">_home_by_commodity</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">tax</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[[</span><span class="s2">&quot;mtax&quot;</span><span class="p">,</span> <span class="s2">&quot;stax&quot;</span><span class="p">],</span> <span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">rate</span> <span class="o">=</span> <span class="n">tax</span> <span class="o">/</span> <span class="p">(</span><span class="n">T</span> <span class="o">-</span> <span class="n">tax</span><span class="p">)</span>
+    <span class="n">rate</span><span class="p">[</span><span class="s2">&quot;celec&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">ELECTRICITY_VAT</span>
+    <span class="n">hh_tax</span> <span class="o">=</span> <span class="n">mk</span> <span class="o">*</span> <span class="n">rate</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">rate</span><span class="p">)</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">good_weights</span><span class="p">()</span>
+    <span class="n">spend</span><span class="p">,</span> <span class="n">taxes</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">GOODS</span><span class="p">:</span>
+        <span class="n">wc</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">({</span><span class="n">x</span><span class="p">:</span> <span class="n">w</span><span class="p">[</span><span class="n">g</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">})</span>
+        <span class="n">spend</span><span class="p">[</span><span class="n">g</span><span class="p">]</span> <span class="o">=</span> <span class="p">((</span><span class="n">mk</span> <span class="o">+</span> <span class="n">home</span><span class="p">)</span> <span class="o">*</span> <span class="n">wc</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="n">taxes</span><span class="p">[</span><span class="n">g</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">hh_tax</span> <span class="o">*</span> <span class="n">wc</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">spend</span><span class="p">,</span> <span class="n">taxes</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">spend</span><span class="p">),</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">taxes</span><span class="p">)</span>
+    <span class="n">pretax</span> <span class="o">=</span> <span class="n">spend</span> <span class="o">-</span> <span class="n">taxes</span>
+    <span class="k">return</span> <span class="n">spend</span> <span class="o">/</span> <span class="n">spend</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">taxes</span> <span class="o">/</span> <span class="n">pretax</span><span class="p">,</span> <span class="n">pretax</span></div>
+
+
+
+<div class="viewcode-block" id="capital_shares">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.capital_shares">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">capital_shares</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">gamma_g</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Private capital share by industry (capital share less gamma_g) and</span>
+<span class="sd">    value added by industry, from factor_shares on the rebalanced table</span>
+<span class="sd">    with 2025 status in employment; no industry below GAMMA_FLOOR.&quot;&quot;&quot;</span>
+    <span class="n">shares</span><span class="p">,</span> <span class="n">totals</span> <span class="o">=</span> <span class="n">fs</span><span class="o">.</span><span class="n">industry_shares</span><span class="p">(</span>
+        <span class="n">s</span><span class="p">,</span> <span class="n">fs</span><span class="o">.</span><span class="n">load_status_ratios</span><span class="p">(</span><span class="n">STATUS_YEAR</span><span class="p">),</span> <span class="n">INDUSTRIES</span>
+    <span class="p">)</span>
+    <span class="n">gamma</span> <span class="o">=</span> <span class="n">shares</span><span class="p">[</span><span class="s2">&quot;capital&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">gamma_g</span>
+    <span class="n">va</span> <span class="o">=</span> <span class="n">by_industry</span><span class="p">(</span>
+        <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[[</span><span class="s2">&quot;flab-n&quot;</span><span class="p">,</span> <span class="s2">&quot;flab-p&quot;</span><span class="p">,</span> <span class="s2">&quot;flab-s&quot;</span><span class="p">,</span> <span class="s2">&quot;flnd&quot;</span><span class="p">,</span> <span class="s2">&quot;fcap&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">gamma</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">lower</span><span class="o">=</span><span class="n">GAMMA_FLOOR</span><span class="p">),</span> <span class="n">va</span><span class="p">,</span> <span class="n">shares</span><span class="p">,</span> <span class="n">totals</span></div>
+
+
+
+<div class="viewcode-block" id="final_demand_and_trade">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.final_demand_and_trade">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">final_demand_and_trade</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">f</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Rows for government consumption, public infrastructure and private</span>
+<span class="sd">    capital, the import content of final demand, and the composition of</span>
+<span class="sd">    exports, from the SAM traced like io_rows: each final-demand column is</span>
+<span class="sd">    traced to domestic value added by industry and to imports (direct, and</span>
+<span class="sd">    in domestic intermediate inputs), both at basic prices. The SAM has one</span>
+<span class="sd">    fixed-investment column (s-i); public investment is construction (PSA:</span>
+<span class="sd">    general-government construction, 4.8% of GDP in 2025, exceeds public</span>
+<span class="sd">    investment, 4.45%), so infrastructure is the column&#39;s construction and</span>
+<span class="sd">    private capital the column less public investment taken out of</span>
+<span class="sd">    construction.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        io_df (pd.DataFrame): Dataframe of io_matrix</span>
+<span class="sd">        tuple: ``(rows, imports, export_shares)``: value added by industry</span>
+<span class="sd">        per unit of government consumption (&quot;gov&quot;), infrastructure (&quot;infra&quot;)</span>
+<span class="sd">        and private capital (&quot;private&quot;); imports over value added plus</span>
+<span class="sd">        imports for each good (&quot;goods&quot;), households&#39; purchases together</span>
+<span class="sd">        (&quot;hh&quot;), government, infrastructure and private capital; exports&#39;</span>
+<span class="sd">        value added by industry, summing to one</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="n">sam</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">sam</span> <span class="o">=</span> <span class="n">read_SAM</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">sam</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-            <span class="s2">&quot;SAM data is unavailable. Cannot compute io_matrix.&quot;</span>
-        <span class="p">)</span>
-    <span class="c1"># Create initial matrix as dataframe of 0&#39;s to fill in</span>
-    <span class="n">io_dict</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">prod_dict</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
-        <span class="n">io_dict</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">cons_dict</span><span class="o">.</span><span class="n">keys</span><span class="p">()))</span>
-    <span class="n">io_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">io_dict</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">cons_dict</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
-    <span class="c1"># Fill in the matrix</span>
-    <span class="c1"># Note, each cell in the SAM represents a payment from the columns</span>
-    <span class="c1"># account to the row account</span>
-    <span class="c1"># (see https://www.un.org/en/development/desa/policy/capacity/presentations/manila/6_sam_mams_philippines.pdf)</span>
-    <span class="c1"># We are thus going to take the consumption categories from rows and</span>
-    <span class="c1"># the production categories from columns</span>
-    <span class="k">for</span> <span class="n">ck</span><span class="p">,</span> <span class="n">cv</span> <span class="ow">in</span> <span class="n">cons_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">for</span> <span class="n">pk</span><span class="p">,</span> <span class="n">pv</span> <span class="ow">in</span> <span class="n">prod_dict</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-            <span class="n">io_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">io_df</span><span class="o">.</span><span class="n">index</span> <span class="o">==</span> <span class="n">ck</span><span class="p">,</span> <span class="n">pk</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">sam</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">sam</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">cv</span><span class="p">),</span> <span class="n">pv</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
-            <span class="p">)</span>
-    <span class="c1"># change from levels to share (where each row sums to one)</span>
-    <span class="n">io_df</span> <span class="o">=</span> <span class="n">io_df</span><span class="o">.</span><span class="n">div</span><span class="p">(</span><span class="n">io_df</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">X</span><span class="p">,</span> <span class="n">sig</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">Ub</span><span class="p">,</span> <span class="n">to_basic</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">sig_x</span> <span class="o">=</span> <span class="n">_trace</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">f</span><span class="p">,</span> <span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">values</span> <span class="o">/</span> <span class="n">X</span>
+    <span class="n">zero</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">))</span>
 
-    <span class="k">return</span> <span class="n">io_df</span></div>
+    <span class="k">def</span><span class="w"> </span><span class="nf">trace</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">home</span><span class="o">=</span><span class="n">zero</span><span class="p">,</span> <span class="n">households</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="n">sig</span><span class="p">):</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">L</span> <span class="o">@</span> <span class="p">(</span><span class="n">P</span> <span class="o">@</span> <span class="p">(</span><span class="n">to_basic</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">households</span><span class="p">)</span> <span class="o">*</span> <span class="n">share</span><span class="p">)</span> <span class="o">+</span> <span class="n">home</span><span class="p">)</span>
+        <span class="n">va</span> <span class="o">=</span> <span class="n">by_industry</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">v</span> <span class="o">*</span> <span class="n">x</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">a</span><span class="p">))</span>
+        <span class="n">m</span> <span class="o">=</span> <span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">share</span><span class="p">)</span> <span class="o">*</span> <span class="n">to_basic</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">households</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">+</span> <span class="p">(</span>
+            <span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">sig</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">Ub</span> <span class="o">/</span> <span class="n">X</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span> <span class="o">@</span> <span class="n">x</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">va</span><span class="p">,</span> <span class="n">m</span>
 
+    <span class="n">mk</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">home</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">a</span><span class="p">,</span> <span class="n">h</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">hh</span><span class="p">,</span> <span class="n">m_hh</span> <span class="o">=</span> <span class="n">trace</span><span class="p">(</span><span class="n">mk</span><span class="p">,</span> <span class="n">home</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># each good&#39;s import content (OG-Core takes one share per good)</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">good_weights</span><span class="p">()</span>
+    <span class="n">goods</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">GOODS</span><span class="p">:</span>
+        <span class="n">wc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">w</span><span class="p">[</span><span class="n">g</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">])</span>
+        <span class="n">wa</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">w</span><span class="p">[</span><span class="n">g</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;c&quot;</span> <span class="o">+</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">a</span><span class="p">])</span>
+        <span class="n">va_g</span><span class="p">,</span> <span class="n">m_g</span> <span class="o">=</span> <span class="n">trace</span><span class="p">(</span><span class="n">mk</span> <span class="o">*</span> <span class="n">wc</span><span class="p">,</span> <span class="n">home</span> <span class="o">*</span> <span class="n">wa</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="n">goods</span><span class="p">[</span><span class="n">g</span><span class="p">]</span> <span class="o">=</span> <span class="n">m_g</span> <span class="o">/</span> <span class="p">(</span><span class="n">va_g</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">+</span> <span class="n">m_g</span><span class="p">)</span>
+    <span class="n">gov</span><span class="p">,</span> <span class="n">m_gov</span> <span class="o">=</span> <span class="n">trace</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="s2">&quot;gov&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">))</span>
+    <span class="n">inv</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="s2">&quot;s-i&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">cons</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">x</span> <span class="o">==</span> <span class="s2">&quot;ccons&quot;</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">c</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">gdp</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">f</span><span class="p">,</span> <span class="n">a</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">+</span> <span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[[</span><span class="s2">&quot;mtax&quot;</span><span class="p">,</span> <span class="s2">&quot;stax&quot;</span><span class="p">],</span> <span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">public</span> <span class="o">=</span> <span class="n">PUBLIC_INVESTMENT</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">gdp</span>
+    <span class="n">infra</span><span class="p">,</span> <span class="n">m_infra</span> <span class="o">=</span> <span class="n">trace</span><span class="p">(</span><span class="n">inv</span> <span class="o">*</span> <span class="n">cons</span><span class="p">)</span>
+    <span class="n">private</span><span class="p">,</span> <span class="n">m_private</span> <span class="o">=</span> <span class="n">trace</span><span class="p">(</span><span class="n">inv</span> <span class="o">-</span> <span class="n">public</span> <span class="o">*</span> <span class="n">cons</span><span class="p">)</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">trace</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="s2">&quot;row&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span> <span class="n">share</span><span class="o">=</span><span class="n">sig_x</span><span class="p">)</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;gov&quot;</span><span class="p">:</span> <span class="n">gov</span> <span class="o">/</span> <span class="n">gov</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span>
+        <span class="s2">&quot;infra&quot;</span><span class="p">:</span> <span class="n">infra</span> <span class="o">/</span> <span class="n">infra</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span>
+        <span class="s2">&quot;private&quot;</span><span class="p">:</span> <span class="n">private</span> <span class="o">/</span> <span class="n">private</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span>
+    <span class="p">}</span>
+    <span class="n">imports</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;goods&quot;</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">goods</span><span class="p">),</span>
+        <span class="s2">&quot;hh&quot;</span><span class="p">:</span> <span class="n">m_hh</span> <span class="o">/</span> <span class="p">(</span><span class="n">hh</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">+</span> <span class="n">m_hh</span><span class="p">),</span>
+        <span class="s2">&quot;gov&quot;</span><span class="p">:</span> <span class="n">m_gov</span> <span class="o">/</span> <span class="p">(</span><span class="n">gov</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">+</span> <span class="n">m_gov</span><span class="p">),</span>
+        <span class="s2">&quot;infra&quot;</span><span class="p">:</span> <span class="n">m_infra</span> <span class="o">/</span> <span class="p">(</span><span class="n">infra</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">+</span> <span class="n">m_infra</span><span class="p">),</span>
+        <span class="s2">&quot;private&quot;</span><span class="p">:</span> <span class="n">m_private</span> <span class="o">/</span> <span class="p">(</span><span class="n">private</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">+</span> <span class="n">m_private</span><span class="p">),</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="n">rows</span><span class="p">,</span> <span class="n">imports</span><span class="p">,</span> <span class="n">x</span> <span class="o">/</span> <span class="n">x</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_round_to_one</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">digits</span><span class="o">=</span><span class="mi">6</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Round, putting the rounding error on the last entry so the sum is</span>
+<span class="sd">    one.&quot;&quot;&quot;</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">digits</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">out</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">out</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_relative</span><span class="p">(</span><span class="n">scale</span><span class="p">,</span> <span class="n">weights</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Scales divided by their geometric mean with the given weights.&quot;&quot;&quot;</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">scale</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">x</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">((</span><span class="n">w</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">w</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+
+
+<div class="viewcode-block" id="write_table">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.write_table">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_table</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">TABLE_PATH</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Write the rebalanced table in IFPRI&#39;s layout (a label column, then</span>
+<span class="sd">    the account codes), billions of pesos.&quot;&quot;&quot;</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">SAM_PATH</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">thousands</span><span class="o">=</span><span class="s2">&quot;,&quot;</span><span class="p">)</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">index</span><span class="p">)</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;Code&quot;</span><span class="p">,</span> <span class="n">out</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span>
+        <span class="mi">0</span><span class="p">,</span>
+        <span class="s2">&quot;2025 Social Accounting Matrix for the Philippines (IFPRI 2023, &quot;</span>
+        <span class="s2">&quot;rebalanced to PSA&#39;s 2025 accounts by ogphl/input_output.py)&quot;</span><span class="p">,</span>
+        <span class="n">labels</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">lineterminator</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="table">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.table">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">table</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The rebalanced 2025 table and its accounts.&quot;&quot;&quot;</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">rebalance</span><span class="p">(</span><span class="n">read_sam</span><span class="p">(),</span> <span class="n">national_accounts</span><span class="p">())</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">f</span> <span class="o">=</span> <span class="n">accounts</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+    <span class="n">check_mappings</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">f</span></div>
+
+
+
+<div class="viewcode-block" id="build">
+<a class="viewcode-back" href="../../content/api/input_output.html#ogphl.input_output.build">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">write</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build the overlay; write it to the package if ``write``.&quot;&quot;&quot;</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">BASE_JSON</span><span class="p">))</span>
+    <span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">f</span> <span class="o">=</span> <span class="n">table</span><span class="p">()</span>
+    <span class="n">gamma_g</span> <span class="o">=</span> <span class="n">base</span><span class="p">[</span><span class="s2">&quot;gamma_g&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">tau_single</span> <span class="o">=</span> <span class="n">base</span><span class="p">[</span><span class="s2">&quot;tau_c&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">MULTI_DIALS</span><span class="p">[</span><span class="s2">&quot;tau_c_scale&quot;</span><span class="p">]</span>
+    <span class="c1"># io_matrix and budget shares</span>
+    <span class="n">io</span> <span class="o">=</span> <span class="n">io_rows</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+    <span class="n">wshare</span><span class="p">,</span> <span class="n">tau_rel</span><span class="p">,</span> <span class="n">pretax</span> <span class="o">=</span> <span class="n">budget_and_taxes</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+    <span class="c1"># taxes by good: the table&#39;s differences in points around the single</span>
+    <span class="c1"># model&#39;s rate, spending-weighted mean equal to it</span>
+    <span class="n">tau_mean</span> <span class="o">=</span> <span class="p">(</span><span class="n">tau_rel</span> <span class="o">*</span> <span class="n">pretax</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">pretax</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">tau_c</span> <span class="o">=</span> <span class="p">[[</span><span class="nb">float</span><span class="p">(</span><span class="n">tau_single</span> <span class="o">+</span> <span class="n">r</span> <span class="o">-</span> <span class="n">tau_mean</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">tau_rel</span><span class="p">]]</span>
+    <span class="c1"># capital shares and productivity at the single model&#39;s first year</span>
+    <span class="n">gamma</span><span class="p">,</span> <span class="n">va</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">capital_shares</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">gamma_g</span><span class="p">)</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">va</span> <span class="o">/</span> <span class="n">va</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">SINGLE_YEAR0</span>
+    <span class="n">Y</span> <span class="o">=</span> <span class="n">S</span><span class="p">[</span><span class="s2">&quot;Y&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">v</span>
+    <span class="n">K</span> <span class="o">=</span> <span class="n">S</span><span class="p">[</span><span class="s2">&quot;K&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">gamma</span> <span class="o">*</span> <span class="n">v</span> <span class="o">/</span> <span class="p">(</span><span class="n">gamma</span> <span class="o">*</span> <span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">lab</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">gamma</span> <span class="o">-</span> <span class="n">gamma_g</span><span class="p">)</span> <span class="o">*</span> <span class="n">v</span>
+    <span class="n">L</span> <span class="o">=</span> <span class="n">S</span><span class="p">[</span><span class="s2">&quot;L&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">lab</span> <span class="o">/</span> <span class="n">lab</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">Z</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">Y</span>
+        <span class="o">/</span> <span class="p">(</span><span class="n">K</span><span class="o">**</span><span class="n">gamma</span> <span class="o">*</span> <span class="n">L</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">gamma</span> <span class="o">-</span> <span class="n">gamma_g</span><span class="p">)</span> <span class="o">*</span> <span class="n">S</span><span class="p">[</span><span class="s2">&quot;K_g&quot;</span><span class="p">]</span> <span class="o">**</span> <span class="n">gamma_g</span><span class="p">)</span>
+        <span class="o">*</span> <span class="n">_relative</span><span class="p">(</span><span class="n">BASE_YEAR_Z_SCALE</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="c1"># rounding, then goods units: each good&#39;s unit is 1/k of its bundle, so</span>
+    <span class="c1"># the composite price carries no units constant and chi_n, chi_b stay</span>
+    <span class="c1"># the single model&#39;s (io_matrix rows sum to 1/k)</span>
+    <span class="n">io_r</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">io_r</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">io_r</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">al</span> <span class="o">=</span> <span class="n">wshare</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">al</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">al</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">k_units</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">prod</span><span class="p">(</span><span class="n">al</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="n">al</span><span class="p">)))</span>
+    <span class="c1"># government consumption, infrastructure and private capital bought</span>
+    <span class="c1"># from the industries that supply them, import content of final demand,</span>
+    <span class="c1"># and the export mix</span>
+    <span class="n">rows</span><span class="p">,</span> <span class="n">imp</span><span class="p">,</span> <span class="n">x_shares</span> <span class="o">=</span> <span class="n">final_demand_and_trade</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">f</span><span class="p">)</span>
+    <span class="n">extra_rows</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">_round_to_one</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="s2">&quot;gov&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">),</span>
+        <span class="n">_round_to_one</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="s2">&quot;infra&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">),</span>
+        <span class="n">_round_to_one</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="s2">&quot;private&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">),</span>
+    <span class="p">]</span>
+    <span class="n">M</span><span class="p">,</span> <span class="n">n_goods</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">INDUSTRIES</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">GOODS</span><span class="p">)</span>
+    <span class="n">overlay</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">&quot;M&quot;</span><span class="p">:</span> <span class="n">M</span><span class="p">,</span>
+        <span class="s2">&quot;I&quot;</span><span class="p">:</span> <span class="n">n_goods</span><span class="p">,</span>
+        <span class="s2">&quot;alpha_c&quot;</span><span class="p">:</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">al</span><span class="p">],</span>
+        <span class="s2">&quot;io_matrix&quot;</span><span class="p">:</span> <span class="p">[[</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">/</span> <span class="n">k_units</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">row</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">io_r</span><span class="p">]</span>
+        <span class="o">+</span> <span class="n">extra_rows</span><span class="p">,</span>
+        <span class="c1"># one import share for each good, then government consumption,</span>
+        <span class="c1"># infrastructure and private capital</span>
+        <span class="s2">&quot;import_shares&quot;</span><span class="p">:</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="mi">6</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">imp</span><span class="p">[</span><span class="s2">&quot;goods&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">]</span>
+        <span class="o">+</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">imp</span><span class="p">[</span><span class="n">k</span><span class="p">]),</span> <span class="mi">6</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;gov&quot;</span><span class="p">,</span> <span class="s2">&quot;infra&quot;</span><span class="p">,</span> <span class="s2">&quot;private&quot;</span><span class="p">)],</span>
+        <span class="s2">&quot;export_shares&quot;</span><span class="p">:</span> <span class="n">_round_to_one</span><span class="p">(</span><span class="n">x_shares</span><span class="o">.</span><span class="n">values</span><span class="p">),</span>
+        <span class="s2">&quot;fixed_exports&quot;</span><span class="p">:</span> <span class="p">[[</span><span class="mf">0.0</span><span class="p">]</span> <span class="o">*</span> <span class="n">M</span><span class="p">],</span>
+        <span class="s2">&quot;gamma&quot;</span><span class="p">:</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="mi">5</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">gamma</span><span class="o">.</span><span class="n">values</span><span class="p">],</span>
+        <span class="s2">&quot;gamma_g&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">gamma_g</span><span class="p">]</span> <span class="o">*</span> <span class="n">M</span><span class="p">,</span>
+        <span class="s2">&quot;epsilon&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]</span> <span class="o">*</span> <span class="n">M</span><span class="p">,</span>
+        <span class="s2">&quot;Z&quot;</span><span class="p">:</span> <span class="p">[[</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="mi">5</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">Z</span><span class="o">.</span><span class="n">values</span><span class="p">]],</span>
+        <span class="s2">&quot;c_min&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n_goods</span><span class="p">,</span>
+        <span class="s2">&quot;tau_c&quot;</span><span class="p">:</span> <span class="p">[[</span><span class="nb">round</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">row</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">tau_c</span><span class="p">],</span>
+        <span class="s2">&quot;zeta_K&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">MULTI_DIALS</span><span class="p">[</span><span class="s2">&quot;zeta_K&quot;</span><span class="p">]],</span>
+        <span class="s2">&quot;adjustment_factor_for_cit_receipts&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">*</span> <span class="n">MULTI_DIALS</span><span class="p">[</span><span class="s2">&quot;cit_scale&quot;</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">base</span><span class="p">[</span><span class="s2">&quot;adjustment_factor_for_cit_receipts&quot;</span><span class="p">]</span>
+        <span class="p">],</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="n">write</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">OVERLAY_JSON</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fh</span><span class="p">:</span>
+            <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">overlay</span><span class="p">,</span> <span class="n">fh</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">write_table</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">overlay</span></div>
+
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">build</span><span class="p">()</span>
 </pre></div>
 
                 </article>

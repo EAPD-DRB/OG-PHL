@@ -179,7 +179,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="content/api/public_api.html">API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="content/api/calibrate.html">Main Calibration Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="content/api/income.html">Life-cycle productivity profiles</a></li>
-<li class="toctree-l2"><a class="reference internal" href="content/api/input_output.html">Output-Consumption Bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="content/api/input_output.html">Multi-Industry Builder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="content/api/macro_params.html">Macro Parameter Estimation Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="content/api/utils.html">Calibration Utilities</a></li>
 </ul>
@@ -189,6 +189,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="content/calibration/households.html">Calibration of Household Preference Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="content/calibration/firms.html">Calibration of Firms Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="content/calibration/multi_industry.html">Multi-Industry Calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="content/calibration/macro.html">Calibration of Macroeconomic Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="content/calibration/demographics.html">Demographics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="content/calibration/earnings.html">Lifetime Earnings Profiles</a></li>
@@ -360,13 +361,31 @@
 <h1 id="index">Index</h1>
 
 <div class="genindex-jumpbox">
- <a href="#C"><strong>C</strong></a>
+ <a href="#B"><strong>B</strong></a>
+ | <a href="#C"><strong>C</strong></a>
+ | <a href="#F"><strong>F</strong></a>
  | <a href="#G"><strong>G</strong></a>
  | <a href="#I"><strong>I</strong></a>
  | <a href="#M"><strong>M</strong></a>
+ | <a href="#N"><strong>N</strong></a>
  | <a href="#O"><strong>O</strong></a>
+ | <a href="#R"><strong>R</strong></a>
+ | <a href="#T"><strong>T</strong></a>
+ | <a href="#W"><strong>W</strong></a>
  
 </div>
+<h2 id="B">B</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.budget_and_taxes">budget_and_taxes() (in module ogphl.input_output)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.build">build() (in module ogphl.input_output)</a>
+</li>
+  </ul></td>
+</tr></table>
+
 <h2 id="C">C</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
@@ -374,7 +393,17 @@
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.capital_shares">capital_shares() (in module ogphl.input_output)</a>
+</li>
       <li><a href="content/api/utils.html#ogphl.utils.CustomHttpAdapter">CustomHttpAdapter (class in ogphl.utils)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="F">F</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.final_demand_and_trade">final_demand_and_trade() (in module ogphl.input_output)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -382,14 +411,10 @@
 <h2 id="G">G</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="content/api/input_output.html#ogphl.input_output.get_alpha_c">get_alpha_c() (in module ogphl.input_output)</a>
-</li>
       <li><a href="content/api/income.html#ogphl.income.get_e_interp">get_e_interp() (in module ogphl.income)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="content/api/input_output.html#ogphl.input_output.get_io_matrix">get_io_matrix() (in module ogphl.input_output)</a>
-</li>
       <li><a href="content/api/macro_params.html#ogphl.macro_params.get_macro_params">get_macro_params() (in module ogphl.macro_params)</a>
 </li>
   </ul></td>
@@ -399,6 +424,10 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="content/api/utils.html#ogphl.utils.CustomHttpAdapter.init_poolmanager">init_poolmanager() (ogphl.utils.CustomHttpAdapter method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.io_rows">io_rows() (in module ogphl.input_output)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -419,6 +448,14 @@
         <li><a href="content/api/utils.html#module-ogphl.utils">ogphl.utils</a>
 </li>
       </ul></li>
+  </ul></td>
+</tr></table>
+
+<h2 id="N">N</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.national_accounts">national_accounts() (in module ogphl.input_output)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -455,6 +492,34 @@
         <li><a href="content/api/utils.html#module-ogphl.utils">module</a>
 </li>
       </ul></li>
+  </ul></td>
+</tr></table>
+
+<h2 id="R">R</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.read_sam">read_sam() (in module ogphl.input_output)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.rebalance">rebalance() (in module ogphl.input_output)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="T">T</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.table">table() (in module ogphl.input_output)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="W">W</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="content/api/input_output.html#ogphl.input_output.write_table">write_table() (in module ogphl.input_output)</a>
+</li>
   </ul></td>
 </tr></table>
 

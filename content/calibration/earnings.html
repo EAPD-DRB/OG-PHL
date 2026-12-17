@@ -182,7 +182,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/public_api.html">API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/calibrate.html">Main Calibration Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/income.html">Life-cycle productivity profiles</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/input_output.html">Output-Consumption Bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/input_output.html">Multi-Industry Builder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/macro_params.html">Macro Parameter Estimation Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/utils.html">Calibration Utilities</a></li>
 </ul>
@@ -192,6 +192,7 @@
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="households.html">Calibration of Household Preference Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="firms.html">Calibration of Firms Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi_industry.html">Multi-Industry Calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="macro.html">Calibration of Macroeconomic Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="demographics.html">Demographics</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Lifetime Earnings Profiles</a></li>
@@ -479,10 +480,10 @@
 <a class="reference internal image-reference" href="../../_images/ability_profiles.png"><img alt="../../_images/ability_profiles.png" src="../../_images/ability_profiles.png" style="height: 350px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 12 </span><span class="caption-text">Earnings ability by age, <span class="math notranslate nohighlight">\(e_{j,s}\)</span> (log scale), for the seven lifetime-income groups, from the packaged parameters; drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>. At the youngest ages the bottom group sits above the next three, a feature of the US curves it starts from.</span><a class="headerlink" href="#figlogabil" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 15 </span><span class="caption-text">Earnings ability by age, <span class="math notranslate nohighlight">\(e_{j,s}\)</span> (log scale), for the seven lifetime-income groups, from the packaged parameters; drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>. At the youngest ages the bottom group sits above the next three, a feature of the US curves it starts from.</span><a class="headerlink" href="#figlogabil" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<p><a class="reference internal" href="#figlogabil"><span class="std std-numref">Figure 12</span></a> shows a calibration for <span class="math notranslate nohighlight">\(J=7\)</span> deterministic lifetime ability paths <span class="math notranslate nohighlight">\(e_{j,s}\)</span> corresponding to lifetime-income group shares <span class="math notranslate nohighlight">\(\boldsymbol{\lambda}=[0.25, 0.25, 0.20, 0.10, 0.10, 0.09, 0.01]\)</span>. Because there are few individuals above age 80 in the US data, <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../OGPHL_references.html#id29" title="Jason DeBacker, Richard W. Evans, Evan Magnusson, Kerk L. Phillips, Shanthi Ramnath, and Isaac Swift. The distributional effects of redistributional tax policy. mimeo, Open Source Macroeconomics Laboratory, January 2017.">DeBacker <em>et al.</em>, 2017</a>]</span> extrapolate those estimates for model ages 80–100 using an arctan function.</p>
+<p><a class="reference internal" href="#figlogabil"><span class="std std-numref">Figure 15</span></a> shows a calibration for <span class="math notranslate nohighlight">\(J=7\)</span> deterministic lifetime ability paths <span class="math notranslate nohighlight">\(e_{j,s}\)</span> corresponding to lifetime-income group shares <span class="math notranslate nohighlight">\(\boldsymbol{\lambda}=[0.25, 0.25, 0.20, 0.10, 0.10, 0.09, 0.01]\)</span>. Because there are few individuals above age 80 in the US data, <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../OGPHL_references.html#id29" title="Jason DeBacker, Richard W. Evans, Evan Magnusson, Kerk L. Phillips, Shanthi Ramnath, and Isaac Swift. The distributional effects of redistributional tax policy. mimeo, Open Source Macroeconomics Laboratory, January 2017.">DeBacker <em>et al.</em>, 2017</a>]</span> extrapolate those estimates for model ages 80–100 using an arctan function.</p>
 </section>
 
     <script type="text/x-thebe-config">

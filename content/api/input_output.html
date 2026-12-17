@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Output-Consumption Bridge &#8212; OG-PHL</title>
+    <title>Multi-Industry Builder &#8212; OG-PHL</title>
   
   
   
@@ -180,7 +180,7 @@
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="public_api.html">API</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="calibrate.html">Main Calibration Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="income.html">Life-cycle productivity profiles</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Output-Consumption Bridge</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Multi-Industry Builder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="macro_params.html">Macro Parameter Estimation Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="utils.html">Calibration Utilities</a></li>
 </ul>
@@ -190,6 +190,7 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../calibration/households.html">Calibration of Household Preference Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../calibration/firms.html">Calibration of Firms Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../calibration/multi_industry.html">Multi-Industry Calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../calibration/macro.html">Calibration of Macroeconomic Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../calibration/demographics.html">Demographics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../calibration/earnings.html">Lifetime Earnings Profiles</a></li>
@@ -393,7 +394,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Output-Consumption Bridge</h1>
+    <h1>Multi-Industry Builder</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -404,8 +405,16 @@
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-ogphl.input_output">ogphl.input_output</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.get_alpha_c"><code class="docutils literal notranslate"><span class="pre">get_alpha_c()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.get_io_matrix"><code class="docutils literal notranslate"><span class="pre">get_io_matrix()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.budget_and_taxes"><code class="docutils literal notranslate"><span class="pre">budget_and_taxes()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.build"><code class="docutils literal notranslate"><span class="pre">build()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.capital_shares"><code class="docutils literal notranslate"><span class="pre">capital_shares()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.final_demand_and_trade"><code class="docutils literal notranslate"><span class="pre">final_demand_and_trade()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.io_rows"><code class="docutils literal notranslate"><span class="pre">io_rows()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.national_accounts"><code class="docutils literal notranslate"><span class="pre">national_accounts()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.read_sam"><code class="docutils literal notranslate"><span class="pre">read_sam()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.rebalance"><code class="docutils literal notranslate"><span class="pre">rebalance()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.write_table"><code class="docutils literal notranslate"><span class="pre">write_table()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -419,52 +428,133 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="output-consumption-bridge">
-<span id="input-output"></span><h1>Output-Consumption Bridge<a class="headerlink" href="#output-consumption-bridge" title="Link to this heading">#</a></h1>
-<p><strong>input_output.py modules</strong></p>
+  <section id="multi-industry-builder">
+<span id="input-output"></span><h1>Multi-Industry Builder<a class="headerlink" href="#multi-industry-builder" title="Link to this heading">#</a></h1>
+<p><strong>input_output.py</strong>: builds the multi-industry overlay
+(<code class="docutils literal notranslate"><span class="pre">ogphl_multi_industry_parameters.json</span></code>) from the IFPRI 2023 social
+accounting matrix brought to PSA’s 2025 accounts (<a class="reference internal" href="../calibration/multi_industry.html#chap-multiindustry"><span class="std std-ref">Multi-Industry Calibration</span></a>).</p>
 <section id="module-ogphl.input_output">
 <span id="ogphl-input-output"></span><h2>ogphl.input_output<a class="headerlink" href="#module-ogphl.input_output" title="Link to this heading">#</a></h2>
+<p>The multi-industry overlay (ogphl_multi_industry_parameters.json): 8
+industries and 6 consumption goods from the IFPRI 2023 social accounting
+matrix for the Philippines, brought to PSA’s 2025 national accounts, with the
+single-industry model’s values for everything economy-wide.</p>
+<blockquote>
+<div><p>python -m ogphl.input_output          # rewrites the packaged overlay</p>
+</div></blockquote>
+<p>Steps (docs: calibration/multi_industry.md):</p>
+<ol class="arabic simple">
+<li><p>read the SAM (IFPRI 2023);</p></li>
+<li><p>rebalance it to the 2025 accounts (cross-entropy): value added by
+industry, household and government consumption, investment, exports and
+imports, taxes on products; household electricity from utility sales;</p></li>
+<li><p>trace household demand for each good to value added by industry through
+the domestic Leontief inverse (io_matrix), with budget shares and taxes by
+good;</p></li>
+<li><p>capital shares by industry (factor_shares, on the single model’s
+boundary), productivity Z that makes every industry’s price one in the
+first year, and goods units that keep the single model’s preferences;</p></li>
+<li><p>government consumption, infrastructure and capital goods by industry,
+import shares of final demand and the export mix.</p></li>
+</ol>
+<p>The rebalanced table ships as data/SAM_PHL_2025.csv, the table ogclews-link
+reads for electricity’s cost share in each industry.</p>
 <dl class="py function">
-<dt class="sig sig-object py" id="ogphl.input_output.get_alpha_c">
-<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">get_alpha_c</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sam</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cons_dict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{'Durables':</span> <span class="pre">['cmach',</span> <span class="pre">'coman',</span> <span class="pre">'ccons'],</span> <span class="pre">'Energy</span> <span class="pre">and</span> <span class="pre">water':</span> <span class="pre">['cmine',</span> <span class="pre">'celec',</span> <span class="pre">'cwatr'],</span> <span class="pre">'Food':</span> <span class="pre">['cmaiz',</span> <span class="pre">'crice',</span> <span class="pre">'cocer',</span> <span class="pre">'coils',</span> <span class="pre">'croot',</span> <span class="pre">'cvege',</span> <span class="pre">'csugr',</span> <span class="pre">'ctoba',</span> <span class="pre">'ccott',</span> <span class="pre">'cfrui',</span> <span class="pre">'ccoff',</span> <span class="pre">'cocrp',</span> <span class="pre">'ccatt',</span> <span class="pre">'cpoul',</span> <span class="pre">'coliv',</span> <span class="pre">'cfore',</span> <span class="pre">'cfish',</span> <span class="pre">'cfood',</span> <span class="pre">'cbeve'],</span> <span class="pre">'Non-durables':</span> <span class="pre">['ctext',</span> <span class="pre">'cwood',</span> <span class="pre">'cchem',</span> <span class="pre">'cnmet',</span> <span class="pre">'cmetl'],</span> <span class="pre">'Services':</span> <span class="pre">['ctrad',</span> <span class="pre">'ctran',</span> <span class="pre">'chotl',</span> <span class="pre">'ccomm',</span> <span class="pre">'cfsrv',</span> <span class="pre">'creal',</span> <span class="pre">'cbsrv',</span> <span class="pre">'cpadm',</span> <span class="pre">'ceduc',</span> <span class="pre">'cheal',</span> <span class="pre">'cosrv']}</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#get_alpha_c"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.get_alpha_c" title="Link to this definition">#</a></dt>
-<dd><p>Calibrate the alpha_c vector, showing the shares of household
-expenditures for each consumption category</p>
+<dt class="sig sig-object py" id="ogphl.input_output.budget_and_taxes">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">budget_and_taxes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#budget_and_taxes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.budget_and_taxes" title="Link to this definition">#</a></dt>
+<dd><p>Budget shares at purchasers’ prices (home consumption included) and
+the product-tax rate on each good’s household purchases: the table’s
+rate on each commodity’s sales (taxes over sales before tax), except
+electricity, whose VAT the rebalancing books on households’ purchases
+only (ELECTRICITY_VAT; producers credit it).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ogphl.input_output.build">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">build</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">write</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#build"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.build" title="Link to this definition">#</a></dt>
+<dd><p>Build the overlay; write it to the package if <code class="docutils literal notranslate"><span class="pre">write</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ogphl.input_output.capital_shares">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">capital_shares</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma_g</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#capital_shares"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.capital_shares" title="Link to this definition">#</a></dt>
+<dd><p>Private capital share by industry (capital share less gamma_g) and
+value added by industry, from factor_shares on the rebalanced table
+with 2025 status in employment; no industry below GAMMA_FLOOR.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ogphl.input_output.final_demand_and_trade">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">final_demand_and_trade</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#final_demand_and_trade"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.final_demand_and_trade" title="Link to this definition">#</a></dt>
+<dd><p>Rows for government consumption, public infrastructure and private
+capital, the import content of final demand, and the composition of
+exports, from the SAM traced like io_rows: each final-demand column is
+traced to domestic value added by industry and to imports (direct, and
+in domestic intermediate inputs), both at basic prices. The SAM has one
+fixed-investment column (s-i); public investment is construction (PSA:
+general-government construction, 4.8% of GDP in 2025, exceeds public
+investment, 4.45%), so infrastructure is the column’s construction and
+private capital the column less public investment taken out of
+construction.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>sam</strong> (<em>pd.DataFrame</em>) – SAM file</p></li>
-<li><p><strong>cons_dict</strong> (<em>dict</em>) – Dictionary of consumption categories</p></li>
-</ul>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">(rows,</span> <span class="pre">imports,</span> <span class="pre">export_shares)</span></code>: value added by industry
+per unit of government consumption (“gov”), infrastructure (“infra”)
+and private capital (“private”); imports over value added plus
+imports for each good (“goods”), households’ purchases together
+(“hh”), government, infrastructure and private capital; exports’
+value added by industry, summing to one</p>
 </dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Dictionary of shares of household expenditures</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>alpha_c (dict)</p>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>tuple</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="ogphl.input_output.get_io_matrix">
-<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">get_io_matrix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sam</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cons_dict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{'Durables':</span> <span class="pre">['cmach',</span> <span class="pre">'coman',</span> <span class="pre">'ccons'],</span> <span class="pre">'Energy</span> <span class="pre">and</span> <span class="pre">water':</span> <span class="pre">['cmine',</span> <span class="pre">'celec',</span> <span class="pre">'cwatr'],</span> <span class="pre">'Food':</span> <span class="pre">['cmaiz',</span> <span class="pre">'crice',</span> <span class="pre">'cocer',</span> <span class="pre">'coils',</span> <span class="pre">'croot',</span> <span class="pre">'cvege',</span> <span class="pre">'csugr',</span> <span class="pre">'ctoba',</span> <span class="pre">'ccott',</span> <span class="pre">'cfrui',</span> <span class="pre">'ccoff',</span> <span class="pre">'cocrp',</span> <span class="pre">'ccatt',</span> <span class="pre">'cpoul',</span> <span class="pre">'coliv',</span> <span class="pre">'cfore',</span> <span class="pre">'cfish',</span> <span class="pre">'cfood',</span> <span class="pre">'cbeve'],</span> <span class="pre">'Non-durables':</span> <span class="pre">['ctext',</span> <span class="pre">'cwood',</span> <span class="pre">'cchem',</span> <span class="pre">'cnmet',</span> <span class="pre">'cmetl'],</span> <span class="pre">'Services':</span> <span class="pre">['ctrad',</span> <span class="pre">'ctran',</span> <span class="pre">'chotl',</span> <span class="pre">'ccomm',</span> <span class="pre">'cfsrv',</span> <span class="pre">'creal',</span> <span class="pre">'cbsrv',</span> <span class="pre">'cpadm',</span> <span class="pre">'ceduc',</span> <span class="pre">'cheal',</span> <span class="pre">'cosrv']}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prod_dict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{'Agriculture</span> <span class="pre">and</span> <span class="pre">Fishing':</span> <span class="pre">['amaiz',</span> <span class="pre">'arice',</span> <span class="pre">'aocer',</span> <span class="pre">'aoils',</span> <span class="pre">'aroot',</span> <span class="pre">'avege',</span> <span class="pre">'asugr',</span> <span class="pre">'atoba',</span> <span class="pre">'acoff',</span> <span class="pre">'afrui',</span> <span class="pre">'aocrp',</span> <span class="pre">'acatt',</span> <span class="pre">'apoul',</span> <span class="pre">'aoliv',</span> <span class="pre">'afore',</span> <span class="pre">'afish'],</span> <span class="pre">'Construction':</span> <span class="pre">['acons'],</span> <span class="pre">'Manufacturing':</span> <span class="pre">['afood',</span> <span class="pre">'abeve',</span> <span class="pre">'atext',</span> <span class="pre">'awood',</span> <span class="pre">'achem',</span> <span class="pre">'anmet',</span> <span class="pre">'ametl',</span> <span class="pre">'amach',</span> <span class="pre">'aoman'],</span> <span class="pre">'Mining':</span> <span class="pre">['amine'],</span> <span class="pre">'Services':</span> <span class="pre">['ahotl',</span> <span class="pre">'acomm',</span> <span class="pre">'afsrv',</span> <span class="pre">'areal',</span> <span class="pre">'absrv',</span> <span class="pre">'apadm',</span> <span class="pre">'aeduc',</span> <span class="pre">'aheal',</span> <span class="pre">'aosrv'],</span> <span class="pre">'Trade</span> <span class="pre">and</span> <span class="pre">Transport':</span> <span class="pre">['atrad',</span> <span class="pre">'atran'],</span> <span class="pre">'Utilities':</span> <span class="pre">['aelec',</span> <span class="pre">'awatr']}</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#get_io_matrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.get_io_matrix" title="Link to this definition">#</a></dt>
-<dd><p>Calibrate the io_matrix array.  This array relates the share of each
-production category in each consumption category</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>sam</strong> (<em>pd.DataFrame</em>) – SAM file</p></li>
-<li><p><strong>cons_dict</strong> (<em>dict</em>) – Dictionary of consumption categories</p></li>
-<li><p><strong>prod_dict</strong> (<em>dict</em>) – Dictionary of production categories</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Dataframe of io_matrix</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>io_df (pd.DataFrame)</p>
-</dd>
-</dl>
+<dt class="sig sig-object py" id="ogphl.input_output.io_rows">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">io_rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#io_rows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.io_rows" title="Link to this definition">#</a></dt>
+<dd><p>Value added by industry per unit of each good (rows sum to 1).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ogphl.input_output.national_accounts">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">national_accounts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">year</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2025</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#national_accounts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.national_accounts" title="Link to this definition">#</a></dt>
+<dd><p>PSA’s accounts for <code class="docutils literal notranslate"><span class="pre">year</span></code>, billions of pesos: value added by
+NA_GROUPS group at basic prices (PSA’s industry values, which add up to
+GDP, scaled to GDP less taxes on products), GDP by expenditure and taxes
+on products (the single model’s CONS_TAX_SHARE of GDP).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ogphl.input_output.read_sam">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">read_sam</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'/home/runner/work/OG-PHL/OG-PHL/ogphl/data/IFPRI_PHL_2023_social_accounting_matrix.csv'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#read_sam"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.read_sam" title="Link to this definition">#</a></dt>
+<dd><p>The SAM with total rows and columns dropped; rows equal columns.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ogphl.input_output.rebalance">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">rebalance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">na</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#rebalance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.rebalance" title="Link to this definition">#</a></dt>
+<dd><p>The SAM brought to the 2025 accounts. A proportional update (each
+activity keeps its input pattern, each final-demand column its mix) is
+the prior of a cross-entropy rebalancing to value added by group,
+household and government consumption, fixed investment, exports, net
+exports and taxes on products. Changes in inventories keep the table’s
+pattern at PSA’s total; electricity sold to households (with VAT), to
+producers and to government is set from utility sales.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ogphl.input_output.table">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">table</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#table"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.table" title="Link to this definition">#</a></dt>
+<dd><p>The rebalanced 2025 table and its accounts.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="ogphl.input_output.write_table">
+<span class="sig-prename descclassname"><span class="pre">ogphl.input_output.</span></span><span class="sig-name descname"><span class="pre">write_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'/home/runner/work/OG-PHL/OG-PHL/ogphl/data/SAM_PHL_2025.csv'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/ogphl/input_output.html#write_table"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ogphl.input_output.write_table" title="Link to this definition">#</a></dt>
+<dd><p>Write the rebalanced table in IFPRI’s layout (a label column, then
+the account codes), billions of pesos.</p>
 </dd></dl>
 
 </section>
@@ -537,8 +627,16 @@ production category in each consumption category</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-ogphl.input_output">ogphl.input_output</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.get_alpha_c"><code class="docutils literal notranslate"><span class="pre">get_alpha_c()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.get_io_matrix"><code class="docutils literal notranslate"><span class="pre">get_io_matrix()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.budget_and_taxes"><code class="docutils literal notranslate"><span class="pre">budget_and_taxes()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.build"><code class="docutils literal notranslate"><span class="pre">build()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.capital_shares"><code class="docutils literal notranslate"><span class="pre">capital_shares()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.final_demand_and_trade"><code class="docutils literal notranslate"><span class="pre">final_demand_and_trade()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.io_rows"><code class="docutils literal notranslate"><span class="pre">io_rows()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.national_accounts"><code class="docutils literal notranslate"><span class="pre">national_accounts()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.read_sam"><code class="docutils literal notranslate"><span class="pre">read_sam()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.rebalance"><code class="docutils literal notranslate"><span class="pre">rebalance()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ogphl.input_output.write_table"><code class="docutils literal notranslate"><span class="pre">write_table()</span></code></a></li>
 </ul>
 </li>
 </ul>

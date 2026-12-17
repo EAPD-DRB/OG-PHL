@@ -69,7 +69,7 @@
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Demographics" href="demographics.html" />
-    <link rel="prev" title="Calibration of Firms Parameters" href="firms.html" />
+    <link rel="prev" title="Multi-Industry Calibration" href="multi_industry.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
@@ -182,7 +182,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/public_api.html">API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/calibrate.html">Main Calibration Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/income.html">Life-cycle productivity profiles</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/input_output.html">Output-Consumption Bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/input_output.html">Multi-Industry Builder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/macro_params.html">Macro Parameter Estimation Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/utils.html">Calibration Utilities</a></li>
 </ul>
@@ -192,6 +192,7 @@
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="households.html">Calibration of Household Preference Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="firms.html">Calibration of Firms Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi_industry.html">Multi-Industry Calibration</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Calibration of Macroeconomic Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="demographics.html">Demographics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="earnings.html">Lifetime Earnings Profiles</a></li>
@@ -532,7 +533,7 @@
 <a class="reference internal image-reference" href="../../_images/payments_abroad.png"><img alt="../../_images/payments_abroad.png" src="../../_images/payments_abroad.png" style="height: 300px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 2 </span><span class="caption-text">Payments abroad in 2025, model and data, and what the model would pay without the world-rate option. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code> from the baseline.</span><a class="headerlink" href="#figpaymentsabroadphl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 5 </span><span class="caption-text">Payments abroad in 2025, model and data, and what the model would pay without the world-rate option. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code> from the baseline.</span><a class="headerlink" href="#figpaymentsabroadphl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>The model pays 2.2% of GDP abroad in 2025 against 2.8% in the data. The data are in current prices, so their interest includes compensation for inflation, about 0.75% of GDP on the foreign-owned claims and on government debt; without it they are about 2.0%. On foreign-owned capital alone the model pays 1.46% of GDP and the data, in real terms, about 1.4%. Peso government debt held abroad is paid the domestic owners’ return, 13.4% in 2025, so the model pays it 0.23% of GDP, more than it earns.</p>
@@ -738,7 +739,7 @@
 </tbody>
 </table>
 </div>
-<p>The model reproduces the target in every year. Government consumption falls from 11.9% of GDP in 2025 to 9.5% in 2030 as the programme consolidates, rises to 11.1% in 2036 over the phase-in, and then follows the rule. Debt rises to 55.5% of GDP in 2026, falls to 49.5% in 2036 and returns slowly to the anchor, slightly above it around 2080 (53.6%), before settling at 52.9% in the steady state, because real GDP grows faster than the real interest rate on debt for several decades: in the 2030s growth is 4.3–5.2% a year and the rate 2.6–2.8%, so the debt ratio falls by about 1 point a year at a balanced primary budget.</p>
+<p>The model reproduces the target in every year. Government consumption falls from 11.9% of GDP in 2025 to 9.5% in 2030 as the programme consolidates, rises to 11.1% in 2036 over the phase-in, and then follows the rule. Debt rises to 55.5% of GDP in 2026, falls to 49.5% in 2036 and returns slowly to the anchor, slightly above it around 2080 (53.6%), before settling at 52.9% in the steady state, because real GDP grows faster than the real interest rate on debt for several decades: in the 2030s growth is 4.5–5.2% a year and the rate 2.6–2.8%, so the debt ratio falls by about 1 point a year at a balanced primary budget.</p>
 <p><strong>Netting.</strong> Non-tax revenue (Treasury income from government capital, fees and charges), the documentary stamp tax and miscellaneous taxes (the last two 0.86% of GDP) are not model taxes; they are netted against spending, so model government consumption is net of them. That is the main reason it is below the national accounts’ 15.1% of GDP (World Bank, 2025).</p>
 <p><strong>The long run.</strong> With tax rates held at today’s collections, pensions and transfers to an aged population squeeze the rest of the budget: SSS and GSIS pensions rise from 1.1% of GDP to 5.4% as better-covered cohorts retire and the population ages, transfers (uniformed-service pensions included) from 2.0% to 3.0%, and in the steady state the budget rule sets government consumption at 5.4% of GDP, against 11.9% in 2025. This is the model’s answer to “current tax and pension policy, maintained in the long-run population” (<a class="reference internal" href="government.html#chap-govcalib"><span class="std std-ref">Calibration of Government Parameters</span></a>).</p>
 </section>
@@ -786,7 +787,7 @@
 <a class="reference internal image-reference" href="../../_images/wealth_by_age.png"><img alt="../../_images/wealth_by_age.png" src="../../_images/wealth_by_age.png" style="height: 300px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 3 </span><span class="caption-text">Starting wealth per person by age, relative to the adult mean, against the Consumer Finance Survey’s age bands (scaled up about 5% so the adult mean is one, as in the model’s start) and the NTA’s asset income by age. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code> from the packaged parameters.</span><a class="headerlink" href="#figwealthbyagephl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 6 </span><span class="caption-text">Starting wealth per person by age, relative to the adult mean, against the Consumer Finance Survey’s age bands (scaled up about 5% so the adult mean is one, as in the model’s start) and the NTA’s asset income by age. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code> from the packaged parameters.</span><a class="headerlink" href="#figwealthbyagephl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -891,7 +892,7 @@
 <a class="reference internal image-reference" href="../../_images/macro_paths.png"><img alt="../../_images/macro_paths.png" src="../../_images/macro_paths.png" style="height: 480px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 4 </span><span class="caption-text">The baseline’s main macro paths, 2025–2075, with the 2025 data as open circles. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code> from the baseline.</span><a class="headerlink" href="#figmacropathsphl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 7 </span><span class="caption-text">The baseline’s main macro paths, 2025–2075, with the 2025 data as open circles. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code> from the baseline.</span><a class="headerlink" href="#figmacropathsphl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>Investment rises from 20.2% of GDP in 2025 to 23.2% in 2030, as private investment rises with the young workforce, from 15.8% to 19.5% (public investment falls with the programme, from 4.5% to 3.8%), then falls slowly as the population ages; the foreign share of capital rises to about 23.5% and holds there into the 2040s, then falls; household wealth relative to GDP dips to 1.69 around 2040 and then rises to 1.93 in the steady state. The owners’ return <span class="math notranslate nohighlight">\(r_p\)</span> is well above the firm’s return because it includes the public-capital rent and what domestic owners keep from foreign-owned capital above the world rate (<a class="reference internal" href="firms.html#chap-firmcalib"><span class="std std-ref">Calibration of Firms Parameters</span></a>).</p>
@@ -902,7 +903,7 @@
 <a class="reference internal image-reference" href="../../_images/fiscal_paths_vs_program.png"><img alt="../../_images/fiscal_paths_vs_program.png" src="../../_images/fiscal_paths_vs_program.png" style="height: 500px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 5 </span><span class="caption-text">Baseline transition paths, as shares of GDP at market prices, against the data in <code class="docutils literal notranslate"><span class="pre">ogphl/data/fiscal_program_PHL.csv</span></code>; drawn by <code class="docutils literal notranslate"><span class="pre">scripts/plot_fiscal_paths.py</span></code>. <strong>Debt:</strong> consolidated general government, 53.9% at end-2024 (FY2026 Fiscal Risks Statement); the model starts at 53.9%, peaks at 55.5% in 2026, falls to 49.5% in 2036 and returns slowly toward the 53.2% anchor. <strong>Primary balance:</strong> the programme for 2025 (actual) to 2030 (BESF FY2027, 193rd DBCC, plus the rest-of-government adjustment), then the baseline’s phase-in to the budget rule for 2031–2035; the 2023–24 points are the IMF’s general-government balance (Country Report 25/333, Table 3), shown for reference only. <strong>Tax revenue:</strong> the model’s taxes against the 2023 OECD total of the taxes the model carries (17.0% of GDP); non-tax revenue, the documentary stamp tax and miscellaneous taxes are netted against spending. With rates fixed, collections rise as the population ages. <strong>Public investment:</strong> the BESF FY2027 infrastructure programme less subsidies and equity to government corporations, 4.45% of GDP in 2025 falling to 3.75% in 2029, held after.</span><a class="headerlink" href="#figfiscalpathsphl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 8 </span><span class="caption-text">Baseline transition paths, as shares of GDP at market prices, against the data in <code class="docutils literal notranslate"><span class="pre">ogphl/data/fiscal_program_PHL.csv</span></code>; drawn by <code class="docutils literal notranslate"><span class="pre">scripts/plot_fiscal_paths.py</span></code>. <strong>Debt:</strong> consolidated general government, 53.9% at end-2024 (FY2026 Fiscal Risks Statement); the model starts at 53.9%, peaks at 55.5% in 2026, falls to 49.5% in 2036 and returns slowly toward the 53.2% anchor. <strong>Primary balance:</strong> the programme for 2025 (actual) to 2030 (BESF FY2027, 193rd DBCC, plus the rest-of-government adjustment), then the baseline’s phase-in to the budget rule for 2031–2035; the 2023–24 points are the IMF’s general-government balance (Country Report 25/333, Table 3), shown for reference only. <strong>Tax revenue:</strong> the model’s taxes against the 2023 OECD total of the taxes the model carries (17.0% of GDP); non-tax revenue, the documentary stamp tax and miscellaneous taxes are netted against spending. With rates fixed, collections rise as the population ages. <strong>Public investment:</strong> the BESF FY2027 infrastructure programme less subsidies and equity to government corporations, 4.45% of GDP in 2025 falling to 3.75% in 2029, held after.</span><a class="headerlink" href="#figfiscalpathsphl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -1053,7 +1054,7 @@
 <a class="reference internal image-reference" href="../../_images/fit_2025.png"><img alt="../../_images/fit_2025.png" src="../../_images/fit_2025.png" style="height: 330px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 6 </span><span class="caption-text">The 2025 targets: the model as a percentage of the data, with both values at right. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code> from the baseline.</span><a class="headerlink" href="#figfit2025phl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 9 </span><span class="caption-text">The 2025 targets: the model as a percentage of the data, with both values at right. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code> from the baseline.</span><a class="headerlink" href="#figfit2025phl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p><strong>2025, other moments.</strong> Debt, the interest rate on it and remittances are data inputs the model reproduces. Payments abroad, consumption, net exports and the current account are discussed under payments abroad above; government consumption is net of non-tax revenue, and total investment is below the data in 2025 because private investment starts low and rises over 2025–29 (its average is the target).</p>
@@ -1287,12 +1288,12 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="firms.html"
+       href="multi_industry.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Calibration of Firms Parameters</p>
+        <p class="prev-next-title">Multi-Industry Calibration</p>
       </div>
     </a>
     <a class="right-next"

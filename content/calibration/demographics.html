@@ -182,7 +182,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/public_api.html">API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/calibrate.html">Main Calibration Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/income.html">Life-cycle productivity profiles</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/input_output.html">Output-Consumption Bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/input_output.html">Multi-Industry Builder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/macro_params.html">Macro Parameter Estimation Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/utils.html">Calibration Utilities</a></li>
 </ul>
@@ -192,6 +192,7 @@
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="households.html">Calibration of Household Preference Parameters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="firms.html">Calibration of Firms Parameters</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multi_industry.html">Multi-Industry Calibration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="macro.html">Calibration of Macroeconomic Parameters</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Demographics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="earnings.html">Lifetime Earnings Profiles</a></li>
@@ -495,7 +496,7 @@
 <a class="reference internal image-reference" href="../../_images/fert_rates.png"><img alt="../../_images/fert_rates.png" src="../../_images/fert_rates.png" style="height: 400px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 7 </span><span class="caption-text">UN fertility rates by age for the calendar years 2025, 2050 and 2075, in OG-Core’s units: births per person of both sexes (half the rate per woman), before they are spread across lifetime-income groups (below). Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figfertratesphl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 10 </span><span class="caption-text">UN fertility rates by age for the calendar years 2025, 2050 and 2075, in OG-Core’s units: births per person of both sexes (half the rate per woman), before they are spread across lifetime-income groups (below). Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figfertratesphl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -506,7 +507,7 @@
 <a class="reference internal image-reference" href="../../_images/mort_rates.png"><img alt="../../_images/mort_rates.png" src="../../_images/mort_rates.png" style="height: 400px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 8 </span><span class="caption-text">Mortality rates by age (log scale) for the lowest income group, the average across lifetime-income groups (weighted by group size) and the top 1%, in 2025 and in the long run, from the packaged parameters. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figmortratesphl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 11 </span><span class="caption-text">Mortality rates by age (log scale) for the lowest income group, the average across lifetime-income groups (weighted by group size) and the top 1%, in 2025 and in the long run, from the packaged parameters. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figmortratesphl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -520,7 +521,7 @@
 <a class="reference internal image-reference" href="../../_images/imm_rates.png"><img alt="../../_images/imm_rates.png" src="../../_images/imm_rates.png" style="height: 400px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 9 </span><span class="caption-text">Net immigration rates by age in 2025, 2050 and 2075, averaged across income groups, from the packaged parameters. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figimmratesphl" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 12 </span><span class="caption-text">Net immigration rates by age in 2025, 2050 and 2075, averaged across income groups, from the packaged parameters. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figimmratesphl" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>The immigration rates are the residuals of <a class="reference internal" href="#equation-eqpopimmrates">(7)</a> for each year of UN data, 2023 to 2098, held after. They absorb whatever the UN’s population, fertility and mortality series do not reconcile, not only migration: at the oldest ages they rise steeply (23% at 99 in 2025, 15% in 2075), where the UN’s population counts are larger than its mortality rates imply. At working ages they are small and slightly negative.</p>
@@ -618,19 +619,19 @@ First, note that the matrix <span class="math notranslate nohighlight">\(\boldsy
 <p>The Philippine immigration rates are slightly negative at some working ages, so the proposition’s premise does not hold exactly for them; OG-Core imposes the stationary distribution at the end of the time path instead (below).</p>
 <p>For a full treatment and proof of the Perron-Frobenius Theorem, see <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../OGPHL_references.html#id72" title="Kotaro Suzumura. Perron-frobenius theorem on non-negative square matrices: an elementary proof. Hitotsubashi Journal of Economics, 24:137-141, 1983.">Suzumura, 1983</a>]</span>. Because the population growth process is exogenous to the model, we calibrate it to annual age data for age years <span class="math notranslate nohighlight">\(s=1\)</span> to <span class="math notranslate nohighlight">\(s=100\)</span>.</p>
 <p>Population growth converges slowly, so OG-Core imposes that the population reaches its steady state at a fixed period. <code class="docutils literal notranslate"><span class="pre">OG-PHL</span></code> sets that period at the end of the time path, <span class="math notranslate nohighlight">\(T-1\)</span> (period 319), by which the projected population has converged, rather than OG-Core’s default of <span class="math notranslate nohighlight">\(1.5S\)</span>; the immigration rates of that last period are adjusted to make it exact.</p>
-<p>The model’s first period, 2025, starts from the UN’s population for 2024 (OG-Core takes the population at the start of the first model year from the previous year’s data). <a class="reference internal" href="#figpopdistpath"><span class="std std-numref">Figure 10</span></a> shows the population by age along the transition and in the steady state, and <a class="reference internal" href="#figgrowthpath"><span class="std std-numref">Figure 11</span></a> the growth of the population aged 20–99, from 1.95% a year in 2025 to −0.91% in the steady state. The population ages fast: people 60 and over are 14% of adults in 2025 and 43% in the steady state. That ageing drives the long-run paths of pensions, transfers and wealth (<a class="reference internal" href="government.html#chap-govcalib"><span class="std std-ref">Calibration of Government Parameters</span></a>, <a class="reference internal" href="households.html#chap-householdcalib"><span class="std std-ref">Calibration of Household Preference Parameters</span></a>).</p>
+<p>The model’s first period, 2025, starts from the UN’s population for 2024 (OG-Core takes the population at the start of the first model year from the previous year’s data). <a class="reference internal" href="#figpopdistpath"><span class="std std-numref">Figure 13</span></a> shows the population by age along the transition and in the steady state, and <a class="reference internal" href="#figgrowthpath"><span class="std std-numref">Figure 14</span></a> the growth of the population aged 20–99, from 1.95% a year in 2025 to −0.91% in the steady state. The population ages fast: people 60 and over are 14% of adults in 2025 and 43% in the steady state. That ageing drives the long-run paths of pensions, transfers and wealth (<a class="reference internal" href="government.html#chap-govcalib"><span class="std std-ref">Calibration of Government Parameters</span></a>, <a class="reference internal" href="households.html#chap-householdcalib"><span class="std std-ref">Calibration of Household Preference Parameters</span></a>).</p>
 <figure class="align-default" id="figpopdistpath">
 <a class="reference internal image-reference" href="../../_images/pop_distribution.png"><img alt="../../_images/pop_distribution.png" src="../../_images/pop_distribution.png" style="height: 500px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 10 </span><span class="caption-text">Population by age (share of people aged 20–99) in 2025, 2050, 2075 and 2125, and in the steady state, from the packaged parameters. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figpopdistpath" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 13 </span><span class="caption-text">Population by age (share of people aged 20–99) in 2025, 2050, 2075 and 2125, and in the steady state, from the packaged parameters. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figpopdistpath" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <figure class="align-default" id="figgrowthpath">
 <a class="reference internal image-reference" href="../../_images/population_growth_rates.png"><img alt="../../_images/population_growth_rates.png" src="../../_images/population_growth_rates.png" style="height: 500px;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Fig. 11 </span><span class="caption-text">Growth of the population aged 20–99, <span class="math notranslate nohighlight">\(\tilde{g}_{n,t}\)</span>, and its steady-state value. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figgrowthpath" title="Link to this image">#</a></p>
+<p><span class="caption-number">Fig. 14 </span><span class="caption-text">Growth of the population aged 20–99, <span class="math notranslate nohighlight">\(\tilde{g}_{n,t}\)</span>, and its steady-state value. Drawn by <code class="docutils literal notranslate"><span class="pre">docs/create_doc_figures.py</span></code>.</span><a class="headerlink" href="#figgrowthpath" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <hr class="footnotes docutils" />

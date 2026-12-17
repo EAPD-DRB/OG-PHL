@@ -111,7 +111,7 @@ Figures may not add because of rounding. The 2030 deficit is the DBCC's 3.5% of 
 ```{include} tables/fiscal_programme.md
 ```
 
-The model reproduces the target in every year. Government consumption falls from 11.9% of GDP in 2025 to 9.5% in 2030 as the programme consolidates, rises to 11.1% in 2036 over the phase-in, and then follows the rule. Debt rises to 55.5% of GDP in 2026, falls to 49.5% in 2036 and returns slowly to the anchor, slightly above it around 2080 (53.6%), before settling at 52.9% in the steady state, because real GDP grows faster than the real interest rate on debt for several decades: in the 2030s growth is 4.3–5.2% a year and the rate 2.6–2.8%, so the debt ratio falls by about 1 point a year at a balanced primary budget.
+The model reproduces the target in every year. Government consumption falls from 11.9% of GDP in 2025 to 9.5% in 2030 as the programme consolidates, rises to 11.1% in 2036 over the phase-in, and then follows the rule. Debt rises to 55.5% of GDP in 2026, falls to 49.5% in 2036 and returns slowly to the anchor, slightly above it around 2080 (53.6%), before settling at 52.9% in the steady state, because real GDP grows faster than the real interest rate on debt for several decades: in the 2030s growth is 4.5–5.2% a year and the rate 2.6–2.8%, so the debt ratio falls by about 1 point a year at a balanced primary budget.
 
 **Netting.** Non-tax revenue (Treasury income from government capital, fees and charges), the documentary stamp tax and miscellaneous taxes (the last two 0.86% of GDP) are not model taxes; they are netted against spending, so model government consumption is net of them. That is the main reason it is below the national accounts' 15.1% of GDP (World Bank, 2025).
 
