@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12, <3.14"
 resolution-markers = [
     "python_full_version >= '3.13' and sys_platform == 'win32'",
@@ -1177,31 +1177,32 @@ wheels = [
 
 [[package]]
 name = "linearmodels"
-version = "7.0"
+version = "7.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "formulaic" },
     { name = "mypy-extensions" },
     { name = "numpy" },
+    { name = "packaging" },
     { name = "pandas" },
     { name = "pyhdfe" },
     { name = "scipy" },
     { name = "statsmodels" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/90/3f/9ee976744bdbc82ee5d56ef42ab5f552e32c8770d3bd3e4c6fd1a06c168f/linearmodels-7.0.tar.gz", hash = "sha256:15b50271068d8ad7ef58924fea6ca3fced055f8439f9e17d2ce62ba91c64ed24", size = 1666323, upload-time = "2025-10-21T13:49:41.531Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ae/f5/93d9447530edf6ec6deff92077dc56bf3a0792bb42331a9c11679765f163/linearmodels-7.1.tar.gz", hash = "sha256:870ed2be6aac0550e89abd38bc37b0353762ca8ef6247290b87baca08f37f2a8", size = 2226721, upload-time = "2026-10-16T08:48:51.859Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a5/81/ebf54a4c681d6879d954ef9a5247de347fb53d2bbdb4d772af7eb42c6976/linearmodels-7.0-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:90f92093ac8c10ef595f8449771e4361354b6c6c1290496ec9e7bf3c907d7388", size = 1505128, upload-time = "2025-10-21T13:54:25.726Z" },
-    { url = "https://files.pythonhosted.org/packages/b6/e1/75fc94877b1f2341830f07868d56775480adf6541c2ea65744aefce4ce5b/linearmodels-7.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:d891d4c4a9876c8f96cd84be50a54aa0b4e38386afca39d0f634b83f2c0e79eb", size = 1501895, upload-time = "2025-10-21T13:41:12.34Z" },
-    { url = "https://files.pythonhosted.org/packages/c9/b6/702b8e7bc532918b42dd59d65380cf4807b799bf5970250f2568cab7545a/linearmodels-7.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:25cb8343232208b9b8e746774799646eba2ebba6cbc2f2c7e069dd4f9ee9ca69", size = 1516572, upload-time = "2025-10-21T14:15:14.649Z" },
-    { url = "https://files.pythonhosted.org/packages/57/c3/b98d12f8534ac28bc4aa3ea39dfb4f294635ecd4ba0dedebf55faa0a0f96/linearmodels-7.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:f38b1934cf5bff8675ea9771831131d360c99926c37d0f25a3d969173c4663b6", size = 1522056, upload-time = "2025-10-21T14:15:15.803Z" },
-    { url = "https://files.pythonhosted.org/packages/ac/a3/9dd097fb015fef775b410b0335553e0422a28c58747052d71354be10c858/linearmodels-7.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:20f4aa50b28588dc1816c9a1717d614afc8231648a6a065a1795001b3a784681", size = 1522992, upload-time = "2025-10-21T14:15:16.977Z" },
-    { url = "https://files.pythonhosted.org/packages/6d/6a/317ae07dd23b984a30d12de359f7a7b831bd1477b75f965a66df1fd1758f/linearmodels-7.0-cp312-cp312-win_amd64.whl", hash = "sha256:576783261a73783119b7f6592a40a946a4e3a280b2d251998863dadec222a3ca", size = 1502633, upload-time = "2025-10-21T13:43:05.278Z" },
-    { url = "https://files.pythonhosted.org/packages/fd/c0/c570291d17326d52d43a81acd42f76d73efb02e48429d469f03e2dc54214/linearmodels-7.0-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:f121a3e4cc6d399818e191fb9f4c463fe2948b06f37c49a59bb6e2848184cefd", size = 1504271, upload-time = "2025-10-21T13:45:14.386Z" },
-    { url = "https://files.pythonhosted.org/packages/7f/3e/fc7284d36ce737d635a6d0fbb38aa69f18505e9711770133bb97ff0494b4/linearmodels-7.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:5b5179d07aa6738cc39105645b14edf22617e3a4eebc00285cdb11f111cfba65", size = 1501069, upload-time = "2025-10-21T13:39:20.441Z" },
-    { url = "https://files.pythonhosted.org/packages/79/f3/a33de3654e0971e8dbb8bf0812b1b951a878e9a706f8c94076bfbe256dcd/linearmodels-7.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:f37c3d9262cea593db4a0a73f32a18bcdd952bf8174bb4554d9510d8fcf2cd8b", size = 1515154, upload-time = "2025-10-21T14:16:07.227Z" },
-    { url = "https://files.pythonhosted.org/packages/cf/03/266ff10e73dc31afae4f9c60834dcc7118946adcc6b2355d0457dc1c98ab/linearmodels-7.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:463f009abffaf060c6d5fdf67b057b1bc4a3008e71e37e3eb8501c1ba2703187", size = 1521427, upload-time = "2025-10-21T14:16:08.637Z" },
-    { url = "https://files.pythonhosted.org/packages/06/0d/47f5d9650c45089e7c8666b76658858d7f76d6aec3792f746b175c9c3fc0/linearmodels-7.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:33980994b140c45681260bb95c324310e4ecf89c40bb865e4a073a0f737e7ff7", size = 1522288, upload-time = "2025-10-21T14:16:09.806Z" },
-    { url = "https://files.pythonhosted.org/packages/e6/04/23d14fe08186171d71667ecd29571b1a216cc481ea968e94a05e10ffd27a/linearmodels-7.0-cp313-cp313-win_amd64.whl", hash = "sha256:4dc1250b53cf5b049dfe4ba30e777a21ba6260418cf5f5315bf2b4452bd8031f", size = 1502083, upload-time = "2025-10-21T13:45:27.668Z" },
+    { url = "https://files.pythonhosted.org/packages/5c/2f/20fd9640300de5089237f10b6cc56595225f7c0a49e9cfaef60d4f57e3f9/linearmodels-7.1-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:346dc6d3d4eabbc46fb03358de14132b62295066e9a929870da101f10dfc2587", size = 2086929, upload-time = "2026-10-16T09:12:14.538Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/4c/4b7ebb871eb22ea60ce83b032869a257bbe740b8cd842eeee0bec7f82870/linearmodels-7.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:d90c0c446e7aab5a688825a3d20232c9c7d755f9c632f4882d0f2645d68167b6", size = 2084829, upload-time = "2026-10-16T08:57:04.104Z" },
+    { url = "https://files.pythonhosted.org/packages/d9/34/bdfbb9e7fc223b77859f054535e23722fa29293c1da10c579932097e74ca/linearmodels-7.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:0422b24a125ee17993163d314ddfa709dd06935278fda8c59eb7a5465c08fc87", size = 2098970, upload-time = "2026-10-16T09:19:40.584Z" },
+    { url = "https://files.pythonhosted.org/packages/5b/55/4a354a377b82bbe70e068d4b9f134224eb6c81862ed6592f1ed973183433/linearmodels-7.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:cac120162ee72e4beb988cc63b1e4c728f6a29d6022c8ace9e925605a48bbca6", size = 2104095, upload-time = "2026-10-16T09:19:41.963Z" },
+    { url = "https://files.pythonhosted.org/packages/86/f2/4b78ab131acea0ab1dce2c71fdca8c670bf2ef5ff2e8b518b0193735db3e/linearmodels-7.1-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:faa50e0d2f4236f4c89b2538a2f1ba1bb4e6a7f74af9b53e02acd3c57e79e3b3", size = 2105063, upload-time = "2026-10-16T09:19:43.575Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/f3/36527038d9bc83b9dd399f03e473925ac5cd9b8171a4f71675d628324dae/linearmodels-7.1-cp312-cp312-win_amd64.whl", hash = "sha256:c97686a605f5c48e5d0e6c6962ddba07dafd83cca377e0f72b418d447bdd4468", size = 2082224, upload-time = "2026-10-16T08:47:47.757Z" },
+    { url = "https://files.pythonhosted.org/packages/23/cb/37340f9e6ccfb64e9b22dcf88e949f5888ef865fbf9adb79123cb7ee7956/linearmodels-7.1-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:e53b234993377360fb0ad6b7c4af8844914fd475b027d58b0f57f601cd1d6749", size = 2086657, upload-time = "2026-10-16T09:23:19.683Z" },
+    { url = "https://files.pythonhosted.org/packages/73/70/a130f91c424f1b8ff1fa02f0b5e2e1a52072231119b7c4262c07ed649c8d/linearmodels-7.1-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:340d8aceec0a5b6402eb4488d6ef2b89aa3aa3223549117ddb44a092c13eed59", size = 2084421, upload-time = "2026-10-16T08:54:55.888Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/71/803a74104ade8f3c213c24a9e7706e202da03fe974d89fd5a189dc13c0d8/linearmodels-7.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:8dac33002553d212b9b589ded6b7f6a772fa41383e6923b56a8ec5aa4c2bdc70", size = 2098162, upload-time = "2026-10-16T09:18:35.894Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/78/4ad70bcda4fbb8177be9d51a531ea3ab5ef61bb0eea5acab1c2fc5881efb/linearmodels-7.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:2e923481504b675237764bd3205894d8fae1335042a3719ece86e9da91cb3694", size = 2103340, upload-time = "2026-10-16T09:18:37.552Z" },
+    { url = "https://files.pythonhosted.org/packages/64/f3/ca788c945e8cfb4505b77171ac0d7a7f3eb884f3cf6e3259ae75166f1ffd/linearmodels-7.1-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:652ab3d145e09c8f0ae85cdddf390fba0dd14ec26fe9f68fc238346623459a2b", size = 2104343, upload-time = "2026-10-16T09:18:39.312Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/1c/cb6d2c4b065a3fbcf7df1f8aeabf7a2b50f491cce34cdf25973c8bcbb9c3/linearmodels-7.1-cp313-cp313-win_amd64.whl", hash = "sha256:a318b91a8f9012c49cb96010fb810b49b81a8f842697fb14bc050fa8250d0976", size = 2082118, upload-time = "2026-10-16T08:52:57.02Z" },
 ]
 
 [[package]]
