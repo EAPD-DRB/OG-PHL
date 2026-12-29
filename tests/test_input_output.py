@@ -155,7 +155,7 @@ def test_equal_prices_at_single_first_year(specs, table):
     function gives each industry its value added times its base-year scale,
     and prices times that scale, and returns, are then equal."""
     S = io.SINGLE_YEAR0
-    g, gg = np.asarray(specs.gamma), np.asarray(specs.gamma_g)
+    g, gg = specs.gamma[-1], specs.gamma_g[-1]
     _, va, _, _ = io.capital_shares(table[0], gg[0])
     v = (va / va.sum()).values
     K = S["K"] * g * v / (g * v).sum()
