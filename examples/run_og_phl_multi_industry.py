@@ -69,7 +69,7 @@ def main():
     # Seed the steady state from the shipped solved state
     # (ogphl/warm_start.py); without a seed it cold-starts.
     if warm_start.enable():
-        print("Warm start enabled (ogphl/data/ss_warm_start.pkl).")
+        print("Warm start enabled (ss_warm_start_multi_industry.pkl).")
     else:
         print("No warm-start seed found; cold-starting the steady state.")
 

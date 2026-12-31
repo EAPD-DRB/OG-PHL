@@ -16,8 +16,9 @@ Two ways in:
 * ``enable()`` seeds every steady-state solve, the shipped example's
   included, from the solved state stored in ``data/ss_warm_start.pkl``
   (ported from OG-ZAF's ogzaf/warm_start.py, itself from OG-KOR and
-  OG-JPN). Regenerate the seed with ``python examples/save_warm_start.py``
-  after any large recalibration.
+  OG-JPN), or in ``data/ss_warm_start_multi_industry.pkl`` when the model
+  has that seed's number of industries. Regenerate the seeds with
+  ``python examples/save_warm_start.py`` after any large recalibration.
 * ``solve_ss_from()`` solves from any solved state in memory, for
   calibration loops that move parameters between solves (ogphl/labor.py,
   examples/tune_ss.py --warm).
@@ -35,6 +36,9 @@ from ogcore import SS, firm
 
 CUR_PATH = os.path.abspath(os.path.dirname(__file__))
 SEED_PATH = os.path.join(CUR_PATH, "data", "ss_warm_start.pkl")
+MULTI_INDUSTRY_SEED_PATH = os.path.join(
+    CUR_PATH, "data", "ss_warm_start_multi_industry.pkl"
+)
 
 
 def save_seed(ss_vars, path=SEED_PATH):
@@ -62,33 +66,52 @@ def save_seed(ss_vars, path=SEED_PATH):
         "factor": scalar(ss_vars["factor"]),
         "BQ": np.asarray(ss_vars["BQ"], dtype=float).ravel(),
     }
+    p_m = np.asarray(ss_vars.get("p_m", 1.0), dtype=float).ravel()
+    if p_m.size > 1:
+        # what one industry does not need: prices by industry, the wage
+        # (which no longer follows from r alone) and the extra unknowns
+        seed["p_m"] = p_m
+        seed["w"] = scalar(ss_vars["w"])
+        for name in ("G", "K_f", "X"):
+            if name in ss_vars:
+                seed[name] = scalar(ss_vars[name])
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as fh:
         pickle.dump(seed, fh)
     return path
 
 
-def enable(path=SEED_PATH):
+def enable(path=None):
     """
     Patch ``SS.SS_initial_guesses`` to start from the stored seed.
 
     Call once before solving. Does nothing if no seed is stored, so a fresh
-    checkout still runs (it cold-starts) rather than failing.
+    checkout still runs (it cold-starts) rather than failing. The seed with
+    the model's number of industries is used; a model with another number
+    starts from the single-industry one, with every price at one.
 
     Args:
-        path (str): seed written by :func:`save_seed`
+        path (str): seed written by :func:`save_seed`; the packaged seeds
+            if None
 
     Returns:
         bool: True if a warm start is now active
     """
-    if not os.path.exists(path):
+    paths = [SEED_PATH, MULTI_INDUSTRY_SEED_PATH] if path is None else [path]
+    seeds = []
+    for seed_path in paths:
+        if os.path.exists(seed_path):
+            with open(seed_path, "rb") as fh:
+                seeds.append(pickle.load(fh))
+    if not seeds:
         return False
-    with open(path, "rb") as fh:
-        seed = pickle.load(fh)
 
     original = SS.SS_initial_guesses
 
     def warm(p, b_val=None, n_val=None, r_tr_scalars=[1.0, 1.0]):
+        seed = next(
+            (s for s in seeds if np.size(s.get("p_m", 1.0)) == p.M), seeds[0]
+        )
         if seed["b"].shape != (p.S, p.J) or seed["BQ"].size != p.J:
             # Seed built for different model dimensions; fall back rather
             # than hand the solver a wrongly-shaped guess.
@@ -110,17 +133,25 @@ def enable(path=SEED_PATH):
         BQ_g = seed["BQ"] * r_tr_scalars[1]
         BQ_items = [BQ_g.sum()] if p.use_zeta else list(BQ_g)
         w_g = firm.get_w_from_r(r_g, p, "SS")
+        p_m_g = np.ones(p.M)
+        same_industries = np.size(seed.get("p_m", 1.0)) == p.M
+        if same_industries and "p_m" in seed:
+            p_m_g = seed["p_m"]
+            # the seed's wage, moved with r as the wage formula moves
+            w_g *= seed["w"] / firm.get_w_from_r(seed["r"], p, "SS")
 
-        guesses = (
-            [r_p_g, r_g, w_g] + list(np.ones(p.M)) + [Y_g] + BQ_items + [TR_g]
-        )
+        guesses = [r_p_g, r_g, w_g] + list(p_m_g) + [Y_g] + BQ_items + [TR_g]
         if p.baseline:
             # Passed directly: as a parameter it can exceed the 500,000 cap.
             guesses = guesses + [seed["factor"]]
         # several industries solve for G, foreign-owned capital and exports
-        # too (none with one industry); start them as ogcore does
+        # too (none with one industry); start those the seed does not have
+        # as ogcore does
         for name in getattr(SS, "extra_unknowns", lambda p: [])(p):
-            guesses.append(p.alpha_G[-1] * Y_g if name == "G" else 0.0)
+            if same_industries and name in seed:
+                guesses.append(r_tr_scalars[1] * seed[name])
+            else:
+                guesses.append(p.alpha_G[-1] * Y_g if name == "G" else 0.0)
         return guesses, seed["b"].copy(), seed["n"].copy()
 
     SS.SS_initial_guesses = warm
