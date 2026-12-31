@@ -1,6 +1,7 @@
 """Tests for the steady-state warm start in ogphl/warm_start.py (ported from
 OG-ZAF)."""
 
+import copy
 import json
 import pickle
 from importlib.resources import files
@@ -79,3 +80,36 @@ def test_seed_of_other_dimensions_falls_back(p, tmp_path, monkeypatch):
     assert warm_start.enable(path)
     assert SS.SS_initial_guesses(p) == "cold start"
     assert calls == [[1.0, 1.0]]
+
+
+def test_seed_with_the_models_industries_is_used(p, monkeypatch):
+    """One industry starts from the single-industry seed, eight from the
+    multi-industry one: its prices, wage and extra unknowns, not ones."""
+    monkeypatch.setattr(SS, "SS_initial_guesses", SS.SS_initial_guesses)
+    multi = copy.deepcopy(p)
+    multi.update_specifications(
+        json.loads(
+            files("ogphl")
+            .joinpath("ogphl_multi_industry_parameters.json")
+            .read_text(encoding="utf-8")
+        )
+    )
+    with open(warm_start.SEED_PATH, "rb") as fh:
+        one_seed = pickle.load(fh)
+    with open(warm_start.MULTI_INDUSTRY_SEED_PATH, "rb") as fh:
+        multi_seed = pickle.load(fh)
+    assert warm_start.enable()
+
+    guesses, b, _ = SS.SS_initial_guesses(p)
+    np.testing.assert_allclose(b, one_seed["b"])
+    np.testing.assert_allclose(guesses[3], 1.0)
+
+    guesses, b, _ = SS.SS_initial_guesses(multi)
+    np.testing.assert_allclose(b, multi_seed["b"])
+    np.testing.assert_allclose(guesses[2], multi_seed["w"])
+    np.testing.assert_allclose(guesses[3 : 3 + multi.M], multi_seed["p_m"])
+    extra = SS.extra_unknowns(multi)
+    assert extra
+    np.testing.assert_allclose(
+        guesses[-len(extra) :], [multi_seed[name] for name in extra]
+    )
